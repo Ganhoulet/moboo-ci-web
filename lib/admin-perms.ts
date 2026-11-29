@@ -4,7 +4,7 @@
 
 export type Permission =
   | "users.view" | "users.manage" | "backoffice" | "roles" | "audit" | "moderation" | "listings" | "realestate"
-  | "verifications" | "billing" | "disputes" | "services" | "analytics" | "marketing" | "seo" | "pages" | "app" | "settings" | "accounts" | "accounts.all"
+  | "verifications" | "billing" | "finance" | "disputes" | "services" | "analytics" | "marketing" | "seo" | "pages" | "app" | "settings" | "accounts" | "accounts.all"
   // Fonctions du poste d'account manager (réglables par rôle).
   | "am.bookings" | "am.studio" | "am.links" | "am.assist" | "am.reco" | "am.prospect" | "am.impersonate" | "am.support";
 
@@ -27,6 +27,7 @@ const RULES: [string, Permission[] | "any" | "super"][] = [
   ["/admin/immobilier/pages-pros", ["realestate", "settings"]],
   ["/admin/immobilier/forfaits", ["billing"]],
   ["/admin/immobilier/factures", ["billing"]],
+  ["/admin/finances", ["finance"]],
   ["/admin/immobilier", ["listings", "moderation"]],
   ["/admin/verifications", ["verifications"]],
   ["/admin/services/reglages", ["settings", "services"]],
