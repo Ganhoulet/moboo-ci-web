@@ -171,6 +171,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/intelligence", label: "Tableau de bord du marché", icon: "gauge", child: true, group: "intel" },
     { href: "/admin/intelligence/catalogues", label: "Catalogues des agences", icon: "gauge", child: true, group: "intel" },
     { href: "/admin/intelligence/chiffres-publies", label: "Chiffres publiés", icon: "gauge", child: true, group: "intel" },
+    // Finances : tout l'argent qui passe par Moboo (Jèko, Money Fusion), pour la comptabilité.
+    { href: "/admin/finances", label: "Finances", icon: "card", group: "finances" },
+    ...[
+      ["/admin/finances", "Tableau de bord"],
+      ["/admin/finances/journal", "Journal des paiements"],
+      ["/admin/finances/abonnements", "Abonnements et forfaits"],
+      ["/admin/reglages/paymentProvider", "Prestataire de paiement"],
+    ].map(([href, label]) => ({ href, label, icon: "card", child: true, group: "finances" })),
     { href: "/admin/statistiques", label: "Statistiques", icon: "gauge", group: "stats" },
     { href: "/admin/statistiques/recherches", label: "Recherches", icon: "gauge", child: true, group: "stats" },
     { href: "/admin/statistiques/professionnels", label: "Professionnels", icon: "gauge", child: true, group: "stats" },
