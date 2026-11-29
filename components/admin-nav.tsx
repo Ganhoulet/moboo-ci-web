@@ -28,13 +28,13 @@ export function AdminNav({ items }: { items: AdminNavItem[] }) {
     <>
       <nav className="hidden lg:block">
         {items.filter((it) => !it.child || it.group === openGroup).map((it) => it.child ? (
-          <Link key={`c:${it.href}`} href={it.href}
+          <Link key={`c:${it.href}`} href={it.href} prefetch={it.href.startsWith("/equipe") ? false : undefined}
             className={"flex items-center py-2 pl-14 pr-4 text-[13px] font-medium transition " + (childOn(it.href) ? "bg-white/10 text-white" : "text-slate-400 hover:text-white")}>
             {it.label}
             <Badge n={it.badge} />
           </Link>
         ) : (
-          <Link key={`p:${it.href}`} href={it.href}
+          <Link key={`p:${it.href}`} href={it.href} prefetch={it.href.startsWith("/equipe") ? false : undefined}
             className={"flex items-center gap-3 border-l-4 px-4 py-3 text-sm font-semibold transition " +
               (on(it.href) || (it.group && it.group === openGroup) ? "border-sky-400 bg-brand-700 text-white" : "border-transparent text-slate-300 hover:bg-white/5 hover:text-white")}>
             <span className={on(it.href) ? "text-white" : "text-slate-400"}>{ADMIN_ICONS[it.icon] ?? ADMIN_ICONS.gauge}</span>
@@ -46,7 +46,7 @@ export function AdminNav({ items }: { items: AdminNavItem[] }) {
       </nav>
       <nav className="flex gap-2 overflow-x-auto px-3 py-3 [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden">
         {items.filter((it) => !it.child || it.group === openGroup).map((it) => (
-          <Link key={`${it.child ? "c" : "p"}:${it.href}`} href={it.href}
+          <Link key={`${it.child ? "c" : "p"}:${it.href}`} href={it.href} prefetch={it.href.startsWith("/equipe") ? false : undefined}
             className={"inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold " +
               ((it.child ? childOn(it.href) : on(it.href)) ? "bg-brand-700 text-white" : "bg-white/10 text-slate-200")}>
             {ADMIN_ICONS[it.icon] ?? ADMIN_ICONS.gauge}
