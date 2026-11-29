@@ -5,7 +5,7 @@ import { API_URL } from "@/lib/api";
 
 export type PayState = { ok: boolean; message?: string } | null;
 
-/** « Payer » depuis le lien reçu : ouvre le paiement mobile money (Money Fusion). */
+/** « Payer » depuis le lien reçu : ouvre le paiement mobile money (prestataire réglé au back-office). */
 export async function payAction(_prev: PayState, formData: FormData): Promise<PayState> {
   const token = String(formData.get("token") || "");
   if (!token) return { ok: false, message: "Lien invalide." };

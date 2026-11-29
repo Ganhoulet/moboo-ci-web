@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { checkoutPackageAction } from "@/app/mon-espace/actions";
 import { fcfa, periodLabel, sponsoredLabel, type Package } from "@/lib/community";
 
-/** Cartes des forfaits (page /forfaits et « Mon forfait ») ; « Choisir » ouvre le paiement Money Fusion. */
+/** Cartes des forfaits (page /forfaits et « Mon forfait ») ; « Choisir » ouvre le paiement mobile money. */
 export function PackageCards({ items, loggedIn, current }: { items: Package[]; loggedIn: boolean; current?: string | null }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -46,7 +46,7 @@ export function PackageCards({ items, loggedIn, current }: { items: Package[]; l
           </div>
         ))}
       </div>
-      <p className="mt-6 text-center text-xs text-muted">Paiement sécurisé Money Fusion : Wave, Orange Money, MTN MoMo, Moov Money, carte bancaire. Facture disponible dans votre espace.</p>
+      <p className="mt-6 text-center text-xs text-muted">Paiement mobile money sécurisé : Wave, Orange Money, MTN MoMo, Moov Money. Facture disponible dans votre espace.</p>
     </div>
   );
 }

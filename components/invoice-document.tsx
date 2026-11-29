@@ -33,7 +33,7 @@ export function InvoiceDocument({ invoice: i, siteName }: { invoice: Invoice; si
         <div className="sm:text-right">
           <p className="text-xs font-bold uppercase tracking-wider text-muted">Paiement</p>
           <p className="mt-1 text-sm text-slate-700">{i.status === "paid" ? `Payée le ${d(i.paidAt)}` : st.label}</p>
-          {i.method ? <p className="text-sm text-slate-600">Moyen : {i.method === "money-fusion" ? "Mobile money / carte (Money Fusion)" : i.method}</p> : null}
+          {i.method ? <p className="text-sm text-slate-600">Moyen : {i.method === "money-fusion" ? "Mobile money / carte (Money Fusion)" : i.method === "jeko" ? "Mobile money (Jèko)" : i.method}</p> : null}
           {i.paymentRef ? <p className="text-sm text-slate-600">Réf. : {i.paymentRef}</p> : null}
         </div>
       </section>

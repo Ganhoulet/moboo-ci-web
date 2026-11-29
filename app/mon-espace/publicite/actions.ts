@@ -35,7 +35,7 @@ async function call(path: string, body: unknown, ok: (d: any) => string, method 
 }
 const cr = (n: number) => `${Math.round(n).toLocaleString("fr-FR")} crédits`;
 
-/** Recharge : lien de paiement (Money Fusion, ou page de paiement simulé en mode test). */
+/** Recharge : lien de paiement (mobile money, ou page de paiement simulé en mode test). */
 export async function topupAction(amount: number): Promise<R> {
   if (!getSession()) return { ok: false, error: "Connectez-vous d'abord." };
   const r = await authedFetch("/site/me/ads/topup", { method: "POST", body: JSON.stringify({ amount }) });
