@@ -5,7 +5,7 @@ import { fcfa } from "@/lib/community";
 import { getMyInvoice } from "../../actions";
 import { SiteIcon } from "@/components/site-icon";
 
-/** Mode test : page de paiement simulé (remplace Money Fusion pour les factures de test). */
+/** Mode test : page de paiement simulé (remplace le prestataire de paiement pour les factures de test). */
 export default async function PaiementTest({ params }: { params: { id: string } }) {
   const invoice = await getMyInvoice(params.id);
   if (!invoice || !invoice.test) notFound();
@@ -15,7 +15,7 @@ export default async function PaiementTest({ params }: { params: { id: string } 
     <div className="mx-auto max-w-lg space-y-4">
       <div className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
         <p className="font-bold"><SiteIcon value="🧪" size={16} className="mr-1 inline-block align-[-3px]" />Mode test — aucun argent n’est débité</p>
-        <p className="mt-0.5">Cette page remplace la page de paiement Money Fusion pendant les essais. Choisissez le résultat à simuler.</p>
+        <p className="mt-0.5">Cette page remplace la vraie page de paiement pendant les essais. Choisissez le résultat à simuler.</p>
       </div>
 
       <div className="rounded-2xl bg-white p-5 shadow-card">

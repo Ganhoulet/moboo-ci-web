@@ -78,7 +78,7 @@ function Packs<T extends { id: string; label: string; price: number }>({ rows, o
         </tbody>
       </table>
       <button type="button" className="mt-2 rounded-md bg-slate-100 px-3 py-1.5 text-sm font-semibold text-ink hover:bg-slate-200" onClick={() => onChange([...rows, make()])}>+ Ajouter un forfait</button>
-      <p className="mt-1 text-xs text-muted">Payés par Money Fusion (Wave, Orange Money, MTN, Moov, carte) depuis le bouton « Acheter » de l’application ; les crédits sont ajoutés dès le paiement confirmé.</p>
+      <p className="mt-1 text-xs text-muted">Payés par mobile money (Wave, Orange Money, MTN, Moov) depuis le bouton « Acheter » de l’application ; les crédits sont ajoutés dès le paiement confirmé.</p>
     </div>
   );
 }

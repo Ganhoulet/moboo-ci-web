@@ -72,7 +72,7 @@ export async function saveListingAction(id: string | null, payload: Record<strin
   if (!ok) return { ok: false, error: errMsg(data, "Enregistrement impossible. Réessayez.") };
   revalidatePath("/mon-espace", "layout");
   if (!id) flashTrack("publish_listing");
-  // Publication payante : paiement Money Fusion (ou facture réglée d'office si gratuit).
+  // Publication payante : paiement mobile money (ou facture réglée d'office si gratuit).
   const pay = data?.payment;
   if (pay && !pay.paid) return { ok: true, id: data?.id, paymentUrl: pay.paymentUrl ?? `/mon-espace/annonces?facture=${pay.invoiceId}` };
   // Modification renvoyée en validation (back-office → Modération) : l'annonce est masquée en attendant.
@@ -128,7 +128,7 @@ export async function getMyInvoice(id: string): Promise<Invoice | null> {
   return ok ? data : null;
 }
 
-/** Achat d'un forfait : lien de paiement Money Fusion (ou activation immédiate si gratuit). */
+/** Achat d'un forfait : lien de paiement mobile money (ou activation immédiate si gratuit). */
 export async function checkoutPackageAction(packageId: string): Promise<{ ok: boolean; paymentUrl?: string | null; invoiceId?: string; paid?: boolean; error?: string }> {
   if (!getSession()) return { ok: false, error: "Connectez-vous d'abord." };
   const { ok, data } = await authedFetch(`/site/me/packages/${encodeURIComponent(packageId)}/checkout`, { method: "POST" });

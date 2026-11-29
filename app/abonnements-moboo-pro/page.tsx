@@ -101,7 +101,7 @@ export default async function AbonnementsMobooPro({ searchParams }: { searchPara
           </div>
           {!account ? <p className="mt-4 text-sm"><Link href="/compte?next=/abonnements-moboo-pro" className="font-semibold text-brand-800 underline">Connectez-vous</Link> pour acheter.</p> : null}
         </section>
-        <p className="mt-6 text-center text-xs text-muted">Paiement sécurisé Mobile Money (Wave, Orange Money, MTN MoMo, Moov Money) via Money Fusion. L’abonnement s’ajoute à la durée restante.</p>
+        <p className="mt-6 text-center text-xs text-muted">Paiement sécurisé Mobile Money (Wave, Orange Money, MTN MoMo, Moov Money). L’abonnement s’ajoute à la durée restante.</p>
       </div>
     </div>
   );

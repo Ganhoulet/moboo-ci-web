@@ -47,7 +47,7 @@ export default async function PayPage({ params }: { params: { token: string } })
                   ) : (
                     <>
                       <PayButton token={params.token} label={`Payer ${formatXOF(v.amount)}`} />
-                      <p className="mt-3 text-center text-xs text-muted">Wave · Orange Money · MTN MoMo · Moov Money · carte bancaire. Paiement sécurisé par Money Fusion.</p>
+                      <p className="mt-3 text-center text-xs text-muted">Wave · Orange Money · MTN MoMo · Moov Money. Paiement mobile money sécurisé.</p>
                     </>
                   )}
                 </div>
