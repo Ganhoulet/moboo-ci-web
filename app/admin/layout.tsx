@@ -113,7 +113,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               <div className="space-y-0.5 px-1 text-sm">
                 <Link href="/mon-espace/profil" className="flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-slate-600 hover:bg-white hover:text-ink"><Icon name="user" size={16} />Mon profil</Link>
                 <Link href="/admin/securite" className="flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-slate-600 hover:bg-white hover:text-ink"><Icon name="lock" size={16} />Sécurité</Link>
-                {!amOnly ? <Link href="/admin?complet=1" prefetch={false} className="flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-slate-600 hover:bg-white hover:text-ink"><Icon name="layout" size={16} />Back-office complet</Link> : null}
+                {!amOnly ? <a href="/admin?complet=1" className="flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-slate-600 hover:bg-white hover:text-ink"><Icon name="layout" size={16} />Back-office complet</a> : null}
               </div>
             </div>
           </aside>
@@ -134,7 +134,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               <div className="ml-auto flex flex-wrap items-center gap-2 text-xs font-semibold">
                 <SoundAlerts />
                 <Link href="/mon-espace/profil" className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-ink ring-1 ring-slate-200 lg:hidden"><Icon name="user" size={14} />Profil</Link>
-                {!amOnly ? <Link href="/admin?complet=1" prefetch={false} className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-white lg:hidden"><Icon name="layout" size={14} />Back-office</Link> : null}
+                {!amOnly ? <a href="/admin?complet=1" className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-white lg:hidden"><Icon name="layout" size={14} />Back-office</a> : null}
               </div>
             </div>
             <div className="mt-3 lg:hidden"><TeamMobileNav groups={groups} /></div>
@@ -144,7 +144,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                   <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-slate-100 text-slate-500"><Icon name="lock" size={22} /></span>
                   <h1 className="mt-3 font-display text-xl font-extrabold text-ink">Accès refusé</h1>
                   <p className="mt-2 text-sm text-muted">Votre rôle ({account.adminRole?.name ?? "—"}) ne donne pas accès à cet écran.</p>
-                  <Link href="/equipe" prefetch={false} className="mt-5 inline-flex rounded-md bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800">Accueil de l’Espace équipe</Link>
+                  <a href="/equipe" className="mt-5 inline-flex rounded-md bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800">Accueil de l’Espace équipe</a>
                 </div>
               )}
             </main>

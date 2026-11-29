@@ -13,23 +13,34 @@ const RT = "moboo_rt";
 const PROFILE = "moboo_profile";
 // Identifiant anonyme du navigateur (anti-fraude : comptes multiples sur un même appareil).
 const DID = "moboo_did";
-// Espace équipe Moboo (ep.moboo.ci, moboo.ci/equipe) : se souvient que l'on y travaille (le temps de la session).
+// Ancien cookie « on travaille dans l'Espace équipe » : partagé entre tous les onglets, il
+// faisait basculer le back-office complet vers l'Espace équipe (ex. un onglet Espace équipe
+// ouvert qui interroge les alertes). Plus utilisé : effacé s'il traîne encore.
 const PORTAL = "moboo_portal";
 const TEAM = "/equipe";
 
 /**
  * Espace équipe : /equipe/… affiche les écrans du back-office (/admin/…) dans un
- * cadre allégé, selon le rôle. Tant qu'on y travaille, les liens vers /admin/…
- * y restent ; « Back-office complet » (/admin?complet=1) en sort. Anciennes
- * adresses du portail des account managers (/am/…) : renvoyées vers l'Espace équipe.
- * Les droits restent ceux de l'API.
+ * cadre allégé, selon le rôle. Un lien /admin/… suivi DEPUIS une page /equipe/… (même
+ * onglet, d'après la page d'origine) y reste ; « Back-office complet » (/admin?complet=1)
+ * en sort. Chaque onglet suit donc son propre espace. Anciennes adresses du portail des
+ * account managers (/am/…) : renvoyées vers l'Espace équipe. Les droits restent ceux de l'API.
  */
-type Portal = { rewrite?: URL; redirect?: URL; cookie?: "set" | "clear" };
+type Portal = { rewrite?: URL; redirect?: URL; cookie?: "clear" };
+function fromTeam(req: NextRequest): boolean {
+  const ref = req.headers.get("referer");
+  if (!ref) return false;
+  try {
+    const u = new URL(ref);
+    return u.host === req.nextUrl.host && (u.pathname === TEAM || u.pathname.startsWith(TEAM + "/"));
+  } catch {
+    return false;
+  }
+}
 function portalOf(req: NextRequest): Portal {
   const p = req.nextUrl.pathname;
   const read = req.method === "GET" || req.method === "HEAD";
-  const cookie = req.cookies.get(PORTAL)?.value ?? "";
-  const inPortal = cookie === "equipe" || cookie === "am";
+  const clear: Portal = req.cookies.has(PORTAL) ? { cookie: "clear" } : {};
   if (p === "/am" || p.startsWith("/am/")) {
     const url = req.nextUrl.clone();
     url.pathname = `${TEAM}/comptes${p.slice(3)}`;
@@ -38,17 +49,17 @@ function portalOf(req: NextRequest): Portal {
   if (p === TEAM || p.startsWith(TEAM + "/")) {
     const url = req.nextUrl.clone();
     url.pathname = p === TEAM ? "/admin/equipe" : "/admin" + p.slice(TEAM.length);
-    return { rewrite: url, cookie: cookie === "equipe" ? undefined : "set" };
+    return { ...clear, rewrite: url };
   }
   if (read && (p === "/admin" || p.startsWith("/admin/"))) {
-    if (req.nextUrl.searchParams.get("complet") === "1") return inPortal ? { cookie: "clear" } : {};
-    if (inPortal) {
+    if (req.nextUrl.searchParams.get("complet") === "1") return clear;
+    if (fromTeam(req)) {
       const url = req.nextUrl.clone();
       url.pathname = p === "/admin/equipe" ? TEAM : TEAM + p.slice("/admin".length);
       return { redirect: url };
     }
   }
-  return {};
+  return clear;
 }
 
 const cookieOpts = {
@@ -77,7 +88,6 @@ export async function middleware(req: NextRequest) {
   if (portal.redirect) return NextResponse.redirect(portal.redirect, 307);
   const res = await handle(req, portal.rewrite);
   if (did !== known) res.cookies.set(DID, did, { ...cookieOpts, maxAge: 60 * 60 * 24 * 365 });
-  if (portal.cookie === "set") res.cookies.set(PORTAL, "equipe", cookieOpts);
   if (portal.cookie === "clear") res.cookies.delete(PORTAL);
   if (teamHost) res.headers.set("X-Robots-Tag", "noindex, nofollow");
   return res;
