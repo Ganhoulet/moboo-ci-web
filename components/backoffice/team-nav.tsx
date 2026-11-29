@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 import { Icon, type TeamIcon } from "@/components/team-icons";
 
 interface Tab { href: string; label: string; icon: TeamIcon; main?: boolean; count?: number }
@@ -12,6 +13,11 @@ const Count = ({ n, light }: { n?: number; light?: boolean }) =>
 
 function useActive(groups: Group[]) {
   const pathname = usePathname();
+  // Cadre désynchronisé : menu de l'Espace équipe affiché sur une adresse /admin/… (ex. bouton
+  // Précédent) : on recharge pour afficher le bon cadre.
+  useEffect(() => {
+    if (pathname === "/admin" || pathname.startsWith("/admin/")) window.location.reload();
+  }, [pathname]);
   const match = (href: string) => pathname === href || pathname.startsWith(href + "/");
   // Onglet actif : le plus précis (ex. /equipe/comptes/support plutôt que /equipe/comptes).
   const active = groups.flatMap((g) => g.tabs).filter((t) => match(t.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
