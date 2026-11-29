@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 import { ADMIN_ICONS } from "./admin-icons";
 
 export interface AdminNavItem {
@@ -23,6 +24,12 @@ const Go = ({ href, ...rest }: React.ComponentProps<typeof Link> & { href: strin
 
 export function AdminNav({ items }: { items: AdminNavItem[] }) {
   const pathname = usePathname();
+  // Cadre désynchronisé : menu du back-office complet affiché sur une adresse /equipe/…
+  // (ex. bouton Précédent du navigateur). On recharge pour afficher le cadre de l'Espace équipe,
+  // sinon chaque clic resterait coincé entre les deux espaces.
+  useEffect(() => {
+    if (pathname === "/equipe" || pathname.startsWith("/equipe/")) window.location.reload();
+  }, [pathname]);
   const on = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(href + "/"));
   // Rubrique ouverte : celle de la page affichée (parente ou l'une de ses sous-rubriques).
   const openGroup = items.find((it) => on(it.href))?.group;
