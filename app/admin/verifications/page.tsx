@@ -12,15 +12,18 @@ const CLS: Record<string, string> = {
 };
 const SEV: Record<string, string> = { high: "bg-red-50 text-red-800 ring-red-200", medium: "bg-amber-50 text-amber-900 ring-amber-200", low: "bg-slate-50 text-slate-700 ring-slate-200" };
 const SEV_ICON: Record<string, string> = { high: "⛔", medium: "⚠", low: "ℹ" };
+const CHANNEL: Record<string, string> = { site: "moboo.ci", mobooci: "app Moboo.ci", pro: "Moboo Pro", resi: "Moboo Resi", event: "Moboo Event" };
+const channelLabel = (c: string | null) => (!c ? null : c.startsWith("qr:") ? `QR code · ${CHANNEL[c.slice(3)] ?? c.slice(3)}` : c === "app" ? "App Moboo.ci (ancien écran)" : "Formulaire du site");
+const when = (d: string) => new Date(d).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
 const fr = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
 
 function Doc({ label, url }: { label: string; url: string }) {
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" className="group block w-40">
-      <span className="grid h-28 w-40 place-items-center overflow-hidden rounded-md bg-slate-100 text-xs font-semibold text-brand-800 ring-1 ring-slate-200 group-hover:ring-brand-400">
+    <a href={url} target="_blank" rel="noopener noreferrer" className="group block min-w-0">
+      <span className="grid h-56 w-full place-items-center overflow-hidden rounded-md bg-slate-100 text-xs font-semibold text-brand-800 ring-1 ring-slate-200 group-hover:ring-brand-400">
         {/\.pdf(\?|$)/i.test(url) ? `📄 ${label} (PDF)` : (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={url} alt={label} className="h-full w-full object-cover" />
+          <img src={url} alt={label} className="h-full w-full object-contain" />
         )}
       </span>
       <span className="mt-1 block text-center text-xs text-slate-600">{label}</span>
@@ -33,7 +36,8 @@ export default async function Verifications({ searchParams }: { searchParams: Re
   const status = searchParams.status ?? "pending";
   const level = searchParams.level ?? "";
   const flagged = searchParams.flagged === "1";
-  const [data, settings] = await Promise.all([listVerifications({ status, page: searchParams.page, level, flagged: flagged ? "1" : undefined }), getSiteSettings()]);
+  const person = searchParams.person ?? "";
+  const [data, settings] = await Promise.all([listVerifications({ status: person ? searchParams.status : status, page: searchParams.page, level, flagged: flagged ? "1" : undefined, person: person || undefined }), getSiteSettings()]);
   const counts = data?.counts ?? {};
   const qs = (o: Record<string, string>) => `/admin/verifications?${new URLSearchParams({ status, level, ...(flagged ? { flagged: "1" } : {}), ...o }).toString()}`;
 
@@ -46,6 +50,11 @@ export default async function Verifications({ searchParams }: { searchParams: Re
         </div>
         <Link href="/admin/verifications/reglages" className="text-sm font-semibold text-brand-800 hover:underline">Réglages de la vérification →</Link>
       </div>
+      {person ? (
+        <p className="rounded-lg bg-white p-3 text-sm text-slate-700 ring-1 ring-slate-200">
+          Historique d’une personne (tous ses comptes Moboo reliés). <Link href="/admin/verifications" className="font-semibold text-brand-800 hover:underline">Revenir à la file</Link>
+        </p>
+      ) : null}
       {!settings.verification.enabled ? <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">La vérification est désactivée : activez-la dans les réglages pour que les comptes puissent envoyer leurs pièces.</p> : null}
       <div className="flex flex-wrap gap-2 text-sm">
         {TABS.map(([k, l]) => (
@@ -70,8 +79,10 @@ export default async function Verifications({ searchParams }: { searchParams: Re
               <div className="min-w-[16rem] flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={"rounded px-2 py-0.5 text-xs font-bold " + (v.level === "business" ? "bg-violet-100 text-violet-800" : "bg-sky-100 text-sky-800")}>{v.level === "business" ? "Professionnel" : "Identité"}</span>
-                  <p className="font-semibold text-ink">{v.account?.name ?? "Compte supprimé"}</p>
+                  <p className="font-semibold text-ink">{v.account?.name ?? v.appUser?.name ?? "Compte supprimé"}</p>
+                  {channelLabel(v.channel) ? <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">{channelLabel(v.channel)}</span> : null}
                   <span className={"rounded px-2 py-0.5 text-xs font-bold " + (CLS[v.status] ?? "")}>{v.statusLabel}</span>
+                  {v.appUser?.verified ? <span className="rounded bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">✓ Identité</span> : null}
                   {v.account?.verified ? <span className="rounded bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">✓ Identité</span> : null}
                   {v.account?.businessVerified ? <span className="rounded bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">✓ Pro</span> : null}
                 </div>
@@ -80,6 +91,7 @@ export default async function Verifications({ searchParams }: { searchParams: Re
                     {roleName(settings, v.account.accountType)} · {v.account.phone} {v.account.phoneVerified ? <span className="text-emerald-700">(confirmé)</span> : <span className="text-amber-800">(non confirmé)</span>}
                     {v.account.email ? ` · ${v.account.email}` : ""} · inscrit le {fr(v.account.createdAt)}
                   </> : null}
+                  {!v.account && v.appUser ? <>Compte Moboo Pro / Resi / Event · {v.appUser.email}{v.appUser.phone ? ` · ${v.appUser.phone}` : ""} · inscrit le {fr(v.appUser.createdAt)}</> : null}
                 </p>
                 <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
                   <dt className="text-muted">Document</dt><dd className="font-medium text-ink">{v.docType}</dd>
@@ -95,14 +107,22 @@ export default async function Verifications({ searchParams }: { searchParams: Re
                   Envoyée le {new Date(v.createdAt).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })}
                   {v.account ? <> · <Link href={`/admin/utilisateurs/${v.account.id}`} className="text-brand-800 hover:underline">fiche utilisateur</Link></> : null}
                   {v.account?.username ? <> · <Link href={`/pro/${v.account.username}`} target="_blank" className="text-brand-800 hover:underline">page publique</Link></> : null}
+                  {v.person && !person ? <> · <Link href={`/admin/verifications?${new URLSearchParams({ person: v.person }).toString()}`} className="text-brand-800 hover:underline">historique</Link></> : null}
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2">
+            </div>
+            {v.purgedAt ? (
+              <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-600 ring-1 ring-slate-200">Photos effacées le {fr(v.purgedAt)} (durée de conservation écoulée).</p>
+            ) : (
+              <div className={"grid gap-3 " + (v.backUrl && v.selfieUrl ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
                 {v.frontUrl ? <Doc label={v.level === "business" ? "Document" : "Recto"} url={v.frontUrl} /> : <span className="text-xs text-muted">Document indisponible (stockage).</span>}
                 {v.backUrl ? <Doc label={v.level === "business" ? "Page 2" : "Verso"} url={v.backUrl} /> : null}
-                {v.selfieUrl ? <Doc label="Selfie avec la pièce" url={v.selfieUrl} /> : null}
+                {v.selfieUrl ? <Doc label={v.challenge ? `Selfie · geste demandé : ${v.challenge.toLowerCase()}` : "Selfie avec la pièce"} url={v.selfieUrl} /> : null}
               </div>
-            </div>
+            )}
+            {v.access.length ? (
+              <p className="text-xs text-muted">Consultations des photos : {v.access.map((x) => `${when(x.at)} (${x.by})`).join(" · ")}</p>
+            ) : null}
             {v.flags.length ? (
               <ul className="space-y-1">
                 {v.flags.map((f, i) => (
