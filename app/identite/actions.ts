@@ -10,6 +10,8 @@ const errMsg = (data: any, fallback: string) =>
 
 export interface KycOpen {
   firstName: string | null; defaultName: string; docTypes: string[]; requireDocNumber: boolean; challenge: string; app: string; deadline: string;
+  /** Prestataire qui reçoit les photos pour le contrôle automatique (null : équipe Moboo seule). */
+  provider?: string | null;
 }
 
 /** Page mobile ouverte par le QR code : le jeton suffit (aucune connexion sur le téléphone). */

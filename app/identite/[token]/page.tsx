@@ -23,7 +23,10 @@ export default async function KycPage({ params }: { params: { token: string } })
           <p className="mt-2 text-muted">{r.error}</p>
         </div>
       )}
-      <p className="mt-6 text-xs text-muted">Vos photos sont envoyées dans un espace privé : elles ne sont jamais publiées et sont effacées automatiquement après la durée de conservation. Seule l’équipe de vérification de Moboo y a accès.</p>
+      <p className="mt-6 text-xs text-muted">
+        Vos photos sont envoyées dans un espace privé : elles ne sont jamais publiées et sont effacées automatiquement après la durée de conservation. Seule l’équipe de vérification de Moboo y a accès.
+        {r.ok && r.data.provider ? ` Pour un contrôle automatique, elles sont aussi transmises à notre prestataire de vérification d’identité (${r.data.provider})${r.data.provider === "Didit" ? ", qui ne les conserve pas" : ""}.` : ""}
+      </p>
     </div>
   );
 }

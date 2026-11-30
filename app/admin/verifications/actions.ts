@@ -19,6 +19,8 @@ export interface AdminVerification {
   person: string | null;
   challenge: string | null; channel: string | null; provider: string; purgedAt: string | null;
   access: { at: string; by: string }[];
+  /** Résultat du prestataire automatique (Didit, Danaya…), sans les données brutes. */
+  providerResult: { decision: "approved" | "review"; pending?: boolean; error?: boolean; summary: string[]; at: string } | null;
   account: {
     id: string; name: string; phone: string; email: string | null; accountType: string; username: string | null; verified: boolean; businessVerified: boolean;
     phoneVerified: boolean; createdAt: string; personName: string | null; companyName: string | null;
@@ -27,6 +29,7 @@ export interface AdminVerification {
 export interface VerificationMeta {
   checks: Record<"identity" | "business", { key: string; label: string; selfie?: boolean }[]>;
   reasons: { code: string; label: string; text: string }[];
+  provider?: { chosen: string; chosenLabel: string; active: string; activeLabel: string; ready: boolean; autoApprove: boolean };
 }
 
 export async function listVerifications(params: Record<string, string | undefined>) {
