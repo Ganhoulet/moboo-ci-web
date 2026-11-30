@@ -70,7 +70,7 @@ function Meter({ value, max, label, sub }: { value: number; max: number; label: 
 export function IntelligenceView({ d, f, initialEvents }: { d: Intelligence; f: Filtre; initialEvents?: MarketEvent[] }) {
   const t = d.totals;
   const zoneLink = (c: string) => `/admin/intelligence?${qs({ ...f, commune: c, quartier: undefined })}`;
-  const scope = [f.commune, f.quartier, f.type, f.tx === "rent" ? "location" : f.tx === "sale" ? "vente" : null, f.source === "moboo" ? "Moboo.ci seulement" : f.source === "externe" ? "catalogues d’agences seulement" : null].filter(Boolean).join(" · ");
+  const scope = [f.commune, f.quartier, f.type, f.tx === "rent" ? "location" : f.tx === "sale" ? "vente" : null, f.source === "moboo" ? "Moboo.ci seulement" : f.source === "externe" ? "catalogues et relevés seulement" : null].filter(Boolean).join(" · ");
   const zone1: Zone | undefined = f.commune ? d.zones[0] : undefined;
   const maxType = Math.max(1, ...d.types.map((x) => x.count));
   const maxDem = Math.max(1, ...d.demande.top.map((x) => x.n30));
@@ -131,9 +131,10 @@ export function IntelligenceView({ d, f, initialEvents }: { d: Intelligence; f: 
       <div className="flex flex-wrap items-center gap-2 rounded-lg bg-white p-3 text-sm shadow-sm ring-1 ring-slate-200">
         <span className="font-semibold text-slate-600">Sources :</span>
         <span className="rounded-full bg-blue-50 px-3 py-1 font-semibold text-blue-800">Moboo.ci · {d.totals.moboo.toLocaleString("fr-FR")} annonces</span>
-        <span className="rounded-full bg-violet-50 px-3 py-1 font-semibold text-violet-800">Catalogues d’agences · {d.totals.externe.toLocaleString("fr-FR")} annonces ({d.sources.catalogues.length} source{d.sources.catalogues.length > 1 ? "s" : ""})</span>
+        <span className="rounded-full bg-violet-50 px-3 py-1 font-semibold text-violet-800">Catalogues et relevés · {d.totals.externe.toLocaleString("fr-FR")} annonces ({d.sources.catalogues.length} source{d.sources.catalogues.length > 1 ? "s" : ""})</span>
         <span className="rounded-full bg-emerald-50 px-3 py-1 font-semibold text-emerald-800">Loyers signés · {d.loyersSignes.baux} baux, {d.loyersSignes.communes} commune{d.loyersSignes.communes > 1 ? "s" : ""}</span>
-        <Link href="/admin/intelligence/catalogues" className="ml-auto font-semibold text-brand-800 hover:underline">Gérer les catalogues →</Link>
+        <Link href="/admin/intelligence/releves" className="ml-auto font-semibold text-brand-800 hover:underline">Relevés du marché →</Link>
+        <Link href="/admin/intelligence/catalogues" className="font-semibold text-brand-800 hover:underline">Gérer les catalogues →</Link>
       </div>
 
       <Section title="Marché par commune" sub="Loyer et prix de vente médians (prix du milieu), variations sur 7 et 30 jours, demande des visiteurs et présence des agences Moboo Pro. Cliquez une commune pour l’analyser.">
@@ -295,7 +296,7 @@ export function IntelligenceView({ d, f, initialEvents }: { d: Intelligence; f: 
       </div>
 
       <p className="text-xs text-muted">
-        Sources : annonces publiées sur Moboo.ci (site et appli), catalogues envoyés par les agences partenaires avec leur accord (non publiés), chiffres publiés saisis avec leur source, baux actifs Moboo Pro (agrégés), recherches anonymes des visiteurs, départs signalés par QR, grille foncière des estimations.
+        Sources : annonces publiées sur Moboo.ci (site et appli), catalogues envoyés par les agences partenaires avec leur accord et relevés périodiques des prix affichés sur d’autres sites d’annonces (non publiés, cités sans nom de site), chiffres publiés saisis avec leur source, baux actifs Moboo Pro (agrégés), recherches anonymes des visiteurs, départs signalés par QR, grille foncière des estimations.
         Aucune donnée n’est copiée d’autres sites. Calcul du {new Date(d.version).toLocaleString("fr-FR")}, recalculé toutes les 5 minutes ; variations comparées aux relevés quotidiens.
       </p>
     </div>

@@ -34,7 +34,7 @@ export function CataloguesView({ items }: { items: Catalogue[] | null }) {
             <tbody>
               {items.map((c) => (
                 <tr key={c.key} className="border-t border-slate-100">
-                  <td className="py-2 font-medium">{c.label}<span className="block text-[11px] text-muted">{c.key.startsWith("acc:") ? "API partenaires" : "Import Excel"}</span></td>
+                  <td className="py-2 font-medium">{c.label}<span className="block text-[11px] text-muted">{c.key.startsWith("acc:") ? "API partenaires" : c.key.startsWith("rel:") ? "Relevé du marché" : "Import Excel"}</span></td>
                   <td className="py-2 text-right tabular-nums">{c.actives}</td>
                   <td className="py-2 text-right tabular-nums">{c.total}</td>
                   <td className="py-2 pl-6 text-xs">{c.plateformes.join(", ") || "—"}</td>
