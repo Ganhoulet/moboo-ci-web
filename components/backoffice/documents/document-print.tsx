@@ -25,6 +25,19 @@ export function isolatedDocHtml(sheets: HTMLElement, format: string, title: stri
   return `<!doctype html><html lang="fr" class="${esc(document.documentElement.className)}"><head><meta charset="utf-8"><base href="${esc(location.origin)}/"><title>${esc(title)}</title>${styles}<style>${isolatedCss(format)}</style></head><body class="${esc(document.body.className)}">${sheets.outerHTML}</body></html>`;
 }
 
+/** Charge réellement les polices du site (Poppins, Inter) dans le cadre avant d'imprimer : sinon Chrome imprime avec la police de secours. */
+export async function waitForFonts(d: Document) {
+  void d.body?.getBoundingClientRect();
+  const faces: FontFace[] = [];
+  d.fonts?.forEach((f) => { if (!/fallback/i.test(f.family)) faces.push(f); });
+  await Promise.race([
+    Promise.all(faces.map((f) => f.load().catch(() => null))),
+    new Promise((r) => setTimeout(r, 15000)),
+  ]);
+  await d.fonts?.ready;
+  await new Promise((r) => setTimeout(r, 300));
+}
+
 /** Imprime le document dans un cadre invisible : les pages tombent exactement sur les feuilles, quel que soit le back-office autour. */
 async function printIsolated(sheets: HTMLElement, format: string, title: string) {
   const frame = document.createElement("iframe");
@@ -37,6 +50,7 @@ async function printIsolated(sheets: HTMLElement, format: string, title: string)
   d.write(isolatedDocHtml(sheets, format, title));
   d.close();
   await new Promise((r) => (d.readyState === "complete" ? r(null) : frame.addEventListener("load", () => r(null), { once: true })));
+  await waitForFonts(d);
   await Promise.race([
     Promise.all([
       d.fonts?.ready,
