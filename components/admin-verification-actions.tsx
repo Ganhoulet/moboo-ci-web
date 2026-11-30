@@ -12,14 +12,17 @@ export function VerificationActions({ v, meta }: { v: AdminVerification; meta: V
   const router = useRouter();
   const [pending, start] = useTransition();
   const [err, setErr] = useState<string | null>(null);
-  const items = meta.checks[v.level].filter((c) => !c.selfie || v.selfieUrl);
+  const items = [
+    ...meta.checks[v.level].filter((c) => !c.selfie || v.selfieUrl),
+    ...(v.challenge && v.selfieUrl ? [{ key: "gesture", label: `Le geste demandé est fait sur le selfie (${v.challenge.toLowerCase()})` }] : []),
+  ];
   const [checks, setChecks] = useState<Record<string, boolean>>(() => ({ ...v.checks }));
   const [mode, setMode] = useState<null | "reject" | "more_info">(null);
   const [reason, setReason] = useState(meta.reasons[0]?.code ?? "other");
   const [note, setNote] = useState(meta.reasons[0]?.text ?? "");
   const allChecked = items.every((c) => checks[c.key]);
   const open = v.status === "pending" || v.status === "more_info";
-  const verified = v.level === "business" ? v.account?.businessVerified : v.account?.verified;
+  const verified = v.level === "business" ? v.account?.businessVerified : (v.account?.verified || v.appUser?.verified);
 
   const send = (action: "approve" | "reject" | "more_info") => start(async () => {
     setErr(null);
@@ -71,10 +74,10 @@ export function VerificationActions({ v, meta }: { v: AdminVerification; meta: V
         ) : null}
         {v.status === "pending" && !mode ? <button type="button" disabled={pending} onClick={() => { setMode("more_info"); setNote(""); }} className={b + " bg-amber-100 text-amber-800 hover:bg-amber-200"}>Demander un complément</button> : null}
         {open && !mode ? <button type="button" disabled={pending} onClick={() => { setMode("reject"); setNote(meta.reasons.find((r) => r.code === reason)?.text ?? ""); }} className={b + " bg-red-50 text-red-700 hover:bg-red-100"}>Refuser</button> : null}
-        {verified && v.account ? (
+        {verified && v.person ? (
           <button type="button" disabled={pending} className={b + " text-slate-600 hover:underline"}
-            onClick={() => window.confirm(v.level === "business" ? "Retirer le badge « Pro vérifié » ?" : "Retirer le badge « Identité vérifiée » (et « Pro vérifié ») ?")
-              && start(async () => { await revokeVerificationAction(v.account!.id, v.level); router.refresh(); })}>
+            onClick={() => window.confirm(v.level === "business" ? "Retirer le badge « Pro vérifié » ?" : "Retirer le badge « Identité vérifiée » (et « Pro vérifié ») sur tous les comptes Moboo de cette personne ?")
+              && start(async () => { await revokeVerificationAction(v.person!, v.level); router.refresh(); })}>
             Retirer le badge
           </button>
         ) : null}

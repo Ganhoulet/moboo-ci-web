@@ -13,6 +13,12 @@ export interface AdminVerification {
   createdAt: string; reviewedAt: string | null; frontUrl: string | null; backUrl: string | null; selfieUrl: string | null;
   docNumber: string | null; docExpiry: string | null; businessName: string | null; businessNumber: string | null;
   flags: VerificationFlag[]; checks: Record<string, boolean>; reasonCode: string | null;
+  /** Compte des applications (Moboo Pro, Resi, Event) sans compte moboo.ci relié. */
+  appUser: { id: string; name: string; email: string; phone: string | null; createdAt: string; verified: boolean } | null;
+  /** Identifiant de la personne pour l'historique et le retrait du badge (compte moboo.ci, ou u:<id>). */
+  person: string | null;
+  challenge: string | null; channel: string | null; provider: string; purgedAt: string | null;
+  access: { at: string; by: string }[];
   account: {
     id: string; name: string; phone: string; email: string | null; accountType: string; username: string | null; verified: boolean; businessVerified: boolean;
     phoneVerified: boolean; createdAt: string; personName: string | null; companyName: string | null;
@@ -36,8 +42,8 @@ export async function reviewVerificationAction(id: string, action: "approve" | "
   return ok ? { ok: true } : { ok: false, error: errMsg(data, "Action impossible.") };
 }
 
-export async function revokeVerificationAction(accountId: string, level: "identity" | "business" = "identity"): Promise<{ ok: boolean }> {
-  const { ok } = await authedFetch(`/site/admin/verifications/accounts/${encodeURIComponent(accountId)}/revoke`, { method: "POST", body: JSON.stringify({ level }) });
+export async function revokeVerificationAction(person: string, level: "identity" | "business" = "identity"): Promise<{ ok: boolean }> {
+  const { ok } = await authedFetch(`/site/admin/verifications/accounts/${encodeURIComponent(person)}/revoke`, { method: "POST", body: JSON.stringify({ level }) });
   revalidatePath("/admin/verifications");
   revalidatePath("/", "layout");
   return { ok };
