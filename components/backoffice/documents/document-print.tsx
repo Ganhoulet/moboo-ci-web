@@ -6,10 +6,61 @@ import { docCss } from "@/components/documents/doc-css";
 import { DocPageView } from "@/components/documents/doc-render";
 import { buildToc, type DocFull } from "@/lib/documents/types";
 
+/** Feuille de style propre au document imprimé, sans rien du back-office autour (menus, barres, marges). */
+const isolatedCss = (format: string) => `
+  @page { size: ${format} portrait; margin: 0; }
+  html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  .mdoc-sheets { zoom: 1 !important; display: block !important; margin: 0 !important; }
+  .mdoc-sheets section.page { box-shadow: none !important; margin: 0 !important; break-after: page; page-break-after: always; }
+  .mdoc-sheets section.page:last-child { break-after: auto; page-break-after: auto; }
+`;
+
+/** Page HTML autonome contenant seulement les feuilles du document (styles et polices du site repris). */
+export function isolatedDocHtml(sheets: HTMLElement, format: string, title: string) {
+  const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  const styles = Array.from(document.querySelectorAll<HTMLElement>('link[rel="stylesheet"], style'))
+    .filter((n) => !n.hasAttribute("data-mdoc-screen"))
+    .map((n) => n.outerHTML)
+    .join("\n");
+  return `<!doctype html><html lang="fr" class="${esc(document.documentElement.className)}"><head><meta charset="utf-8"><base href="${esc(location.origin)}/"><title>${esc(title)}</title>${styles}<style>${isolatedCss(format)}</style></head><body class="${esc(document.body.className)}">${sheets.outerHTML}</body></html>`;
+}
+
+/** Imprime le document dans un cadre invisible : les pages tombent exactement sur les feuilles, quel que soit le back-office autour. */
+async function printIsolated(sheets: HTMLElement, format: string, title: string) {
+  const frame = document.createElement("iframe");
+  frame.setAttribute("aria-hidden", "true");
+  frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+  document.body.appendChild(frame);
+  const w = frame.contentWindow!;
+  const d = w.document;
+  d.open();
+  d.write(isolatedDocHtml(sheets, format, title));
+  d.close();
+  await new Promise((r) => (d.readyState === "complete" ? r(null) : frame.addEventListener("load", () => r(null), { once: true })));
+  await Promise.race([
+    Promise.all([
+      d.fonts?.ready,
+      ...Array.from(d.images).map((i) => (i.complete ? null : new Promise((r) => { i.onload = i.onerror = r; }))),
+    ]),
+    new Promise((r) => setTimeout(r, 15000)),
+  ]);
+  const cleanup = () => setTimeout(() => frame.remove(), 1000);
+  w.addEventListener("afterprint", cleanup, { once: true });
+  w.focus();
+  w.print();
+  setTimeout(() => frame.isConnected && frame.remove(), 120000);
+}
+
 /** Aperçu complet et export PDF par l'impression du navigateur (format exact, marges nulles, couleurs gardées). */
 export function DocumentPrint({ doc }: { doc: DocFull }) {
   const root = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState<number[]>([]);
+  const [busy, setBusy] = useState(false);
+  const exportPdf = async () => {
+    if (!root.current || busy) return;
+    setBusy(true);
+    try { await printIsolated(root.current, doc.format, document.title); } finally { setBusy(false); }
+  };
   const toc = useMemo(() => buildToc(doc.data.pages), [doc.data.pages]);
 
   useEffect(() => {
@@ -36,7 +87,7 @@ export function DocumentPrint({ doc }: { doc: DocFull }) {
   return (
     <div>
       <style dangerouslySetInnerHTML={{ __html: docCss(doc.format) }} />
-      <style dangerouslySetInnerHTML={{ __html: `
+      <style data-mdoc-screen="" dangerouslySetInnerHTML={{ __html: `
         @page { size: ${doc.format} portrait; margin: 0; }
         @media screen {
           .mdoc-sheets { zoom: ${doc.format === "A5" ? 1 : 0.8}; display: flex; flex-direction: column; align-items: center; gap: 24px; }
@@ -55,8 +106,8 @@ export function DocumentPrint({ doc }: { doc: DocFull }) {
       <div className="mdoc-toolbar mb-4 flex flex-wrap items-center gap-3 rounded-lg bg-white p-3 shadow-sm ring-1 ring-slate-200">
         <Link href={`/admin/documents/${doc.id}`} className="text-sm text-brand-700 hover:underline">← Revenir à l’éditeur</Link>
         <span className="text-sm font-semibold text-ink">{doc.title} · {doc.data.pages.length} pages · {doc.format}</span>
-        <button type="button" onClick={() => window.print()} className="ml-auto rounded-md bg-brand-700 px-5 py-2 text-sm font-bold text-white hover:bg-brand-800">Exporter en PDF</button>
-        <p className="w-full text-xs text-muted">Dans la fenêtre qui s’ouvre, choisissez « Enregistrer au format PDF », marges « Aucune », et cochez « Graphiques d’arrière-plan ». Utilisez Chrome pour un rendu identique.</p>
+        <button type="button" onClick={exportPdf} disabled={busy} className="ml-auto rounded-md bg-brand-700 px-5 py-2 text-sm font-bold text-white hover:bg-brand-800 disabled:opacity-60">{busy ? "Préparation…" : "Exporter en PDF"}</button>
+        <p className="w-full text-xs text-muted">Dans la fenêtre qui s’ouvre, choisissez la destination « Enregistrer au format PDF ». Le document est imprimé seul, au format {doc.format}, sans les menus du back-office. Utilisez Chrome pour un rendu identique.</p>
         {over.length ? <p role="alert" className="w-full rounded bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">Contenu coupé en page {over.join(", ")} : revenez à l’éditeur pour le raccourcir ou le répartir sur une nouvelle page.</p> : null}
       </div>
       <div ref={root} className="mdoc mdoc-sheets">
