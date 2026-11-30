@@ -14,6 +14,7 @@ const SEV: Record<string, string> = { high: "bg-red-50 text-red-800 ring-red-200
 const SEV_ICON: Record<string, string> = { high: "⛔", medium: "⚠", low: "ℹ" };
 const CHANNEL: Record<string, string> = { site: "moboo.ci", mobooci: "app Moboo.ci", pro: "Moboo Pro", resi: "Moboo Resi", event: "Moboo Event" };
 const channelLabel = (c: string | null) => (!c ? null : c.startsWith("qr:") ? `QR code · ${CHANNEL[c.slice(3)] ?? c.slice(3)}` : c === "app" ? "App Moboo.ci (ancien écran)" : "Formulaire du site");
+const PROVIDER_NAME: Record<string, string> = { didit: "Didit", danaya: "Danaya", manual: "équipe Moboo" };
 const when = (d: string) => new Date(d).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
 const fr = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
 
@@ -53,6 +54,13 @@ export default async function Verifications({ searchParams }: { searchParams: Re
       {person ? (
         <p className="rounded-lg bg-white p-3 text-sm text-slate-700 ring-1 ring-slate-200">
           Historique d’une personne (tous ses comptes Moboo reliés). <Link href="/admin/verifications" className="font-semibold text-brand-800 hover:underline">Revenir à la file</Link>
+        </p>
+      ) : null}
+      {data?.meta.provider ? (
+        <p className={"rounded-lg p-3 text-sm ring-1 " + (data.meta.provider.ready ? "bg-white text-slate-700 ring-slate-200" : "bg-amber-50 text-amber-900 ring-amber-200")}>
+          Prestataire : <strong>{data.meta.provider.activeLabel}</strong>
+          {data.meta.provider.chosen !== "manual" && !data.meta.provider.ready ? <> · {data.meta.provider.chosenLabel} est choisi mais ses clés ne sont pas saisies sur le serveur : revue manuelle en attendant.</> : null}
+          {data.meta.provider.active !== "manual" ? <> · validation automatique {data.meta.provider.autoApprove ? "activée (seulement si tout est confirmé)" : "désactivée : l’équipe décide avec le résultat sous les yeux"}.</> : null}
         </p>
       ) : null}
       {!settings.verification.enabled ? <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">La vérification est désactivée : activez-la dans les réglages pour que les comptes puissent envoyer leurs pièces.</p> : null}
@@ -120,6 +128,14 @@ export default async function Verifications({ searchParams }: { searchParams: Re
                 {v.selfieUrl ? <Doc label={v.challenge ? `Selfie · geste demandé : ${v.challenge.toLowerCase()}` : "Selfie avec la pièce"} url={v.selfieUrl} /> : null}
               </div>
             )}
+            {v.providerResult ? (
+              <div className={"rounded-md p-3 text-sm ring-1 " + (v.providerResult.error ? "bg-amber-50 text-amber-900 ring-amber-200" : v.providerResult.decision === "approved" ? "bg-emerald-50 text-emerald-900 ring-emerald-200" : "bg-slate-50 text-slate-700 ring-slate-200")}>
+                <p className="font-semibold">
+                  Contrôle automatique ({PROVIDER_NAME[v.provider] ?? v.provider}) : {v.providerResult.error ? "indisponible" : v.providerResult.pending ? "en attente" : v.providerResult.decision === "approved" ? "tout est confirmé" : "à examiner par l’équipe"}
+                </p>
+                <ul className="mt-1 space-y-0.5 whitespace-pre-wrap">{v.providerResult.summary.map((l, i) => <li key={i}>{l}</li>)}</ul>
+              </div>
+            ) : null}
             {v.access.length ? (
               <p className="text-xs text-muted">Consultations des photos : {v.access.map((x) => `${when(x.at)} (${x.by})`).join(" · ")}</p>
             ) : null}
