@@ -130,6 +130,14 @@ export interface FicheSettings {
   showRef: boolean;
   showNumber: boolean;
   groupByCommune: boolean;
+  /** Rangement des annonces par zone (dans chaque rubrique du magazine, dans chaque face des fiches). */
+  groupBy: "none" | "commune" | "quartier";
+  /** Derniers critères du remplissage automatique (pour « Mettre à jour cette édition »). */
+  autoCriteria: AutoCriteria | null;
+}
+
+export interface AutoCriteria {
+  city: string; commune: string; quartiers: string[]; types: string[]; priceMin?: number; priceMax?: number; rubrics: FicheTx[]; count: number;
 }
 
 export interface FicheData { fiche: 1; settings: FicheSettings; items: FicheItem[] }
@@ -149,7 +157,7 @@ export const DEFAULT_SETTINGS: FicheSettings = {
   title: "Biens à louer à Yopougon", pageTitles: [], editionLine: "Édition n°{edition} — sortie le {date}", showSide: true,
   scanTitle: "Scannez", scanText: "toutes les annonces sur moboo.ci", scanUrl: "",
   footerSite: "www.moboo.ci", footerPowered: "propulsé par Moboo.ci", footerHint: "Scannez le QR d’un bien pour voir ses photos et contacter l’annonceur",
-  siteBase: "", qrMm: 0, frame: true, showTag: true, showRef: true, showNumber: true, groupByCommune: true,
+  siteBase: "", qrMm: 0, frame: true, showTag: true, showRef: true, showNumber: true, groupByCommune: true, groupBy: "none", autoCriteria: null,
 };
 
 export const newFicheData = (): FicheData => ({ fiche: 1, settings: { ...DEFAULT_SETTINGS }, items: [] });
@@ -159,6 +167,7 @@ export function readFiche(raw: unknown): FicheData {
   const d = (raw ?? {}) as Partial<FicheData>;
   const settings = { ...DEFAULT_SETTINGS, ...(d.settings ?? {}) };
   settings.magSections = Object.fromEntries((Object.keys(DEFAULT_SECTIONS) as MagRubric[]).map((k) => [k, { ...DEFAULT_SECTIONS[k], ...(settings.magSections?.[k] ?? {}) }])) as FicheSettings["magSections"];
+  if (!["none", "commune", "quartier"].includes(settings.groupBy)) settings.groupBy = "none";
   settings.magCover = Array.isArray(settings.magCover) ? settings.magCover : [];
   settings.magDataPages = Array.isArray(settings.magDataPages) ? settings.magDataPages.map((p) => (Array.isArray(p) ? p : [])) : [];
   settings.magAds = DEFAULT_ADS.map((a, i) => ({ ...a, ...(Array.isArray(settings.magAds) ? settings.magAds[i] ?? {} : {}) }));
@@ -204,18 +213,31 @@ export const perFace = (s: FicheSettings) => Math.max(1, s.cols) * Math.max(1, s
 /** Faces : annonces par paquets (au moins une face, même vide). */
 export function faces(items: FicheItem[], s: FicheSettings): FicheItem[][] {
   const n = perFace(s);
-  const list = s.design === "liste" && s.groupByCommune ? groupedOrder(items) : items;
+  const key = groupKey(s);
+  const list = key ? groupedOrder(items, key) : items;
   const out: FicheItem[][] = [];
   for (let i = 0; i < list.length; i += n) out.push(list.slice(i, i + n));
   return out.length ? out : [[]];
 }
 
 /** Ordre par commune, en gardant l'ordre de première apparition. */
-export function groupedOrder(items: FicheItem[]) {
+/** Quartier (première partie de la zone, « Niangon » dans « Niangon, Yopougon ») ou commune. */
+export const zoneKey = (it: FicheItem) => it.zone.split(",")[0].trim() || it.commune || "Abidjan";
+export const communeKey = (it: FicheItem) => it.commune || "Abidjan";
+
+/** Clé de rangement choisie ; la liste « par commune » garde son ancien réglage. */
+export function groupKey(s: FicheSettings): ((it: FicheItem) => string) | null {
+  if (s.groupBy === "quartier") return zoneKey;
+  if (s.groupBy === "commune") return communeKey;
+  if (s.mode !== "magazine" && s.design === "liste" && s.groupByCommune) return communeKey;
+  return null;
+}
+
+export function groupedOrder(items: FicheItem[], key: (it: FicheItem) => string = communeKey) {
   const order: string[] = [];
   const by = new Map<string, FicheItem[]>();
   for (const it of items) {
-    const c = it.commune || "Abidjan";
+    const c = key(it);
     if (!by.has(c)) { by.set(c, []); order.push(c); }
     by.get(c)!.push(it);
   }
@@ -266,9 +288,10 @@ export const MAG_SLOTS: Record<MagRubric, { cover: number; inner: number; label:
 export const magCapacity = (tx: FicheTx) => MAG_SLOTS[tx].cover + MAG_SLOTS[tx].inner;
 
 /** Annonces du magazine réparties par rubrique (dans l'ordre de la sélection), au-delà des places : écartées. */
-export function magBuckets(items: FicheItem[]) {
+export function magBuckets(items: FicheItem[], key?: ((it: FicheItem) => string) | null) {
   const by = { rent: [], sale: [], terrain: [], furnished: [], event: [] } as Record<FicheTx, FicheItem[]>;
   for (const it of items) by[it.tx]?.push(it);
+  if (key) for (const k of Object.keys(by) as FicheTx[]) by[k] = groupedOrder(by[k], key);
   const out = {} as Record<FicheTx, { cover: FicheItem[]; inner: FicheItem[]; extra: number }>;
   for (const k of Object.keys(by) as FicheTx[]) {
     const s = MAG_SLOTS[k];

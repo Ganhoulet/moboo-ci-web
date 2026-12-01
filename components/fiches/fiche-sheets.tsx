@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import QRCode from "qrcode";
 import { DocLogo } from "@/components/documents/doc-render";
-import { BASE, cellMetrics, faces, fillLine, formatAmount, pageScale, TX_LABEL, type FicheData, type FicheItem, type FicheSettings } from "@/lib/fiches/fiche";
+import { BASE, cellMetrics, faces, groupKey, fillLine, formatAmount, pageScale, TX_LABEL, type FicheData, type FicheItem, type FicheSettings } from "@/lib/fiches/fiche";
 
 /**
  * Feuilles imprimables des fiches d'annonces. Chaque face est dessinée à
@@ -34,14 +34,14 @@ export function Qr({ url, size }: { url: string; size: number }) {
 const Pin = () => <svg className="fz-pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.3 7-12a7 7 0 1 0-14 0c0 5.7 7 12 7 12z" fill="#ea580c" /><circle cx="12" cy="10" r="2.6" fill="#fff" /></svg>;
 const ref = (id: string) => id.replace(/-/g, "").slice(0, 6).toUpperCase();
 
-interface Ctx { s: FicheSettings; qr: number; base: string; fs: number }
+interface Ctx { s: FicheSettings; qr: number; base: string; fs: number; zones: Map<string, string> }
 const urlOf = (c: Ctx, it: FicheItem) => c.base + it.path;
 const Price = ({ it }: { it: FicheItem }) => <>{formatAmount(it.price)} <small>FCFA {it.unit}</small></>;
 
 function CardCartes({ it, n, c }: { it: FicheItem; n: number; c: Ctx }) {
   return (
     <div className="fz-c fz-cartes">
-      <div className="fz-ph">{it.image ? <img src={it.image} alt="" /> : null}{c.s.showTag ? <span className="fz-tag">{TX_LABEL[it.tx]}</span> : null}{c.s.showNumber ? <span className="fz-num">{n}</span> : null}</div>
+      <div className="fz-ph">{it.image ? <img src={it.image} alt="" /> : null}{c.s.showTag ? <span className="fz-tag">{TX_LABEL[it.tx]}</span> : null}{c.s.showNumber ? <span className="fz-num">{n}</span> : null}{c.zones.get(it.key) ? <span className="fz-zr">{c.zones.get(it.key)}</span> : null}</div>
       <div className="fz-bd">
         <div className="fz-pr"><Price it={it} /></div>
         <div className="fz-ti">{it.title}</div>
@@ -59,6 +59,7 @@ function CardPhoto({ it, n, c }: { it: FicheItem; n: number; c: Ctx }) {
     <div className="fz-c fz-photo">
       {it.image ? <img className="fz-bg" src={it.image} alt="" /> : null}
       {c.s.showNumber ? <span className="fz-num">{n}</span> : null}
+      {c.zones.get(it.key) ? <span className="fz-zr fz-zr-top">{c.zones.get(it.key)}</span> : null}
       {c.s.showTag ? <span className="fz-tag fz-tag-r">{TX_LABEL[it.tx]}</span> : null}
       <div className="fz-band">
         <div className="fz-pp"><b>{formatAmount(it.price)}</b><small>FCFA {it.unit}</small></div>
@@ -95,11 +96,15 @@ export function FicheSheets({ data, meta, base }: { data: FicheData; meta: Sheet
   const s = data.settings;
   const { w, h, k, bw, bh } = pageScale(s);
   const m = cellMetrics(s);
-  const c: Ctx = { s, qr: m.qrBase, base, fs: Math.min(1.7, Math.max(0.8, Math.min(m.rowH / 44, m.colW / 88) )) };
+  const key = groupKey(s);
+  const zones = new Map<string, string>();
+  const c: Ctx = { s, zones, qr: m.qrBase, base, fs: Math.min(1.7, Math.max(0.8, Math.min(m.rowH / 44, m.colW / 88) )) };
   const list = faces(data.items, s);
   const Card = CARDS[s.design] ?? CardCartes;
   const scan = s.scanUrl.trim() || `${base}/annonces`;
-  const grouped = s.design === "liste" && s.groupByCommune && s.cols === 1;
+  const grouped = s.design === "liste" && !!key && s.cols === 1;
+  // Ruban de zone sur la première annonce de chaque zone (cartes, grande photo).
+  if (key && !grouped) list.forEach((face) => face.forEach((it, j) => { if (j === 0 || key(face[j - 1]) !== key(it)) zones.set(it.key, key(it)); }));
   let n = 0;
   return (
     <>
@@ -112,7 +117,8 @@ export function FicheSheets({ data, meta, base }: { data: FicheData; meta: Sheet
           const out: JSX.Element[] = [];
           let prev = "";
           items.forEach((it, j) => {
-            if (it.commune !== prev) { out.push(<div key={"h" + j} className="fz-zh"><span>{it.commune}</span><i /></div>); prev = it.commune; }
+            const z = key!(it);
+            if (z !== prev) { out.push(<div key={"h" + j} className="fz-zh"><span>{z}</span><i /></div>); prev = z; }
             out.push(<div key={"r" + j} className="fz-lrow">{cells[j]}</div>);
           });
           const heads = out.length - items.length;
@@ -178,6 +184,8 @@ export function ficheCss(s: FicheSettings) {
 .fz-zh i { flex: 1; height: .5mm; background: #ea580c; }
 .fz-c { font-size: calc(var(--fs) * 10pt); position: relative; min-height: 0; min-width: 0; height: 100%; overflow: hidden; }
 .fz-num { position: absolute; left: 1.8mm; top: 1.8mm; width: 1.9em; height: 1.9em; border-radius: 50%; background: #1e40af; color: #fff; font-family: var(--font-poppins), Poppins, sans-serif; font-weight: 800; font-size: .78em; display: grid; place-items: center; border: .4mm solid #fff; }
+.fz-zr { position: absolute; left: 0; bottom: 1.5mm; background: #1e40af; color: #fff; font-family: var(--font-poppins), Poppins, sans-serif; font-weight: 800; font-size: .7em; padding: .2em .7em .2em .5em; border-radius: 0 3mm 3mm 0; max-width: 95%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fz-zr-top { bottom: auto; top: 1.8mm; left: 0; }
 .fz-tag { position: absolute; left: 1.5mm; bottom: 1.5mm; background: #ea580c; color: #fff; font-size: .64em; font-weight: 700; padding: .15em .55em; border-radius: 1mm; text-transform: uppercase; letter-spacing: .03em; }
 .fz-ti { font-weight: 700; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .fz-zn { display: flex; align-items: center; gap: .25em; font-weight: 600; color: #334155; line-height: 1.2; }

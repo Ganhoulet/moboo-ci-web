@@ -3,7 +3,7 @@ import { Fragment, type ReactNode } from "react";
 import { DocLogo } from "@/components/documents/doc-render";
 import { Qr } from "@/components/fiches/fiche-sheets";
 import { foldOrder, numOf, type DataBlock } from "@/lib/fiches/market";
-import { fillLine, formatAmount, magBuckets, magPageSize, type FicheData, type FicheItem, type FicheSettings, type MagAd, type MagRubric } from "@/lib/fiches/fiche";
+import { fillLine, formatAmount, groupKey, magBuckets, magPageSize, type FicheData, type FicheItem, type FicheSettings, type MagAd, type MagRubric } from "@/lib/fiches/fiche";
 
 /**
  * Magazine dépliant Moboo.ci : 4 pages (une feuille A3 ou tabloïd pliée en deux),
@@ -15,9 +15,9 @@ const Pin = () => <svg className="mg-pin" viewBox="0 0 24 24" aria-hidden="true"
 const money = (n: number) => (n >= 1e6 && n % 1e5 === 0 ? `${String(n / 1e6).replace(".", ",")} M` : formatAmount(n));
 const short = (t: string, max: number) => (t.length > max ? t.slice(0, max - 1).replace(/\s\S*$/, "") + "…" : t);
 
-interface Ctx { s: FicheSettings; base: string; num: Map<string, number> }
+interface Ctx { s: FicheSettings; base: string; num: Map<string, number>; zones: Map<string, string> }
 const url = (c: Ctx, it: FicheItem) => c.base + it.path;
-const No = ({ c, it }: { c: Ctx; it: FicheItem }) => (c.s.showNumber ? <span className="mg-no">{c.num.get(it.key)}</span> : null);
+const No = ({ c, it }: { c: Ctx; it: FicheItem }) => <>{c.s.showNumber ? <span className="mg-no">{c.num.get(it.key)}</span> : null}{c.zones.get(it.key) ? <span className="mg-zr">{c.zones.get(it.key)}</span> : null}</>;
 const Price = ({ it }: { it: FicheItem }) => <span className="mg-price">{money(it.price)}<small> FCFA{it.unit ? ` ${it.unit}` : ""}</small></span>;
 const Zone = ({ it }: { it: FicheItem }) => <div className="mg-cz"><Pin />{it.zone}{it.cap ? ` · ${it.cap} pers.` : ""}</div>;
 
@@ -178,11 +178,15 @@ export interface MagMeta { edition: number; editionDate: string }
 /** Les 4 pages (ou 2 feuilles à plier : extérieur 4 | 1, intérieur 2 | 3). */
 export function MagazineSheets({ data, meta, base }: { data: FicheData; meta: MagMeta; base: string }) {
   const s = data.settings;
-  const b = magBuckets(data.items);
+  const key = groupKey(s);
+  const b = magBuckets(data.items, key);
   const num = new Map<string, number>();
   const order: FicheItem[] = [...b.rent.cover, ...b.furnished.cover, ...b.event.cover, ...b.rent.inner, ...b.sale.inner, ...b.terrain.inner, ...b.furnished.inner, ...b.event.inner];
   order.forEach((it, i) => num.set(it.key, i + 1));
-  const c: Ctx = { s, base, num };
+  // Ruban de zone sur la première annonce de chaque zone, dans chaque bloc d'annonces.
+  const zones = new Map<string, string>();
+  if (key) for (const list of [b.rent.inner, b.sale.inner, b.terrain.inner, b.furnished.inner, b.event.inner]) list.forEach((it, j) => { if (j === 0 || key(list[j - 1]) !== key(it)) zones.set(it.key, key(it)); });
+  const c: Ctx = { s, base, num, zones };
   const on = (k: MagRubric) => s.magSections[k].on;
   const { w, h, k, bw, bh } = magPageSize(s);
 
@@ -279,6 +283,8 @@ export function magazineCss(s: FicheSettings) {
 .mg-ph { position: relative; height: 46%; flex: none; background: #e2e8f0; }
 .mg-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .mg-no { position: absolute; right: 1.4mm; top: 1.4mm; width: 6mm; height: 6mm; border-radius: 50%; background: #ea580c; color: #fff; ${P} font-weight: 800; font-size: 7pt; display: grid; place-items: center; border: .4mm solid #fff; }
+.mg-zr { position: absolute; left: 0; top: 1.4mm; background: #1e40af; color: #fff; ${P} font-weight: 800; font-size: 7pt; padding: .6mm 2.4mm .6mm 1.6mm; border-radius: 0 3mm 3mm 0; max-width: 80%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mg-journal .mg-zr { background: #ea580c; border-radius: 0; }
 .mg-une { position: absolute; left: 0; bottom: 2mm; background: #ea580c; color: #fff; ${P} font-weight: 800; font-size: 9pt; padding: 1mm 3mm; border-radius: 0 6mm 6mm 0; }
 .mg-cb { flex: 1; min-height: 0; padding: 1.6mm 1.8mm; display: flex; flex-direction: column; }
 .mg-ct { font-weight: 700; font-size: 7.4pt; line-height: 1.22; max-height: 2.44em; overflow: hidden; }

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { API_URL } from "@/lib/api";
 import { authedFetch } from "@/lib/server-api";
-import { cleanTitle, communeOf, FICHE_TEMPLATE, newFicheData, readFiche, zoneOf, type FicheData, type FicheItem, type FicheTx } from "@/lib/fiches/fiche";
+import { cleanTitle, communeOf, FICHE_TEMPLATE, newFicheData, readFiche, zoneOf, type AutoCriteria, type FicheData, type FicheItem, type FicheTx } from "@/lib/fiches/fiche";
 import type { DocRow } from "@/lib/documents/types";
 
 const err = (d: any) => (Array.isArray(d?.error?.message) ? d.error.message.join(" ") : d?.error?.message ?? d?.message) || "Action impossible.";
@@ -193,4 +193,66 @@ export async function autoFillAction(a: AutoFill): Promise<AutoFillResult> {
     out.push(...picked);
   }
   return { items: out, got, totals };
+}
+
+// ─── Mise à jour d'une édition avant impression ────────────────────────────
+export interface RefreshReport { checked: number; gone: string[]; priceChanged: string[]; replaced: number; notReplaced: number }
+
+/** L'annonce est-elle toujours publiée ? Renvoie son prix du jour, ou null si elle a disparu (ou est louée / vendue). */
+async function liveState(it: FicheItem): Promise<{ price: number; image: string } | null | "error"> {
+  const path = it.src === "residence" ? `/marketplace/residences/${encodeURIComponent(it.id)}`
+    : it.src === "espace" ? `/marketplace/espaces/${encodeURIComponent(it.path.replace(/^\/espace\//, "") || it.id)}`
+      : `/marketplace/properties/${encodeURIComponent(it.id)}`;
+  try {
+    const r = await fetch(`${API_URL}${path}`, { cache: "no-store", headers: { Accept: "application/json" }, signal: AbortSignal.timeout(8000) });
+    if (r.status === 404 || r.status === 410) return null;
+    if (!r.ok) return "error";
+    const d = await r.json();
+    if (/lou[ée]|vendu|indisponible|retir/i.test(String(d.statusLabel ?? ""))) return null;
+    const photo = (Array.isArray(d.photos) ? d.photos[0] : null) || d.photoPrincipaleUrl || "";
+    const image = typeof photo === "string" && /^https:\/\//.test(photo) ? photo : it.image;
+    if (it.src === "residence") return { price: Number(d.minNightlyPrice) || it.price, image };
+    if (it.src === "espace") {
+      const prices = (Array.isArray(d.tarifs) ? d.tarifs : []).map((t: any) => Number(t?.prix) || 0).filter((n: number) => n > 0);
+      return { price: prices.length ? Math.min(...prices) : it.price, image: d.photoPrincipaleUrl || image };
+    }
+    return { price: Number(d.price) || it.price, image };
+  } catch { return "error"; }
+}
+
+/**
+ * Vérifie chaque annonce de l'édition : prix du jour, annonces disparues
+ * (remplacées avec les critères du dernier remplissage automatique, même rubrique).
+ */
+export async function refreshEditionAction(items: FicheItem[], criteria: AutoCriteria | null): Promise<{ items: FicheItem[]; report: RefreshReport }> {
+  const out = [...items];
+  const gone: number[] = [];
+  const priceChanged: string[] = [];
+  for (let i = 0; i < items.length; i += 8) {
+    const states = await Promise.all(items.slice(i, i + 8).map(liveState));
+    states.forEach((st, j) => {
+      const k = i + j;
+      if (st === "error") return;
+      if (st === null) { gone.push(k); return; }
+      if (st.price && st.price !== items[k].price) priceChanged.push(items[k].title);
+      // Prix et photo principale du jour.
+      if (st.price !== items[k].price || st.image !== items[k].image) out[k] = { ...items[k], price: st.price || items[k].price, image: st.image || items[k].image };
+    });
+  }
+  let replaced = 0;
+  if (gone.length && criteria) {
+    const want: Partial<Record<FicheTx, number>> = {};
+    for (const k of gone) want[items[k].tx] = (want[items[k].tx] ?? 0) + 1;
+    const r = await autoFillAction({ city: criteria.city, commune: criteria.commune, quartiers: criteria.quartiers, types: criteria.types, priceMin: criteria.priceMin, priceMax: criteria.priceMax, want, exclude: items.map((x) => x.key) });
+    const pool = [...r.items];
+    for (const k of gone) {
+      const n = pool.findIndex((x) => x.tx === items[k].tx);
+      if (n >= 0) { out[k] = pool.splice(n, 1)[0]; replaced++; }
+    }
+  }
+  const goneTitles = gone.map((k) => items[k].title);
+  // Annonces disparues sans remplaçant : retirées de l'édition.
+  const drop = new Set(gone.filter((k) => out[k].key === items[k].key));
+  const final = out.filter((_, k) => !drop.has(k));
+  return { items: final, report: { checked: items.length, gone: goneTitles, priceChanged, replaced, notReplaced: gone.length - replaced } };
 }

@@ -11,7 +11,7 @@ import { fileToDataUri } from "@/lib/file-data-uri";
 import { duplicateDocumentAction } from "@/app/admin/documents/actions";
 import { loadMarketAction } from "@/app/admin/fiches/market-actions";
 import { DATA_KINDS, DEFAULT_DATA_PAGES, kindInfo, newBlock, type DataBlock, type DataKind, type DataRow } from "@/lib/fiches/market";
-import { autoFillAction, saveFicheAction, searchFicheListingsAction, type FicheDoc, type FicheSearch, type FicheSearchResult } from "@/app/admin/fiches/actions";
+import { autoFillAction, refreshEditionAction, saveFicheAction, searchFicheListingsAction, type FicheDoc, type FicheSearch, type FicheSearchResult } from "@/app/admin/fiches/actions";
 import { cellMetrics, COMMUNES, DESIGNS, faces, formatAmount, magBuckets, magCapacity, MAG_SLOTS, MAG_THEMES, OFFERS, pageScale, PAPERS, perFace, TX_LABEL, type FicheData, type FicheItem, type FicheSettings, type FicheTx, type MagAd, type MagRubric, type PaperKey } from "@/lib/fiches/fiche";
 
 const TYPES = [["", "Tous les types"], ["appartement", "Appartement"], ["maison", "Maison"], ["villa", "Villa"], ["studio", "Studio"], ["duplex", "Duplex"], ["immeuble", "Immeuble"], ["magasin", "Magasin"], ["bureau", "Bureau"], ["terrain", "Terrain"], ["entrepot", "Entrepôt"]];
@@ -61,6 +61,25 @@ export function FicheEditor({ doc }: { doc: FicheDoc }) {
     setMsg(r.ok ? { ok: true, text: "Enregistré." } : { ok: false, text: r.error ?? "Enregistrement impossible." });
     if (r.ok) setDirty(false);
   });
+  const [updating, startUpdate] = useTransition();
+  const updateEdition = () => startUpdate(async () => {
+    setMsg(null);
+    const r = await refreshEditionAction(data.items, s.autoCriteria);
+    let next: FicheData = { ...data, items: r.items };
+    if (s.mode === "magazine" && s.magDataPages.length) {
+      const m = await loadMarketAction(s.magZone, s.magDataPages.flat());
+      let i = 0;
+      next = { ...next, settings: { ...next.settings, magDataPages: s.magDataPages.map((pg) => pg.map(() => m.blocks[i++])) } };
+    }
+    setData(next); setDirty(true);
+    const { report: t } = r;
+    const parts = [`${t.checked} annonces vérifiées`];
+    if (t.gone.length) parts.push(`${t.gone.length} plus en ligne${t.replaced ? ` (${t.replaced} remplacée${t.replaced > 1 ? "s" : ""})` : ""}${t.notReplaced ? `, ${t.notReplaced} retirée${t.notReplaced > 1 ? "s" : ""} sans remplaçant` : ""}`);
+    if (t.priceChanged.length) parts.push(`${t.priceChanged.length} prix mis à jour`);
+    if (!t.gone.length && !t.priceChanged.length) parts.push("tout est à jour");
+    if (s.mode === "magazine" && s.magDataPages.length) parts.push("chiffres recalculés");
+    setMsg({ ok: true, text: parts.join(" · ") + ". Pensez à enregistrer." });
+  });
   const nextEdition = () => startSave(async () => {
     if (dirty) { const r = await saveFicheAction(doc.id, meta, data); if (!r.ok) { setMsg({ ok: false, text: r.error ?? "Enregistrement impossible." }); return; } }
     const r = await duplicateDocumentAction(doc.id, "edition");
@@ -96,6 +115,7 @@ export function FicheEditor({ doc }: { doc: FicheDoc }) {
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {msg ? <span className={"text-sm font-semibold " + (msg.ok ? "text-emerald-700" : "text-red-700")}>{msg.text}</span> : null}
           {dirty ? <span className="text-xs text-amber-700">Modifications non enregistrées</span> : null}
+          <button type="button" className={btn} onClick={updateEdition} disabled={saving || updating || !data.items.length} title="Vérifie chaque annonce (toujours en ligne, prix du jour), remplace celles qui ont disparu et recalcule les chiffres">{updating ? "Vérification…" : "Mettre à jour cette édition"}</button>
           <button type="button" className={btn} onClick={nextEdition} disabled={saving} title="Copie cette fiche en édition n° suivante">Édition suivante</button>
           <button type="button" className={btn} onClick={save} disabled={saving}>{saving ? "…" : "Enregistrer"}</button>
           <button type="button" onClick={() => window.print()} className="rounded-md bg-brand-700 px-4 py-1.5 text-sm font-bold text-white hover:bg-brand-800">Exporter en PDF</button>
@@ -236,6 +256,17 @@ function ListingsPanel({ items, setItems, max, magazine }: { items: FicheItem[];
   );
 }
 
+function GroupBySelect({ s, setS }: { s: FicheSettings; setS: (p: Partial<FicheSettings>) => void }) {
+  return (
+    <Field label="Ranger les annonces par" hint="Un ruban bleu marque le début de chaque zone ; en liste sur 1 colonne, un titre par zone.">
+      <select className={input} value={s.groupBy === "none" && s.mode !== "magazine" && s.design === "liste" && s.groupByCommune ? "commune" : s.groupBy}
+        onChange={(e) => setS({ groupBy: e.target.value as FicheSettings["groupBy"], groupByCommune: e.target.value !== "none" })}>
+        <option value="none">Ordre de la sélection</option><option value="quartier">Quartier</option><option value="commune">Commune</option>
+      </select>
+    </Field>
+  );
+}
+
 // ─── Remplissage automatique ──────────────────────────────────────────────
 const CITIES = ["Abidjan", "Grand-Bassam", "Bingerville", "Songon", "Anyama", "Yamoussoukro", "Bouaké", "San-Pédro", "Assinie", "Jacqueville", "Korhogo", "Daloa"];
 const PLACE_LISTS = (
@@ -258,6 +289,9 @@ function AutoFillPanel({ s, setS, items, setItems, magazine }: { s: FicheSetting
   const [priceMax, setPriceMax] = useState<number | undefined>();
   const [count, setCount] = useState(Math.max(perFace(s) * 2, 10));
   const [replace, setReplace] = useState(true);
+  const [withData, setWithData] = useState(!s.magDataPages.length);
+  const [dataCount, setDataCount] = useState(Math.max(1, s.magDataPages.length || 2));
+  const [groupBy, setGroupBy] = useState<FicheSettings["groupBy"]>(s.groupBy);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, start] = useTransition();
   useEffect(() => { setRubrics(magazine ? ["rent", "sale", "terrain", "furnished", "event"] : ["rent"]); }, [magazine]);
@@ -277,18 +311,26 @@ function AutoFillPanel({ s, setS, items, setItems, magazine }: { s: FicheSetting
     const where = qs.length ? qs.join(", ") : commune.trim() || city.trim() || "Abidjan";
     const area = commune.trim() || city.trim() || where;
     const only = rubrics.length === 1 ? rubrics[0] : null;
-    const p: Partial<FicheSettings> = { title: `${only ? TITLE_BY_TX[only] : "Annonces immobilières"} à ${where}` };
+    const p: Partial<FicheSettings> = {
+      title: `${only ? TITLE_BY_TX[only] : "Annonces immobilières"} à ${where}`,
+      groupBy: groupBy === "none" && qs.length > 1 ? "quartier" : groupBy,
+      autoCriteria: { city: city.trim(), commune: commune.trim(), quartiers: qs, types, priceMin, priceMax, rubrics, count },
+    };
     if (magazine) {
       Object.assign(p, {
         magTitle: where, magBand: `Le Mag immo · Spécial ${where}`,
         magSections: Object.fromEntries((Object.keys(s.magSections) as MagRubric[]).map((k) => [k, { ...s.magSections[k], on: rubrics.includes(k) }])),
         magCover: [], magZone: area,
       });
-      if (s.magDataPages.length) {
-        const flat = s.magDataPages.flat().map((b) => (b.title === kindInfo(b.kind).title(s.magZone) ? { ...b, title: kindInfo(b.kind).title(area) } : b));
+      // Pages « Chiffres du marché » : créées si demandé, puis remplies pour la zone.
+      const basePages = withData
+        ? Array.from({ length: dataCount }, (_, i) => s.magDataPages[i] ?? DEFAULT_DATA_PAGES[i].map((k) => newBlock(k, s.magZone)))
+        : s.magDataPages;
+      if (basePages.length) {
+        const flat = basePages.flat().map((b) => (b.title === kindInfo(b.kind).title(s.magZone) ? { ...b, title: kindInfo(b.kind).title(area) } : b));
         const m = await loadMarketAction(area, flat);
         let i = 0;
-        p.magDataPages = s.magDataPages.map((pg) => pg.map(() => m.blocks[i++]));
+        p.magDataPages = basePages.map((pg) => pg.map(() => m.blocks[i++]));
       }
       const t = r.totals.rent ?? 0;
       if (t) Object.assign(p, { magStampValue: roundStamp(t), magStampText: `biens à louer à ${area} sur Moboo.ci` });
@@ -340,6 +382,17 @@ function AutoFillPanel({ s, setS, items, setItems, magazine }: { s: FicheSetting
           </div>
           {magazine ? <p className="text-xs text-muted">Chaque rubrique cochée est remplie jusqu’à son nombre de places dans le magazine.</p>
             : <Field label="Nombre d’annonces" hint={`${perFace(s)} par face ; réparties entre les rubriques cochées.`}><input className={input} type="number" min={1} max={200} value={count} onChange={(e) => setCount(Math.min(200, Math.max(1, Number(e.target.value) || 1)))} /></Field>}
+          <Field label="Ranger les annonces par">
+            <select className={input} value={groupBy} onChange={(e) => setGroupBy(e.target.value as FicheSettings["groupBy"])}>
+              <option value="none">Ordre de la recherche (plusieurs quartiers : par quartier)</option><option value="quartier">Quartier</option><option value="commune">Commune</option>
+            </select>
+          </Field>
+          {magazine ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-md bg-slate-50 p-2 text-sm">
+              <Check label="Ajouter aussi les pages Chiffres du marché" checked={withData} onChange={setWithData} />
+              {withData ? <select className={input + " !w-auto !py-1 text-xs"} value={dataCount} onChange={(e) => setDataCount(Number(e.target.value))}>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n} page{n > 1 ? "s" : ""}{n === 4 ? " (8 pages pliées, sans page vide)" : ""}</option>)}</select> : null}
+            </div>
+          ) : null}
           <Check label="Remplacer la sélection actuelle (sinon : ajouter)" checked={replace} onChange={setReplace} />
           <button type="button" onClick={run} disabled={busy} className="w-full rounded-md bg-orange-600 px-3 py-2 text-sm font-bold text-white hover:bg-orange-700 disabled:opacity-60">{busy ? "Remplissage en cours… (quelques secondes)" : "Remplir automatiquement"}</button>
           <p className="text-xs text-muted">Seules les annonces complètes sont prises (photo, prix crédible), sans doublon. Les titres, le bandeau et le chiffre de la pastille suivent le lieu choisi ; tout reste modifiable ensuite.</p>
@@ -508,6 +561,7 @@ function MagLayoutPanel({ s, setS, items, base, origin }: { s: FicheSettings; se
         </div>
         <p className="text-xs text-muted">Feuille à plier : recto = pages 4 et 1, verso = pages 2 et 3. Imprimer en recto-verso « bord court », puis plier en deux.</p>
         <Check label="Numéro sur chaque annonce" checked={s.showNumber} onChange={(v) => setS({ showNumber: v })} />
+        <GroupBySelect s={s} setS={setS} />
       </div>
 
       <div className="space-y-2 rounded-lg bg-white p-3 shadow-sm ring-1 ring-slate-200">
@@ -653,7 +707,7 @@ function LayoutPanel({ s, setS, qrPrinted, base, origin }: { s: FicheSettings; s
         <Check label="Étiquette « À louer / À vendre / Meublé »" checked={s.showTag} onChange={(v) => setS({ showTag: v })} />
         <Check label="Numéro de chaque annonce" checked={s.showNumber} onChange={(v) => setS({ showNumber: v })} />
         <Check label="Référence du bien" checked={s.showRef} onChange={(v) => setS({ showRef: v })} />
-        {s.design === "liste" ? <Check label="Ranger par commune (avec 1 colonne)" checked={s.groupByCommune} onChange={(v) => setS({ groupByCommune: v })} /> : null}
+        <GroupBySelect s={s} setS={setS} />
       </div>
       <Field label="Adresse des QR codes" hint={`Vide : ${origin} (adresse actuelle du site). Mettez https://moboo.ci une fois le domaine passé sur le nouveau site.`}>
         <input className={input} value={s.siteBase} placeholder={origin} onChange={(e) => setS({ siteBase: e.target.value })} />
