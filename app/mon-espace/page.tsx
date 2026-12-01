@@ -6,6 +6,7 @@ import { listSearches } from "@/app/compte/searches-actions";
 import { OpportunityCard } from "@/components/opportunity-card";
 import { getMyGrowth, getStats, listAccountFavorites, listMyInquiries, listMyListings } from "./actions";
 import { SiteIcon } from "@/components/site-icon";
+import { AdSlot } from "@/components/ad-slot";
 
 export default async function EspaceHome({ searchParams }: { searchParams: { bienvenue?: string } }) {
   const account = getSession()!;
@@ -37,6 +38,8 @@ export default async function EspaceHome({ searchParams }: { searchParams: { bie
       {isPublisher(type) ? <TeamPublishingCard /> : null}
       {isPublisher(type) ? <OpportunityCard /> : null}
       {isPublisher(type) ? <PublisherHome /> : type === "etablissement" ? <HostHome subtype={account.accountSubtype} /> : <SeekerHome />}
+      {/* Emplacement « Espace propriétaire / agent » : offres pour les pros (300 × 250). */}
+      {isPublisher(type) || type === "etablissement" ? <AdSlot slot="pro_mpu" heading="Offres pour les pros" className="sm:mx-0" /> : null}
     </div>
   );
 }

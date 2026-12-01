@@ -11,6 +11,8 @@ export interface AdsPricing {
   showcase: { price30: number };
   partner: { price30: number; cityFactor: number; slots: number; types: string[] };
   banner: { pricePerDay: number; review: boolean };
+  /** Emplacements façon Zillow (absent si l'API n'est pas encore à jour). */
+  placements?: import("./ad-slots").SlotCatalog;
 }
 export interface AdZone { zone: string; label: string; kind: "city" | "area"; city: string | null; listings: number }
 export interface ZonePartner { id: string; name: string; company: string | null; avatarUrl: string | null; username: string | null; phone: string | null; whatsapp: string | null; verified: boolean }
