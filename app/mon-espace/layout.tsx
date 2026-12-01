@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession, displayName, initials } from "@/lib/session";
-import { accountLabel, isPublisher } from "@/lib/accounts";
+import { ADVERTISER_MENU, accountLabel, isAdvertiser, isPublisher } from "@/lib/accounts";
 import { blockedActions, blockedActionsCss, spaceMenu } from "@/lib/member-space";
 import { DashboardDrawer, DashboardSideNav } from "@/components/dashboard-nav";
 import { FavoritesSync } from "@/components/favorites-sync";
@@ -37,8 +37,10 @@ export default async function EspaceLayout({ children }: { children: React.React
     .filter((i) => settings.packages.enabled || (i.key !== "forfait" && i.key !== "factures"))
     .filter((i) => i.key !== "publicite" || settings.ads.enabled !== false)
     // Vérification : seulement si activée pour ce type de compte (back-office).
+    // Annonceur (meubles, banque…) : espace simplifié, sans les outils d'annonces.
+    .filter((i) => !isAdvertiser(account) || (ADVERTISER_MENU as readonly string[]).includes(i.key))
     .filter((i) => i.key !== "verification" || (settings.verification.enabled && (settings.verification.types.includes(type) || (settings.verification.businessTypes ?? []).includes(type))));
-  const publisher = isPublisher(type);
+  const publisher = isPublisher(type) && !isAdvertiser(account);
   // « API & intégrations » : seulement si Moboo a ouvert l'accès à ce compte.
   const apiPartner = type === "agent" || type === "entreprise" ? (await authedFetch("/site/me/api", { method: "GET" })).data?.enabled === true : false;
   const [newInquiries, unread, infos] = await Promise.all([

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ACCOUNT_TYPES, COMMUNES, accountTypeDef, type AccountType } from "@/lib/accounts";
+import { ACCOUNT_TYPES, AD_SECTORS, COMMUNES, accountTypeDef, type AccountType } from "@/lib/accounts";
 import {
   checkAvailabilityAction,
   completeProfileAction,
@@ -80,7 +80,8 @@ export function SignupWizard({
   const steps = mode === "signup" ? STEPS_SIGNUP : STEPS_COMPLETE;
   // Sans choix du rôle : on commence directement par « Que recherchez-vous ? » (particulier).
   const minStep = roleSelect || initial?.accountType ? 0 : 1;
-  const [step, setStep] = useState(minStep);
+  // Venu de « Annoncer sur Moboo » : profil déjà choisi (entreprise › annonceur), on passe aux précisions.
+  const [step, setStep] = useState(initial?.accountType && initial?.accountSubtype === "annonceur" ? 1 : minStep);
   const [error, setError] = useState<string | null>(null);
   const [devCode, setDevCode] = useState<string | undefined>();
   const [alreadyRegistered, setAlreadyRegistered] = useState(false);
@@ -132,6 +133,7 @@ export function SignupWizard({
     if (s === 1 && def) {
       if (def.subtypes.length && !d.accountSubtype) return "Choisissez une option.";
       if (def.roles && !d.accountRole) return "Précisez si vous êtes propriétaire ou gérant.";
+      if (d.accountSubtype === "annonceur" && !AD_SECTORS.some((x) => x.key === d.accountRole)) return "Choisissez votre secteur d'activité.";
       if (def.company?.required && d.companyName.trim().length < 2) return `Indiquez : ${def.company.label.toLowerCase()}.`;
     }
     if (s === 2) {
@@ -255,7 +257,7 @@ export function SignupWizard({
             {def.subtypes.length ? (
               <div className="grid gap-2.5 sm:grid-cols-2">
                 {def.subtypes.map((s) => (
-                  <Pill key={s.key} on={d.accountSubtype === s.key} onClick={() => set({ accountSubtype: s.key })} label={s.label} hint={s.hint} />
+                  <Pill key={s.key} on={d.accountSubtype === s.key} onClick={() => set({ accountSubtype: s.key, ...(def.roles ? {} : { accountRole: undefined }) })} label={s.label} hint={s.hint} />
                 ))}
               </div>
             ) : null}
@@ -269,9 +271,20 @@ export function SignupWizard({
                 </div>
               </>
             ) : null}
+            {d.accountSubtype === "annonceur" ? (
+              <>
+                <p className="mb-2 mt-5 text-sm font-semibold text-ink">Votre secteur</p>
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {AD_SECTORS.map((x) => (
+                    <Pill key={x.key} on={d.accountRole === x.key} onClick={() => set({ accountRole: x.key })} label={x.label} />
+                  ))}
+                </div>
+                <p className="mt-3 rounded-xl bg-brand-50 p-3 text-sm text-brand-900">Pas besoin de publier d’annonces : votre espace sera centré sur votre publicité (emplacements, crédits, statistiques).</p>
+              </>
+            ) : null}
             {def.company ? (
-              <Field label={def.company.label} className="mt-5">
-                <input className="input" value={d.companyName} placeholder={def.company.placeholder}
+              <Field label={d.accountSubtype === "annonceur" ? "Nom de l’entreprise" : def.company.label} className="mt-5">
+                <input className="input" value={d.companyName} placeholder={d.accountSubtype === "annonceur" ? "Ex. Meubles Ivoire" : def.company.placeholder}
                   onChange={(e) => set({ companyName: e.target.value })} />
               </Field>
             ) : null}

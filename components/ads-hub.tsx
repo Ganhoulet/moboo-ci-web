@@ -36,7 +36,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
 }
 
 /** Espace annonceur façon Zillow : Crédits Moboo, boosts, vitrines, zones, bannières. */
-export function AdsHub({ data, zones, isPro, initialTab, initialListing }: { data: AdsOverview; zones: AdZone[]; isPro: boolean; initialTab?: string; initialListing?: string }) {
+export function AdsHub({ data, zones, isPro, advertiser = false, initialTab, initialListing }: { data: AdsOverview; zones: AdZone[]; isPro: boolean; advertiser?: boolean; initialTab?: string; initialListing?: string }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>(TABS.some(([k]) => k === initialTab) ? (initialTab as Tab) : "boost");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -78,7 +78,10 @@ export function AdsHub({ data, zones, isPro, initialTab, initialListing }: { dat
   const banPrice = p.banner.pricePerDay * ban.days * ((ban.site ? 1 : 0) + (ban.app ? 1 : 0));
 
   const bannerCampaigns = data.campaigns.filter((c) => !c.placements.some((x) => (SLOT_ORDER as string[]).includes(x)));
-  const tabs = TABS.filter(([k]) => k !== "placements" || !!p.placements?.slots?.length);
+  const tabs = TABS
+    .filter(([k]) => k !== "placements" || !!p.placements?.slots?.length)
+    // Annonceur sans annonces : emplacements, bannières et historique seulement.
+    .filter(([k]) => !advertiser || k === "placements" || k === "banner" || k === "history");
 
   const totals = useMemo(() => ({
     views: data.boosts.reduce((s, b) => s + b.impressions, 0) + data.partners.reduce((s, x) => s + x.impressions, 0) + data.campaigns.reduce((s, c) => s + c.views, 0),

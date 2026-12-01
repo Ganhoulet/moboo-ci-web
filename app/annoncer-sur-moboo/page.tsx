@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getAdsPricing } from "@/lib/ads";
 import { getSlotCatalog, SLOT_FORMATS, SLOT_ORDER, type SlotId, type SlotOffer } from "@/lib/ad-slots";
+import { AdCallbackForm } from "@/components/ad-callback-form";
 
 export const revalidate = 300;
 
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 const n = (v: number) => Math.round(v).toLocaleString("fr-FR");
-const START = "/mon-espace/publicite?tab=placements";
+const START = "/inscription?type=annonceur";
 
 /** Maquette simplifiée de la page, avec l'emplacement mis en évidence. */
 function Mockup({ id }: { id: SlotId }) {
@@ -80,6 +81,7 @@ export default async function AdvertisePage() {
           <div className="mt-6 flex flex-wrap gap-3">
             <Link href={START} className="rounded-full bg-accent-600 px-6 py-3 text-sm font-bold text-white transition hover:bg-accent-700">Commencer</Link>
             <a href="#tarifs" className="rounded-full bg-white/10 px-6 py-3 text-sm font-bold text-white ring-1 ring-white/30 hover:bg-white/20">Voir les tarifs</a>
+            <a href="#rappel" className="rounded-full bg-white/10 px-6 py-3 text-sm font-bold text-white ring-1 ring-white/30 hover:bg-white/20">Être rappelé</a>
           </div>
           {launch ? <p className="mt-4 inline-block rounded-full bg-white/10 px-4 py-1.5 text-sm font-semibold">Offre de lancement : −{launch} %{catalog?.launch?.until ? ` jusqu’au ${new Date(`${catalog.launch.until}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}` : ""}</p> : null}
         </div>
@@ -133,10 +135,31 @@ export default async function AdvertisePage() {
       ) : null}
 
       <section className="container-page mt-14">
+        <h2 className="font-display text-xl font-bold text-ink">Comment ça marche ?</h2>
+        <ol className="mt-4 grid gap-4 sm:grid-cols-3">
+          {[
+            ["1. Créez votre compte annonceur", "Gratuit, en une minute : nom de l’entreprise, secteur, téléphone. Pas besoin de publier d’annonces immobilières."],
+            ["2. Rechargez vos crédits", "Par Wave, Orange Money, MTN, Moov ou carte. 1 crédit = 1 FCFA, avec un bonus sur les grosses recharges."],
+            ["3. Envoyez votre visuel", "Choisissez l’emplacement, la zone et la durée. Après validation par l’équipe, votre publicité s’affiche et vous suivez affichages et clics."],
+          ].map(([t, x]) => <li key={t} className="rounded-2xl bg-white p-5 shadow-card"><p className="font-display font-bold text-ink">{t}</p><p className="mt-1 text-sm text-muted">{x}</p></li>)}
+        </ol>
+      </section>
+
+      <section id="rappel" className="container-page mt-14 scroll-mt-20">
+        <div className="grid gap-6 rounded-3xl bg-white p-6 shadow-card sm:p-8 lg:grid-cols-[minmax(0,18rem)_1fr]">
+          <div>
+            <h2 className="font-display text-xl font-bold text-ink">Banque, assurance, grande marque ?</h2>
+            <p className="mt-2 text-sm text-muted">Laissez vos coordonnées : un membre de l’équipe Moboo vous rappelle, prépare une offre sur mesure (devis, facture, pack de plusieurs mois) et met votre campagne en ligne pour vous.</p>
+          </div>
+          <AdCallbackForm slots={slots.map((s) => ({ id: s.id, label: s.label.split(" — ")[0] }))} />
+        </div>
+      </section>
+
+      <section className="container-page mt-14">
         <div className="rounded-3xl bg-white p-6 shadow-card sm:flex sm:items-center sm:justify-between sm:gap-6 sm:p-8">
           <div>
             <h2 className="font-display text-xl font-bold text-ink">Prêt à vous lancer ?</h2>
-            <p className="mt-1 text-sm text-muted">Créez votre compte professionnel (gratuit), rechargez vos crédits et préparez votre publicité en quelques minutes. Pour un pack sur mesure, votre account manager peut tout mettre en place pour vous.</p>
+            <p className="mt-1 text-sm text-muted">Créez votre compte annonceur (gratuit), rechargez vos crédits et préparez votre publicité en quelques minutes.</p>
           </div>
           <Link href={START} className="mt-4 inline-flex shrink-0 rounded-full bg-accent-600 px-6 py-3 text-sm font-bold text-white transition hover:bg-accent-700 sm:mt-0">Commencer</Link>
         </div>

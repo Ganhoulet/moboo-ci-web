@@ -19,11 +19,14 @@ export const dynamic = "force-dynamic";
 export default async function InscriptionPage({ searchParams }: { searchParams: { profil?: string; next?: string; type?: string; tel?: string } }) {
   const account = getSession();
   // Suite du parcours après l'inscription (ex. publier une annonce depuis /publier).
-  const next = searchParams.next ? safeNext(searchParams.next) : undefined;
+  const next = searchParams.next ? safeNext(searchParams.next) : searchParams.type === "annonceur" ? "/mon-espace/publicite?tab=placements" : undefined;
   // Compte déjà configuré : l'inscription n'a plus lieu d'être (sauf changement de profil).
   if (account?.onboarded && searchParams.profil !== "modifier") redirect(next ?? "/mon-espace");
   // Profil choisi sur la page « Publier » : propriétaire, agent ou agence.
-  const preset = ({ proprietaire: "proprietaire", agent: "agent", agence: "entreprise" } as Record<string, AccountType>)[searchParams.type ?? ""];
+  const preset = ({ proprietaire: "proprietaire", agent: "agent", agence: "entreprise", annonceur: "entreprise" } as Record<string, AccountType>)[searchParams.type ?? ""];
+  // Venu de « Annoncer sur Moboo » : entreprise › annonceur, puis l'onglet « Emplacements ».
+  const advertiser = searchParams.type === "annonceur";
+  const presetSub = advertiser ? { accountSubtype: "annonceur" } : {};
 
   const mode = account ? "complete" : "signup";
   const settings = await getSiteSettings();
@@ -40,7 +43,7 @@ export default async function InscriptionPage({ searchParams }: { searchParams: 
   const initial = account
     ? {
         accountType: (preset ?? (account.onboarded ? account.accountType : undefined)) as AccountType | undefined,
-        accountSubtype: account.accountSubtype ?? undefined,
+        accountSubtype: advertiser ? "annonceur" : account.accountSubtype ?? undefined,
         accountRole: account.accountRole ?? undefined,
         companyName: account.companyName ?? "",
         commune: account.commune ?? "",
@@ -50,7 +53,7 @@ export default async function InscriptionPage({ searchParams }: { searchParams: 
         email: account.email ?? "",
       }
     : preset || searchParams.tel
-      ? { ...(preset ? { accountType: preset } : {}), ...(searchParams.tel ? { phone: searchParams.tel.replace(/[^\d+ ]/g, "").slice(0, 20) } : {}) }
+      ? { ...(preset ? { accountType: preset, ...presetSub } : {}), ...(searchParams.tel ? { phone: searchParams.tel.replace(/[^\d+ ]/g, "").slice(0, 20) } : {}) }
       : undefined;
 
   return (
@@ -65,10 +68,12 @@ export default async function InscriptionPage({ searchParams }: { searchParams: 
             {mode === "signup" ? "Inscription gratuite · 1 minute" : "Votre profil Moboo.ci"}
           </span>
           <h1 className="mt-3 font-display text-3xl font-extrabold text-ink sm:text-4xl">
-            {mode === "signup" ? "Créer mon compte" : "Choisir mon profil"}
+            {advertiser ? "Créer mon compte annonceur" : mode === "signup" ? "Créer mon compte" : "Choisir mon profil"}
           </h1>
           <p className="mt-2 text-muted">
-            {mode === "signup"
+            {advertiser
+              ? "Gratuit, sans annonce à publier : votre espace sera centré sur votre publicité sur Moboo.ci."
+              : mode === "signup"
               ? "Particulier, propriétaire, agent, entreprise ou hôte : votre espace s'adapte à vous."
               : "Dites-nous qui vous êtes : votre espace Moboo.ci s'adapte à votre activité."}
           </p>
