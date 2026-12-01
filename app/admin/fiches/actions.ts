@@ -54,7 +54,8 @@ async function apiGet(path: string): Promise<any> {
 /** Prix plausible pour une annonce imprimée (les vieilles annonces importées ont des prix 0 ou fantaisistes). */
 function plausible(tx: FicheTx, price: number, unit: string) {
   if (!price) return false;
-  if (tx === "sale") return price >= 1_000_000;
+  if (tx === "sale" || tx === "terrain") return price >= 1_000_000;
+  if (tx === "event") return price >= 5_000 && price <= 20_000_000;
   if (tx === "furnished" || unit === "/ nuit") return price >= 5_000 && price <= 1_000_000;
   return price >= 20_000 && price <= 10_000_000;
 }
@@ -68,7 +69,7 @@ function place(zoneFields: (string | null)[], all: (string | null)[]) {
   return { commune, zone: zone === "Abidjan" && commune !== "Abidjan" ? commune : zone };
 }
 
-/** Annonces publiées (location, vente) ou résidences meublées, filtrées pour la fiche. */
+/** Annonces publiées (location, vente, terrains), résidences meublées ou espaces événementiels, filtrées pour la fiche. */
 export async function searchFicheListingsAction(f: FicheSearch): Promise<FicheSearchResult> {
   const page = Math.max(1, f.page ?? 1);
   const q = new URLSearchParams({ perPage: String(PER), page: String(page) });
@@ -86,14 +87,31 @@ export async function searchFicheListingsAction(f: FicheSearch): Promise<FicheSe
         ...place([r.quartier, r.commune, r.city], [r.commune, r.quartier, r.city, r.name]),
         price: Number(r.minNightlyPrice) || 0, unit: "/ nuit", image: r.photos?.[0] ?? "", path: `/residence/${r.id}`,
       }));
+    } else if (f.tx === "event") {
+      const d = await apiGet(`/marketplace/espaces?${q}`);
+      total = d.total ?? 0;
+      raw = (d.items ?? []).map((e: any): FicheItem => {
+        const prices = (Array.isArray(e.tarifs) ? e.tarifs : []).map((t: any) => Number(t?.prix) || 0).filter((n: number) => n > 0);
+        const quartier = e.quartier && e.quartier !== "None" ? e.quartier : null;
+        return {
+          key: `espace:${e.id}`, src: "espace", id: e.id, tx: "event", title: cleanTitle(e.nom),
+          ...place([quartier, e.commune], [e.commune, quartier, e.nom]),
+          price: prices.length ? Math.min(...prices) : 0, unit: "/ jour", image: e.photoPrincipaleUrl ?? e.photos?.[0] ?? "",
+          path: `/espace/${e.slug || e.id}`, cap: Number(e.capaciteMax) || null,
+        };
+      });
     } else {
-      q.set("transaction", f.tx);
-      if (f.type) q.set("propertyType", f.type);
+      // Terrains : annonces de vente de type « terrain » ; la vente simple les écarte.
+      const tx = f.tx === "terrain" ? "sale" : f.tx;
+      q.set("transaction", tx);
+      if (f.tx === "terrain") q.set("propertyType", "terrain");
+      else if (f.type) q.set("propertyType", f.type);
+      if (f.tx === "sale" && !f.type) q.set("excludeTypes", "terrain");
       if (f.priceMin) q.set("priceMin", String(f.priceMin));
       const d = await apiGet(`/marketplace/properties?${q}`);
       total = d.total ?? 0;
       raw = (d.items ?? []).map((l: any): FicheItem => ({
-        key: `listing:${l.id}`, src: "listing", id: l.id, tx: l.listingKind === "furnished" || l.priceUnit === "night" ? "furnished" : f.tx, title: cleanTitle(l.title),
+        key: `listing:${l.id}`, src: "listing", id: l.id, tx: f.tx === "terrain" ? "terrain" : l.propertyType === "terrain" ? "terrain" : l.listingKind === "furnished" || l.priceUnit === "night" ? "furnished" : f.tx, title: cleanTitle(l.title),
         ...place([l.quartier, l.commune, l.city], [l.commune, l.quartier, l.city, l.title]),
         price: Number(l.price) || 0, unit: l.priceUnit === "night" ? "/ nuit" : f.tx === "rent" ? "/ mois" : "", image: l.photos?.[0] ?? "", path: `/annonce/${l.id}`,
       }));
@@ -107,6 +125,6 @@ export async function searchFicheListingsAction(f: FicheSearch): Promise<FicheSe
   const seen = new Set<string>();
   const unique = (x: FicheItem) => { const a = `i:${x.image}`, b = `t:${x.title.toLowerCase()}|${x.price}`; if (seen.has(a) || seen.has(b)) return false; seen.add(a); seen.add(b); return true; };
   // Location : les meublés loués à la nuit relèvent de « Résidences meublées ».
-  const inCommune = items.filter((x) => (!f.commune || x.commune === f.commune) && (f.tx !== "rent" || x.tx === "rent") && unique(x));
+  const inCommune = items.filter((x) => (!f.commune || x.commune === f.commune) && x.tx === f.tx && unique(x));
   return { items: inCommune, total, page, pages: Math.ceil(total / PER), dropped: raw.length - inCommune.length };
 }

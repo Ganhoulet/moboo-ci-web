@@ -5,9 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
 import { FicheSheets, ficheCss } from "@/components/fiches/fiche-sheets";
+import { MagazineSheets, magazineCss } from "@/components/fiches/magazine-sheets";
+import { uploadDocImageAction } from "@/app/admin/documents/actions";
+import { fileToDataUri } from "@/lib/file-data-uri";
 import { duplicateDocumentAction } from "@/app/admin/documents/actions";
 import { saveFicheAction, searchFicheListingsAction, type FicheDoc, type FicheSearch, type FicheSearchResult } from "@/app/admin/fiches/actions";
-import { cellMetrics, COMMUNES, DESIGNS, faces, formatAmount, pageScale, PAPERS, perFace, TX_LABEL, type FicheData, type FicheItem, type FicheSettings, type FicheTx, type PaperKey } from "@/lib/fiches/fiche";
+import { cellMetrics, COMMUNES, DESIGNS, faces, formatAmount, magBuckets, magCapacity, MAG_SLOTS, MAG_THEMES, OFFERS, pageScale, PAPERS, perFace, TX_LABEL, type FicheData, type FicheItem, type FicheSettings, type FicheTx, type MagAd, type MagRubric, type PaperKey } from "@/lib/fiches/fiche";
 
 const TYPES = [["", "Tous les types"], ["appartement", "Appartement"], ["maison", "Maison"], ["villa", "Villa"], ["studio", "Studio"], ["duplex", "Duplex"], ["immeuble", "Immeuble"], ["magasin", "Magasin"], ["bureau", "Bureau"], ["terrain", "Terrain"], ["entrepot", "Entrepôt"]];
 const input = "w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm focus:border-brand-600 focus:outline-none";
@@ -64,11 +67,12 @@ export function FicheEditor({ doc }: { doc: FicheDoc }) {
 
   const m = cellMetrics(s);
   const { w, h } = pageScale(s);
-  const nFaces = faces(data.items, s).length;
+  const mag = s.mode === "magazine";
+  const nFaces = mag ? 4 : faces(data.items, s).length;
 
   return (
     <div>
-      <style dangerouslySetInnerHTML={{ __html: ficheCss(s) + `
+      <style dangerouslySetInnerHTML={{ __html: (mag ? magazineCss(s) : ficheCss(s)) + `
         @media screen { .fz-sheets { display: flex; flex-direction: column; align-items: center; gap: 20px; } .fz-sheets .fz-page { box-shadow: 0 6px 24px rgba(15,23,42,.18); } }
         @media print {
           html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; min-height: 0 !important; height: auto !important; }
@@ -86,7 +90,7 @@ export function FicheEditor({ doc }: { doc: FicheDoc }) {
       <div className="fz-noprint mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-white p-3 shadow-sm ring-1 ring-slate-200">
         <Link href="/admin/fiches" className="text-sm text-brand-700 hover:underline">← Fiches</Link>
         <input className={input + " max-w-xs font-semibold"} value={meta.title} onChange={(e) => setM({ title: e.target.value })} aria-label="Nom de la fiche" />
-        <span className="text-sm text-muted">{data.items.length} annonce{data.items.length > 1 ? "s" : ""} · {nFaces} face{nFaces > 1 ? "s" : ""} · {s.paper === "custom" ? `${w} × ${h} mm` : s.paper}</span>
+        <span className="text-sm text-muted">{data.items.length} annonce{data.items.length > 1 ? "s" : ""} · {mag ? `magazine 4 pages · ${s.magPage === "tabloid" ? "tabloïd" : "A4"}${s.magPrint === "a3" ? " (feuille à plier)" : ""}` : `${nFaces} face${nFaces > 1 ? "s" : ""} · ${s.paper === "custom" ? `${w} × ${h} mm` : s.paper}`}</span>
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {msg ? <span className={"text-sm font-semibold " + (msg.ok ? "text-emerald-700" : "text-red-700")}>{msg.text}</span> : null}
           {dirty ? <span className="text-xs text-amber-700">Modifications non enregistrées</span> : null}
@@ -99,13 +103,21 @@ export function FicheEditor({ doc }: { doc: FicheDoc }) {
 
       <div className="fz-wrap grid gap-4 lg:grid-cols-[400px_1fr]">
         <div className="fz-noprint space-y-3">
+          <div className="rounded-lg bg-white p-2 shadow-sm ring-1 ring-slate-200">
+            <p className="mb-1 px-1 text-xs font-bold uppercase tracking-wide text-slate-500">Type de document</p>
+            <div className="grid grid-cols-2 gap-1 text-sm font-semibold">
+              {([["fiches", "Fiches d’annonces", "Grille, A4 recto-verso, A3, A5…"], ["magazine", "Magazine dépliant", "4 pages par rubriques, à plier"]] as const).map(([k, l, h]) => (
+                <button key={k} type="button" onClick={() => setS({ mode: k })} className={"rounded-md border px-2 py-1.5 text-left " + (s.mode === k ? "border-brand-600 bg-brand-50 text-brand-800" : "border-slate-200 text-slate-700 hover:bg-slate-50")}>{l}<span className="block text-[11px] font-normal text-muted">{h}</span></button>
+              ))}
+            </div>
+          </div>
           <div className="flex rounded-lg bg-slate-100 p-1 text-sm font-semibold">
             {([["annonces", "Annonces"], ["page", "Mise en page"], ["textes", "Textes"]] as const).map(([k, l]) => (
               <button key={k} type="button" onClick={() => setTab(k)} className={"flex-1 rounded-md px-3 py-1.5 " + (tab === k ? "bg-white text-ink shadow-sm" : "text-slate-600")}>{l}</button>
             ))}
           </div>
-          {tab === "annonces" ? <ListingsPanel items={data.items} setItems={setItems} max={perFace(s)} /> : null}
-          {tab === "page" ? <LayoutPanel s={s} setS={setS} qrPrinted={m.qrPrinted} base={base} origin={origin} /> : null}
+          {tab === "annonces" ? <ListingsPanel items={data.items} setItems={setItems} max={perFace(s)} magazine={mag} /> : null}
+          {tab === "page" ? (mag ? <MagLayoutPanel s={s} setS={setS} items={data.items} base={base} origin={origin} /> : <LayoutPanel s={s} setS={setS} qrPrinted={m.qrPrinted} base={base} origin={origin} />) : null}
           {tab === "textes" ? <TextsPanel s={s} setS={setS} meta={meta} setM={setM} faces={nFaces} /> : null}
         </div>
 
@@ -114,7 +126,7 @@ export function FicheEditor({ doc }: { doc: FicheDoc }) {
             <input type="range" min={0.3} max={1} step={0.05} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} />
           </div>
           <div className="fz-sheets" style={{ zoom }}>
-            <FicheSheets data={data} meta={{ edition: meta.edition, editionDate: meta.editionDate }} base={base} />
+            {mag ? <MagazineSheets data={data} meta={{ edition: meta.edition, editionDate: meta.editionDate }} base={base} /> : <FicheSheets data={data} meta={{ edition: meta.edition, editionDate: meta.editionDate }} base={base} />}
           </div>
         </div>
       </div>
@@ -123,7 +135,7 @@ export function FicheEditor({ doc }: { doc: FicheDoc }) {
 }
 
 // ─── Annonces : recherche, sélection, ordre ────────────────────────────────
-function ListingsPanel({ items, setItems, max }: { items: FicheItem[]; setItems: (f: (l: FicheItem[]) => FicheItem[]) => void; max: number }) {
+function ListingsPanel({ items, setItems, max, magazine }: { items: FicheItem[]; setItems: (f: (l: FicheItem[]) => FicheItem[]) => void; max: number; magazine: boolean }) {
   const [f, setF] = useState<FicheSearch>({ tx: "rent", commune: "Yopougon", complete: true, page: 1 });
   const [res, setRes] = useState<FicheSearchResult | null>(null);
   const [loading, start] = useTransition();
@@ -142,7 +154,7 @@ function ListingsPanel({ items, setItems, max }: { items: FicheItem[]; setItems:
         <div className="grid grid-cols-2 gap-2">
           <Field label="Offre">
             <select className={input} value={f.tx} onChange={(e) => setF({ ...f, tx: e.target.value as FicheTx })}>
-              <option value="rent">Location</option><option value="sale">Vente</option><option value="furnished">Résidences meublées</option>
+              {OFFERS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
             </select>
           </Field>
           <Field label="Commune">
@@ -150,13 +162,13 @@ function ListingsPanel({ items, setItems, max }: { items: FicheItem[]; setItems:
               <option value="">Toutes</option>{COMMUNES.map((c) => <option key={c}>{c}</option>)}
             </select>
           </Field>
-          {f.tx !== "furnished" ? (
+          {f.tx === "rent" || f.tx === "sale" ? (
             <Field label="Type de bien">
               <select className={input} value={f.type ?? ""} onChange={(e) => setF({ ...f, type: e.target.value })}>{TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
             </Field>
           ) : null}
           <Field label="Quartier ou mot"><input className={input} value={f.q ?? ""} placeholder="ex. Niangon" onChange={(e) => setF({ ...f, q: e.target.value })} /></Field>
-          {f.tx !== "furnished" ? <Field label="Prix min (FCFA)"><input className={input} inputMode="numeric" value={f.priceMin ?? ""} onChange={(e) => setF({ ...f, priceMin: Number(e.target.value.replace(/\D/g, "")) || undefined })} /></Field> : null}
+          {f.tx === "rent" || f.tx === "sale" || f.tx === "terrain" ? <Field label="Prix min (FCFA)"><input className={input} inputMode="numeric" value={f.priceMin ?? ""} onChange={(e) => setF({ ...f, priceMin: Number(e.target.value.replace(/\D/g, "")) || undefined })} /></Field> : null}
           <Field label="Prix max (FCFA)"><input className={input} inputMode="numeric" value={f.priceMax ?? ""} onChange={(e) => setF({ ...f, priceMax: Number(e.target.value.replace(/\D/g, "")) || undefined })} /></Field>
         </div>
         <Check label="Seulement les annonces complètes (photo et prix crédible)" checked={f.complete !== false} onChange={(v) => setF({ ...f, complete: v })} />
@@ -189,14 +201,15 @@ function ListingsPanel({ items, setItems, max }: { items: FicheItem[]; setItems:
 
       <div className="rounded-lg bg-white p-3 shadow-sm ring-1 ring-slate-200">
         <div className="mb-2 flex items-center justify-between">
-          <p className="text-sm font-bold text-ink">Sélection ({items.length}) <span className="font-normal text-muted">· {max} par face</span></p>
+          <p className="text-sm font-bold text-ink">Sélection ({items.length}) {magazine ? null : <span className="font-normal text-muted">· {max} par face</span>}</p>
           {items.length ? <button type="button" className="text-xs font-semibold text-red-700 hover:underline" onClick={() => { if (confirm("Retirer toutes les annonces de la fiche ?")) setItems(() => []); }}>Tout retirer</button> : null}
         </div>
+        {magazine ? <MagCounts items={items} /> : null}
         {!items.length ? <p className="py-3 text-center text-sm text-muted">Recherchez puis ajoutez des annonces.</p> : null}
         <ol className="max-h-[420px] space-y-1.5 overflow-auto">
           {items.map((x, i) => (
-            <li key={x.key} className={"rounded-md border p-1.5 " + (i % max === 0 && i ? "border-t-4 border-t-orange-400" : "border-slate-200")}>
-              {i % max === 0 ? <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-orange-700">Face {i / max + 1}</p> : null}
+            <li key={x.key} className={"rounded-md border p-1.5 " + (!magazine && i % max === 0 && i ? "border-t-4 border-t-orange-400" : "border-slate-200")}>
+              {!magazine && i % max === 0 ? <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-orange-700">Face {i / max + 1}</p> : null}
               <div className="flex items-start gap-2">
                 <span className="mt-1 w-5 flex-none text-right text-xs font-bold text-slate-500">{i + 1}</span>
                 <img src={x.image} alt="" className="h-10 w-12 flex-none rounded object-cover" />
@@ -218,6 +231,139 @@ function ListingsPanel({ items, setItems, max }: { items: FicheItem[]; setItems:
           ))}
         </ol>
       </div>
+    </div>
+  );
+}
+
+// ─── Magazine : places par rubrique ───────────────────────────────────────
+function MagCounts({ items }: { items: FicheItem[] }) {
+  const b = magBuckets(items);
+  return (
+    <div className="mb-2 grid grid-cols-2 gap-1 text-[11px]">
+      {(Object.keys(MAG_SLOTS) as MagRubric[]).map((k) => {
+        const n = b[k].cover.length + b[k].inner.length, cap = magCapacity(k);
+        return <span key={k} className={"rounded px-1.5 py-0.5 " + (n >= cap ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800")}>{MAG_SLOTS[k].label} : <b>{n}/{cap}</b>{b[k].extra ? ` (+${b[k].extra} en trop)` : ""}</span>;
+      })}
+      <span className="col-span-2 text-muted">Les premières annonces de chaque rubrique vont « à la une » en couverture (location, meublés, espaces).</span>
+    </div>
+  );
+}
+
+// ─── Magazine : mise en page ──────────────────────────────────────────────
+function MagLayoutPanel({ s, setS, items, base, origin }: { s: FicheSettings; setS: (p: Partial<FicheSettings>) => void; items: FicheItem[]; base: string; origin: string }) {
+  const setSec = (k: MagRubric, p: Partial<FicheSettings["magSections"][MagRubric]>) => setS({ magSections: { ...s.magSections, [k]: { ...s.magSections[k], ...p } } });
+  const setAd = (i: number, p: Partial<MagAd>) => setS({ magAds: s.magAds.map((a, j) => (j === i ? { ...a, ...p } : a)) });
+  const setCover = (i: number, v: string) => { const c = [...s.magCover]; c[i] = v; setS({ magCover: c }); };
+  return (
+    <div className="space-y-3">
+      <div className="space-y-2 rounded-lg bg-white p-3 shadow-sm ring-1 ring-slate-200">
+        <p className="text-sm font-bold text-ink">Style</p>
+        {MAG_THEMES.map((t) => (
+          <label key={t.key} className={"flex cursor-pointer gap-2 rounded-md border p-2 text-sm " + (s.magTheme === t.key ? "border-brand-600 bg-brand-50" : "border-slate-200")}>
+            <input type="radio" checked={s.magTheme === t.key} onChange={() => setS({ magTheme: t.key })} />
+            <span><b>{t.label}</b><span className="block text-xs text-muted">{t.hint}</span></span>
+          </label>
+        ))}
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Taille d’une page">
+            <select className={input} value={s.magPage} onChange={(e) => setS({ magPage: e.target.value as FicheSettings["magPage"] })}>
+              <option value="A4">A4 (feuille A3 pliée)</option><option value="tabloid">Tabloïd, format journal (28 × 43 cm)</option>
+            </select>
+          </Field>
+          <Field label="PDF">
+            <select className={input} value={s.magPrint} onChange={(e) => setS({ magPrint: e.target.value as FicheSettings["magPrint"] })}>
+              <option value="a3">Feuille à plier (pour l’imprimeur)</option><option value="a4">Page par page</option>
+            </select>
+          </Field>
+        </div>
+        <p className="text-xs text-muted">Feuille à plier : recto = pages 4 et 1, verso = pages 2 et 3. Imprimer en recto-verso « bord court », puis plier en deux.</p>
+        <Check label="Numéro sur chaque annonce" checked={s.showNumber} onChange={(v) => setS({ showNumber: v })} />
+      </div>
+
+      <div className="space-y-2 rounded-lg bg-white p-3 shadow-sm ring-1 ring-slate-200">
+        <p className="text-sm font-bold text-ink">Rubriques</p>
+        {(Object.keys(MAG_SLOTS) as MagRubric[]).map((k) => (
+          <div key={k} className="rounded-md border border-slate-200 p-2">
+            <Check label={`${MAG_SLOTS[k].label} (${magCapacity(k)} places)`} checked={s.magSections[k].on} onChange={(v) => setSec(k, { on: v })} />
+            {s.magSections[k].on ? (
+              <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                <input className={input + " !py-1 text-xs"} value={s.magSections[k].title} onChange={(e) => setSec(k, { title: e.target.value })} aria-label="Titre de la rubrique" />
+                <input className={input + " !py-1 text-xs"} value={s.magSections[k].sub} onChange={(e) => setSec(k, { sub: e.target.value })} aria-label="Sous-titre" placeholder="Sous-titre" />
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </div>
+
+      <div className="space-y-2 rounded-lg bg-white p-3 shadow-sm ring-1 ring-slate-200">
+        <p className="text-sm font-bold text-ink">Images de la couverture</p>
+        {[0, 1, 2].map((i) => {
+          const v = s.magCover[i] ?? "";
+          const isItem = items.some((x) => x.key === v);
+          return (
+            <div key={i} className="space-y-1">
+              <Field label={i === 0 ? "Grande image" : `Image ${i + 1}`}>
+                <select className={input} value={isItem || !v ? v : "__url"} onChange={(e) => setCover(i, e.target.value === "__url" ? "https://" : e.target.value)}>
+                  <option value="">Automatique</option>
+                  {items.map((x) => <option key={x.key} value={x.key}>{x.title} · {x.zone}</option>)}
+                  <option value="__url">Autre image (envoyer ou coller une adresse)</option>
+                </select>
+              </Field>
+              {v && !isItem ? <ImageInput value={v} onChange={(u) => setCover(i, u)} /> : null}
+            </div>
+          );
+        })}
+        <Check label="Pastille chiffre (ex. « 300+ biens à louer »)" checked={s.magShowStamp} onChange={(v) => setS({ magShowStamp: v })} />
+      </div>
+
+      <div className="space-y-2 rounded-lg bg-white p-3 shadow-sm ring-1 ring-slate-200">
+        <Check label="Emplacements publicitaires (dernière page)" checked={s.magShowAds} onChange={(v) => setS({ magShowAds: v })} />
+        {s.magShowAds ? s.magAds.map((a, i) => (
+          <div key={i} className="space-y-1.5 rounded-md border border-slate-200 p-2">
+            <p className="text-xs font-bold text-slate-600">{i === 0 ? "Publicité ½ page" : `Publicité ¼ page n°${i}`}</p>
+            <ImageInput value={a.image} onChange={(u) => setAd(i, { image: u })} label="Visuel de l’annonceur (sinon texte)" />
+            {!a.image ? <>
+              <input className={input + " !py-1 text-xs"} value={a.title} onChange={(e) => setAd(i, { title: e.target.value })} placeholder="Titre" />
+              <input className={input + " !py-1 text-xs"} value={a.text} onChange={(e) => setAd(i, { text: e.target.value })} placeholder="Texte" />
+            </> : null}
+            <input className={input + " !py-1 text-xs"} value={a.url} onChange={(e) => setAd(i, { url: e.target.value })} placeholder="Lien du QR (facultatif) : https://…" />
+          </div>
+        )) : null}
+        <Check label="Encadrés « Comment ça marche » et application" checked={s.magShowInfo} onChange={(v) => setS({ magShowInfo: v })} />
+      </div>
+
+      <div className="space-y-2 rounded-lg bg-white p-3 shadow-sm ring-1 ring-slate-200">
+        <Field label="Adresse des QR codes" hint={`Vide : ${origin} (adresse actuelle du site). Mettez https://moboo.ci une fois le domaine passé sur le nouveau site.`}>
+          <input className={input} value={s.siteBase} placeholder={origin} onChange={(e) => setS({ siteBase: e.target.value })} />
+        </Field>
+        <p className="break-all text-xs text-muted">Exemple de lien : {base}/annonce/…</p>
+      </div>
+    </div>
+  );
+}
+
+/** Image : envoi d'un fichier (hébergé par Moboo) ou adresse https collée. */
+function ImageInput({ value, onChange, label }: { value: string; onChange: (u: string) => void; label?: string }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const pick = async (file?: File) => {
+    if (!file) return;
+    setBusy(true); setErr("");
+    try {
+      const r = await uploadDocImageAction(await fileToDataUri(file, 2000));
+      if (r.ok && r.url) onChange(r.url); else setErr(r.error ?? "Envoi impossible.");
+    } catch { setErr("Image illisible."); } finally { setBusy(false); }
+  };
+  return (
+    <div className="space-y-1 text-xs">
+      {label ? <p className="font-semibold text-slate-600">{label}</p> : null}
+      <div className="flex items-center gap-1.5">
+        {value && value !== "https://" ? <img src={value} alt="" className="h-9 w-12 flex-none rounded object-cover" /> : null}
+        <input className={input + " !py-1 text-xs"} value={value} placeholder="https://…" onChange={(e) => onChange(e.target.value)} />
+        <label className={btn + " !px-2 !py-1 cursor-pointer whitespace-nowrap text-xs"}>{busy ? "…" : "Envoyer"}<input type="file" accept="image/*" className="hidden" onChange={(e) => pick(e.target.files?.[0])} /></label>
+        {value ? <button type="button" className="text-red-700" onClick={() => onChange("")} aria-label="Retirer l’image">✕</button> : null}
+      </div>
+      {err ? <p className="text-red-700">{err}</p> : null}
     </div>
   );
 }
@@ -291,8 +437,22 @@ function LayoutPanel({ s, setS, qrPrinted, base, origin }: { s: FicheSettings; s
 function TextsPanel({ s, setS, meta, setM, faces: n }: { s: FicheSettings; setS: (p: Partial<FicheSettings>) => void; meta: { edition: number; editionDate: string }; setM: (p: Partial<{ edition: number; editionDate: string }>) => void; faces: number }) {
   return (
     <div className="space-y-3 rounded-lg bg-white p-3 shadow-sm ring-1 ring-slate-200">
-      <Field label="Titre de chaque face"><input className={input} value={s.title} onChange={(e) => setS({ title: e.target.value })} /></Field>
-      {n > 1 ? (
+      {s.mode === "magazine" ? <>
+        <p className="text-sm font-bold text-ink">Couverture</p>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Petit titre"><input className={input} value={s.magKicker} onChange={(e) => setS({ magKicker: e.target.value })} /></Field>
+          <Field label="Grand titre"><input className={input} value={s.magTitle} onChange={(e) => setS({ magTitle: e.target.value })} /></Field>
+        </div>
+        <Field label="Accroche"><input className={input} value={s.magTagline} onChange={(e) => setS({ magTagline: e.target.value })} /></Field>
+        <Field label="Accroche en gras"><input className={input} value={s.magTaglineBold} onChange={(e) => setS({ magTaglineBold: e.target.value })} /></Field>
+        <div className="grid grid-cols-[90px_1fr] gap-2">
+          <Field label="Pastille"><input className={input} value={s.magStampValue} onChange={(e) => setS({ magStampValue: e.target.value })} /></Field>
+          <Field label="Texte de la pastille"><input className={input} value={s.magStampText} onChange={(e) => setS({ magStampText: e.target.value })} /></Field>
+        </div>
+        <Field label="Bandeau des pages intérieures"><input className={input} value={s.magBand} onChange={(e) => setS({ magBand: e.target.value })} /></Field>
+        <Field label="Contact en dernière page" hint="Téléphone ou WhatsApp de Moboo ; vide = masqué."><input className={input} value={s.magContact} placeholder="WhatsApp : …" onChange={(e) => setS({ magContact: e.target.value })} /></Field>
+      </> : <Field label="Titre de chaque face"><input className={input} value={s.title} onChange={(e) => setS({ title: e.target.value })} /></Field>}
+      {n > 1 && s.mode !== "magazine" ? (
         <details className="text-sm"><summary className="cursor-pointer font-semibold text-slate-700">Un titre différent par face</summary>
           <div className="mt-2 space-y-1.5">
             {Array.from({ length: n }, (_, i) => (

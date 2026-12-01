@@ -26,13 +26,18 @@ export const PAPERS: Record<Exclude<PaperKey, "custom">, { w: number; h: number;
   Letter: { w: 215.9, h: 279.4, label: "Lettre US (21,6 × 27,9 cm)", cols: 2, rows: 5 },
 };
 
-export type FicheTx = "rent" | "sale" | "furnished";
-export const TX_LABEL: Record<FicheTx, string> = { rent: "À louer", sale: "À vendre", furnished: "Meublé" };
+export type FicheTx = "rent" | "sale" | "terrain" | "furnished" | "event";
+export const TX_LABEL: Record<FicheTx, string> = { rent: "À louer", sale: "À vendre", terrain: "Terrain", furnished: "Meublé", event: "Espace" };
+/** Rubriques de recherche (offre) dans l'éditeur. */
+export const OFFERS: { key: FicheTx; label: string }[] = [
+  { key: "rent", label: "Location" }, { key: "sale", label: "Vente (maisons, appartements)" }, { key: "terrain", label: "Terrains" },
+  { key: "furnished", label: "Résidences meublées" }, { key: "event", label: "Espaces événementiels" },
+];
 
 export interface FicheItem {
   /** « listing:<id> » ou « residence:<id> ». */
   key: string;
-  src: "listing" | "residence";
+  src: "listing" | "residence" | "espace";
   id: string;
   tx: FicheTx;
   title: string;
@@ -41,11 +46,55 @@ export interface FicheItem {
   price: number;
   unit: string;
   image: string;
-  /** Chemin de la fiche sur le site (/annonce/<id>, /residence/<id>). */
+  /** Chemin de la fiche sur le site (/annonce/<id>, /residence/<id>, /espace/<slug>). */
   path: string;
+  /** Espaces : capacité d'accueil. */
+  cap?: number | null;
 }
 
+/** Emplacement publicitaire du magazine (½ page, ¼ page, ¼ page). */
+export interface MagAd { title: string; text: string; image: string; url: string }
+
+export type MagRubric = "rent" | "sale" | "terrain" | "furnished" | "event";
+export const DEFAULT_SECTIONS: Record<MagRubric, { on: boolean; title: string; sub: string }> = {
+  rent: { on: true, title: "Logements à louer", sub: "prix par mois" },
+  sale: { on: true, title: "Maisons et appartements à vendre", sub: "prix de vente" },
+  terrain: { on: true, title: "Terrains", sub: "lots et terrains à vendre" },
+  furnished: { on: true, title: "Résidences meublées", sub: "à la nuit" },
+  event: { on: true, title: "Espaces événementiels", sub: "mariages, anniversaires, séminaires" },
+};
+export const MAG_THEMES: { key: FicheSettings["magTheme"]; label: string; hint: string }[] = [
+  { key: "bleu", label: "Fond bleu Moboo", hint: "Couleur forte, style dépliant. Plus d’encre ; marge de coupe de 3 mm chez l’imprimeur." },
+  { key: "blanc", label: "Fond blanc", hint: "Même mise en page sur fond blanc, moins d’encre." },
+  { key: "journal", label: "Journal", hint: "Une de journal, filets noirs, rubriques en colonnes, petites annonces." },
+];
+
+/** « fiches » : grille d'annonces ; « magazine » : dépliant 4 pages (A3 plié) par rubriques. */
+export type FicheMode = "fiches" | "magazine";
+
 export interface FicheSettings {
+  mode: FicheMode;
+  /** Magazine : fond bleu Moboo ou fond blanc ; impression page par page (A4) ou feuille A3 à plier. */
+  magTheme: "bleu" | "blanc" | "journal";
+  /** Taille d'une page : A4 (feuille A3 pliée) ou tabloïd, format journal (28 × 43 cm). */
+  magPage: "A4" | "tabloid";
+  magPrint: "a4" | "a3";
+  /** Images de la couverture : clés d'annonces de la sélection ou adresses d'images (vide = automatique). */
+  magCover: string[];
+  magShowStamp: boolean;
+  magShowAds: boolean;
+  magShowInfo: boolean;
+  magSections: Record<MagRubric, { on: boolean; title: string; sub: string }>;
+  magKicker: string;
+  magTitle: string;
+  magTagline: string;
+  magTaglineBold: string;
+  magStampValue: string;
+  magStampText: string;
+  magBand: string;
+  /** Ligne de contact (téléphone, WhatsApp) en dernière page ; vide = masquée. */
+  magContact: string;
+  magAds: MagAd[];
   design: FicheDesign;
   paper: PaperKey;
   orientation: "portrait" | "landscape";
@@ -79,7 +128,17 @@ export interface FicheSettings {
 
 export interface FicheData { fiche: 1; settings: FicheSettings; items: FicheItem[] }
 
+export const DEFAULT_ADS: MagAd[] = [
+  { title: "Votre publicité ici", text: "Banque, assurance, déménagement, meubles, électroménager… Touchez les familles qui cherchent un logement.", image: "", url: "" },
+  { title: "Votre publicité ici", text: "Format ¼ page", image: "", url: "" },
+  { title: "Votre logo ici", text: "Format ¼ page", image: "", url: "" },
+];
+
 export const DEFAULT_SETTINGS: FicheSettings = {
+  mode: "fiches", magTheme: "bleu", magPage: "A4", magPrint: "a3", magCover: [], magShowStamp: true, magShowAds: true, magShowInfo: true, magSections: DEFAULT_SECTIONS, magKicker: "Le Mag immo · Spécial", magTitle: "Yopougon",
+  magTagline: "Votre prochain logement est ici.", magTaglineBold: "Louer, acheter, séjourner, fêter.",
+  magStampValue: "300+", magStampText: "biens à louer à Yopougon sur Moboo.ci", magBand: "Le Mag immo · Spécial Yopougon", magContact: "",
+  magAds: DEFAULT_ADS,
   design: "cartes", paper: "A4", orientation: "portrait", customW: 210, customH: 297, cols: 2, rows: 5,
   title: "Biens à louer à Yopougon", pageTitles: [], editionLine: "Édition n°{edition} — sortie le {date}", showSide: true,
   scanTitle: "Scannez", scanText: "toutes les annonces sur moboo.ci", scanUrl: "",
@@ -92,7 +151,11 @@ export const newFicheData = (): FicheData => ({ fiche: 1, settings: { ...DEFAULT
 /** Données enregistrées → fiche complète (réglages manquants remis par défaut). */
 export function readFiche(raw: unknown): FicheData {
   const d = (raw ?? {}) as Partial<FicheData>;
-  return { fiche: 1, settings: { ...DEFAULT_SETTINGS, ...(d.settings ?? {}) }, items: Array.isArray(d.items) ? d.items.filter((x) => x && x.id) : [] };
+  const settings = { ...DEFAULT_SETTINGS, ...(d.settings ?? {}) };
+  settings.magSections = Object.fromEntries((Object.keys(DEFAULT_SECTIONS) as MagRubric[]).map((k) => [k, { ...DEFAULT_SECTIONS[k], ...(settings.magSections?.[k] ?? {}) }])) as FicheSettings["magSections"];
+  settings.magCover = Array.isArray(settings.magCover) ? settings.magCover : [];
+  settings.magAds = DEFAULT_ADS.map((a, i) => ({ ...a, ...(Array.isArray(settings.magAds) ? settings.magAds[i] ?? {} : {}) }));
+  return { fiche: 1, settings, items: Array.isArray(d.items) ? d.items.filter((x) => x && x.id) : [] };
 }
 
 /** Taille de la feuille en mm, orientation comprise. */
@@ -182,4 +245,34 @@ export function cleanTitle(t: string, max = 40): string {
   s = s.charAt(0).toUpperCase() + s.slice(1);
   for (const c of COMMUNES) s = s.replace(new RegExp(`\\b${norm(c)}\\b`, "gi"), c);
   return s.length > max ? s.slice(0, max - 1).replace(/\s\S*$/, "") + "…" : s;
+}
+
+// ─── Magazine dépliant : places par rubrique ──────────────────────────────
+/** Ordre de remplissage : couverture (à la une), puis pages intérieures. */
+export const MAG_SLOTS: Record<MagRubric, { cover: number; inner: number; label: string }> = {
+  rent: { cover: 4, inner: 13, label: "Location" },
+  sale: { cover: 0, inner: 8, label: "Vente" },
+  terrain: { cover: 0, inner: 8, label: "Terrains" },
+  furnished: { cover: 4, inner: 4, label: "Résidences meublées" },
+  event: { cover: 4, inner: 4, label: "Espaces événementiels" },
+};
+export const magCapacity = (tx: FicheTx) => MAG_SLOTS[tx].cover + MAG_SLOTS[tx].inner;
+
+/** Annonces du magazine réparties par rubrique (dans l'ordre de la sélection), au-delà des places : écartées. */
+export function magBuckets(items: FicheItem[]) {
+  const by = { rent: [], sale: [], terrain: [], furnished: [], event: [] } as Record<FicheTx, FicheItem[]>;
+  for (const it of items) by[it.tx]?.push(it);
+  const out = {} as Record<FicheTx, { cover: FicheItem[]; inner: FicheItem[]; extra: number }>;
+  for (const k of Object.keys(by) as FicheTx[]) {
+    const s = MAG_SLOTS[k];
+    out[k] = { cover: by[k].slice(0, s.cover), inner: by[k].slice(s.cover, s.cover + s.inner), extra: Math.max(0, by[k].length - s.cover - s.inner) };
+  }
+  return out;
+}
+
+/** Taille d'une page du magazine (mm) et échelle par rapport à l'A4. */
+export function magPageSize(s: FicheSettings) {
+  const p = s.magPage === "tabloid" ? { w: 280, h: 430 } : { w: 210, h: 297 };
+  const k = p.w / 210;
+  return { ...p, k, bw: 210, bh: p.h / k };
 }
