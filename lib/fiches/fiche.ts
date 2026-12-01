@@ -7,6 +7,8 @@
  * template « fiches-annonces ») : JSON { fiche, settings, items }.
  */
 
+import type { DataBlock } from "./market";
+
 export const FICHE_TEMPLATE = "fiches-annonces";
 
 /** Modèles de mise en page (les 3 maquettes validées avec Eric). */
@@ -85,6 +87,10 @@ export interface FicheSettings {
   magShowAds: boolean;
   magShowInfo: boolean;
   magSections: Record<MagRubric, { on: boolean; title: string; sub: string }>;
+  /** Pages « Chiffres du marché » insérées après la page Location (0 à 4), chacune avec ses sections. */
+  magDataPages: DataBlock[][];
+  /** Commune ou ville des chiffres du marché. */
+  magZone: string;
   magKicker: string;
   magTitle: string;
   magTagline: string;
@@ -135,7 +141,7 @@ export const DEFAULT_ADS: MagAd[] = [
 ];
 
 export const DEFAULT_SETTINGS: FicheSettings = {
-  mode: "fiches", magTheme: "bleu", magPage: "A4", magPrint: "a3", magCover: [], magShowStamp: true, magShowAds: true, magShowInfo: true, magSections: DEFAULT_SECTIONS, magKicker: "Le Mag immo · Spécial", magTitle: "Yopougon",
+  mode: "fiches", magTheme: "bleu", magPage: "A4", magPrint: "a3", magCover: [], magShowStamp: true, magShowAds: true, magShowInfo: true, magSections: DEFAULT_SECTIONS, magDataPages: [], magZone: "Yopougon", magKicker: "Le Mag immo · Spécial", magTitle: "Yopougon",
   magTagline: "Votre prochain logement est ici.", magTaglineBold: "Louer, acheter, séjourner, fêter.",
   magStampValue: "300+", magStampText: "biens à louer à Yopougon sur Moboo.ci", magBand: "Le Mag immo · Spécial Yopougon", magContact: "",
   magAds: DEFAULT_ADS,
@@ -154,6 +160,7 @@ export function readFiche(raw: unknown): FicheData {
   const settings = { ...DEFAULT_SETTINGS, ...(d.settings ?? {}) };
   settings.magSections = Object.fromEntries((Object.keys(DEFAULT_SECTIONS) as MagRubric[]).map((k) => [k, { ...DEFAULT_SECTIONS[k], ...(settings.magSections?.[k] ?? {}) }])) as FicheSettings["magSections"];
   settings.magCover = Array.isArray(settings.magCover) ? settings.magCover : [];
+  settings.magDataPages = Array.isArray(settings.magDataPages) ? settings.magDataPages.map((p) => (Array.isArray(p) ? p : [])) : [];
   settings.magAds = DEFAULT_ADS.map((a, i) => ({ ...a, ...(Array.isArray(settings.magAds) ? settings.magAds[i] ?? {} : {}) }));
   return { fiche: 1, settings, items: Array.isArray(d.items) ? d.items.filter((x) => x && x.id) : [] };
 }

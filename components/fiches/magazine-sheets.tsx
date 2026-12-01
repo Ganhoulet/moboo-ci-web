@@ -1,7 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { DocLogo } from "@/components/documents/doc-render";
 import { Qr } from "@/components/fiches/fiche-sheets";
+import { foldOrder, numOf, type DataBlock } from "@/lib/fiches/market";
 import { fillLine, formatAmount, magBuckets, magPageSize, type FicheData, type FicheItem, type FicheSettings, type MagAd, type MagRubric } from "@/lib/fiches/fiche";
 
 /**
@@ -75,9 +76,38 @@ function Head({ c, page, meta }: { c: Ctx; page: number; meta: { edition: number
   const band = <span className="mg-mag">{page % 2 ? fillLine("Édition n°{edition} · {date}", meta.edition, meta.editionDate) : s.magBand}</span>;
   return <div className="mg-top">{page % 2 ? <>{band}{logo}</> : <>{logo}{band}</>}</div>;
 }
-const Foot = ({ s, page }: { s: FicheSettings; page: number }) => (
-  <div className="mg-foot"><span><b>{s.footerSite}</b>{s.footerPowered ? <> · <span className="mg-o">{s.footerPowered}</span></> : null}</span><span className="mg-hint">{s.footerHint}</span><span>{page}/4</span></div>
+const Foot = ({ s, page, total }: { s: FicheSettings; page: number; total: number }) => (
+  <div className="mg-foot"><span><b>{s.footerSite}</b>{s.footerPowered ? <> · <span className="mg-o">{s.footerPowered}</span></> : null}</span><span className="mg-hint">{s.footerHint}</span><span>{page}/{total}</span></div>
 );
+
+/** Section de chiffres : barres, tableau, grands chiffres ou texte. */
+function DataSection({ b }: { b: DataBlock }) {
+  const max = Math.max(1, ...b.rows.map((r) => numOf(r.value)));
+  return (
+    <div className={"mg-data" + (b.wide ? " mg-wide" : "")}>
+      <div className="mg-dh">{b.title}</div>
+      {b.sub ? <div className="mg-ds">{b.sub}</div> : null}
+      {b.kind === "text" || (!b.rows.length && b.text) ? <p className="mg-dt">{b.text}</p> : null}
+      {b.look === "kpis" ? (
+        <div className="mg-kpis">{b.rows.map((r, i) => <div key={i}><b>{r.value}</b><span>{r.label}</span>{r.range || r.note ? <small>{[r.range, r.note].filter(Boolean).join(" · ")}</small> : null}</div>)}</div>
+      ) : b.look === "bars" ? (
+        <div className="mg-bars">{b.rows.map((r, i) => (
+          <div key={i} className={"mg-bar" + (r.hl ? " mg-hl" : "")}>
+            <span className="mg-bl">{r.label}{r.note ? <small>{r.note}</small> : null}</span>
+            <span className="mg-bt"><i style={{ width: `${Math.max(4, (numOf(r.value) / max) * 100)}%` }} /></span>
+            <span className="mg-bv">{r.value}{r.range ? <small>{r.range}</small> : null}</span>
+          </div>
+        ))}</div>
+      ) : b.kind !== "text" ? (
+        <table className="mg-table"><tbody>{b.rows.map((r, i) => (
+          <tr key={i} className={r.hl ? "mg-hl" : ""}><th>{r.label}{r.note ? <small>{r.note}</small> : null}</th><td>{r.value}{r.range ? <small>{r.range}</small> : null}</td></tr>
+        ))}</tbody></table>
+      ) : null}
+      {b.kind !== "text" && !b.rows.length ? <p className="mg-dt mg-miss">Chiffres à compléter dans le back-office.</p> : null}
+      {b.source ? <p className="mg-src">{b.source}</p> : null}
+    </div>
+  );
+}
 
 /** Image de couverture n° i : annonce choisie, adresse d'image, ou automatique. */
 function coverImg(s: FicheSettings, items: FicheItem[], auto: (FicheItem | undefined)[], i: number) {
@@ -156,20 +186,20 @@ export function MagazineSheets({ data, meta, base }: { data: FicheData; meta: Ma
   const on = (k: MagRubric) => s.magSections[k].on;
   const { w, h, k, bw, bh } = magPageSize(s);
 
-  const pages: ReactNode[] = [
+  const base4: ReactNode[] = [
     <Cover key="c" c={c} data={data} b={b} meta={meta} />,
     <>
       <Head c={c} page={2} meta={meta} />
       {on("rent") ? <><Band s={s} k="rent" /><Grid items={b.rent.inner} rows={4} c={c} hero="Coup de cœur" /></> : <Empty />}
     </>,
     <>
-      <Head c={c} page={3} meta={meta} />
+      <Head c={c} page={3 + Math.min(4, s.magDataPages?.length ?? 0)} meta={meta} />
       {on("sale") ? <><Band s={s} k="sale" /><Grid items={b.sale.inner} rows={on("terrain") ? 2 : 4} c={c} /></> : null}
       {on("terrain") ? <><Band s={s} k="terrain" /><Grid items={b.terrain.inner} rows={on("sale") ? 2 : 4} c={c} /></> : null}
       {!on("sale") && !on("terrain") ? <Empty /> : null}
     </>,
     <>
-      <Head c={c} page={4} meta={meta} />
+      <Head c={c} page={4 + Math.min(4, s.magDataPages?.length ?? 0)} meta={meta} />
       {on("furnished") ? <><Band s={s} k="furnished" /><Grid items={b.furnished.inner} rows={1} c={c} /></> : null}
       {on("event") ? <><Band s={s} k="event" /><Grid items={b.event.inner} rows={1} c={c} /></> : null}
       {s.magShowAds ? <>
@@ -186,15 +216,29 @@ export function MagazineSheets({ data, meta, base }: { data: FicheData; meta: Ma
     </>,
   ];
 
+  // Pages « Chiffres du marché » insérées après la page Location.
+  const dataList = (s.magDataPages ?? []).slice(0, 4);
+  const dataPages: ReactNode[] = dataList.map((blocks, j) => (
+    <Fragment key={`d${j}`}>
+      <Head c={c} page={3 + j} meta={meta} />
+      <div className="mg-band"><span className="mg-pill">Chiffres du marché</span><span className="mg-sub">{s.magZone}</span><i /></div>
+      <div className="mg-dgrid">{blocks.map((b) => <DataSection key={b.id} b={b} />)}</div>
+    </Fragment>
+  ));
+  const pages: ReactNode[] = [base4[0], base4[1], ...dataPages, base4[2], base4[3]];
+  // Pliage : le nombre de pages doit être un multiple de 4 (pages blanches ajoutées à la fin sinon).
+  const fold = s.magPrint === "a3";
+  while (fold && pages.length % 4) pages.splice(pages.length - 1, 0, <div key={`b${pages.length}`} className="mg-blank">Page de notes</div>);
+  const total = pages.length;
   const page = (i: number) => (
     <section key={i} className={`fz-page mg-page mg-${s.magTheme}`} style={{ width: `${w}mm`, height: `${h}mm` }}>
       <div className="mg-base" style={{ width: `${bw}mm`, height: `${bh}mm`, transform: `scale(${k})` }}>
-        <div className={"mg-in" + (i === 0 ? " mg-p1" : "")}>{pages[i]}<Foot s={s} page={i + 1} /></div>
+        <div className={"mg-in" + (i === 0 ? " mg-p1" : "")}>{pages[i]}<Foot s={s} page={i + 1} total={total} /></div>
       </div>
     </section>
   );
-  if (s.magPrint === "a3") return <><div className="mg-spread">{page(3)}{page(0)}</div><div className="mg-spread">{page(1)}{page(2)}</div></>;
-  return <>{[0, 1, 2, 3].map(page)}</>;
+  if (fold) return <>{foldOrder(total).map(([a, b2], j) => <div key={j} className="mg-spread">{page(a - 1)}{page(b2 - 1)}</div>)}</>;
+  return <>{pages.map((_, i) => page(i))}</>;
 }
 
 const Empty = () => <div className="mg-empty">Rubrique masquée : activez une rubrique pour remplir cette page.</div>;
@@ -250,6 +294,29 @@ export function magazineCss(s: FicheSettings) {
 .mg-foot { flex: none; height: 9mm; margin: auto -7mm 0; padding: 0 7mm; display: flex; align-items: center; justify-content: space-between; gap: 4mm; font-size: 7.2pt; background: var(--mg-foot); color: #dbe6fe; }
 .mg-p1 .mg-foot { margin: 3mm 0 0; }
 .mg-foot b { ${P} font-size: 10pt; color: #fff; } .mg-o { color: #fdba74; font-weight: 700; } .mg-hint { flex: 1; text-align: center; }
+/* Chiffres du marché */
+.mg-dgrid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; align-content: start; overflow: hidden; }
+.mg-data { background: ${t === "bleu" ? "#fff" : "#fff"}; color: #0f172a; border-radius: ${t === "journal" ? "0" : "2.6mm"}; padding: 3mm 3.5mm; ${t === "journal" ? "border-top: 1mm solid #0f172a;" : t === "blanc" ? "border: .3mm solid #e2e8f0;" : ""} break-inside: avoid; }
+.mg-wide { grid-column: span 2; }
+.mg-dh { ${P} font-weight: 800; font-size: 11.5pt; line-height: 1.15; color: #1e3a8a; }
+.mg-ds { font-size: 7.4pt; color: #64748b; margin-top: .5mm; }
+.mg-dt { font-size: 8.6pt; line-height: 1.45; color: #334155; margin: 2mm 0 0; white-space: pre-line; } .mg-miss { color: #c2410c; font-style: italic; }
+.mg-src { font-size: 6.4pt; color: #94a3b8; margin: 2mm 0 0; }
+.mg-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(38mm, 1fr)); gap: 2.4mm; margin-top: 2.5mm; }
+.mg-kpis > div { background: #eff4ff; border-radius: 2mm; padding: 2.4mm 3mm; }
+.mg-kpis b { display: block; ${P} font-weight: 900; font-size: 14pt; color: #ea580c; line-height: 1.1; }
+.mg-kpis span { display: block; font-size: 7.6pt; font-weight: 700; color: #0f172a; margin-top: .6mm; } .mg-kpis small { display: block; font-size: 6.6pt; color: #64748b; }
+.mg-bars { margin-top: 2.5mm; display: flex; flex-direction: column; gap: 1.6mm; }
+.mg-bar { display: grid; grid-template-columns: 34% 1fr 30%; gap: 2mm; align-items: center; font-size: 7.6pt; }
+.mg-bl { font-weight: 700; line-height: 1.15; } .mg-bl small { display: block; font-weight: 500; font-size: 6.2pt; color: #94a3b8; }
+.mg-bt { height: 3.6mm; background: #eff4ff; border-radius: 1mm; overflow: hidden; } .mg-bt i { display: block; height: 100%; background: #1e40af; border-radius: 1mm; }
+.mg-hl .mg-bt i { background: #ea580c; } .mg-hl .mg-bl { color: #c2410c; }
+.mg-bv { ${P} font-weight: 800; font-size: 7.8pt; color: #1e3a8a; text-align: right; line-height: 1.15; } .mg-bv small { display: block; font-family: var(--font-inter), Inter, sans-serif; font-weight: 500; font-size: 6.2pt; color: #64748b; }
+.mg-table { width: 100%; border-collapse: collapse; margin-top: 2mm; font-size: 8pt; }
+.mg-table th { text-align: left; font-weight: 600; padding: 1.4mm 0; border-bottom: .2mm solid #e2e8f0; } .mg-table th small { display: block; font-weight: 500; font-size: 6.4pt; color: #94a3b8; }
+.mg-table td { text-align: right; ${P} font-weight: 800; color: #1e3a8a; padding: 1.4mm 0; border-bottom: .2mm solid #e2e8f0; white-space: nowrap; } .mg-table td small { display: block; font-family: var(--font-inter), Inter, sans-serif; font-weight: 500; font-size: 6.4pt; color: #64748b; }
+.mg-table tr.mg-hl th, .mg-table tr.mg-hl td { color: #c2410c; }
+.mg-blank { flex: 1; display: grid; place-items: center; color: var(--mg-muted); font-size: 9pt; }
 .mg-empty { flex: 1; display: grid; place-items: center; color: var(--mg-muted); font-size: 10pt; border: .5mm dashed var(--mg-muted); border-radius: 3mm; margin: 4mm 0; }
 /* Couverture bleu / blanc */
 .mg-cover { position: relative; height: 128mm; flex: none; overflow: hidden; padding: 8mm 9mm; background: ${t === "bleu" ? "radial-gradient(120% 90% at 85% 30%, #2563eb 0%, #1e40af 45%, #1e3a8a 100%)" : "linear-gradient(160deg, #eff4ff 0%, #fff 60%)"}; }

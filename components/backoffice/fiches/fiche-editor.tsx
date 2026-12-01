@@ -9,6 +9,8 @@ import { MagazineSheets, magazineCss } from "@/components/fiches/magazine-sheets
 import { uploadDocImageAction } from "@/app/admin/documents/actions";
 import { fileToDataUri } from "@/lib/file-data-uri";
 import { duplicateDocumentAction } from "@/app/admin/documents/actions";
+import { loadMarketAction } from "@/app/admin/fiches/market-actions";
+import { DATA_KINDS, DEFAULT_DATA_PAGES, kindInfo, newBlock, type DataBlock, type DataKind, type DataRow } from "@/lib/fiches/market";
 import { autoFillAction, saveFicheAction, searchFicheListingsAction, type FicheDoc, type FicheSearch, type FicheSearchResult } from "@/app/admin/fiches/actions";
 import { cellMetrics, COMMUNES, DESIGNS, faces, formatAmount, magBuckets, magCapacity, MAG_SLOTS, MAG_THEMES, OFFERS, pageScale, PAPERS, perFace, TX_LABEL, type FicheData, type FicheItem, type FicheSettings, type FicheTx, type MagAd, type MagRubric, type PaperKey } from "@/lib/fiches/fiche";
 
@@ -28,7 +30,7 @@ export function FicheEditor({ doc }: { doc: FicheDoc }) {
   const router = useRouter();
   const [meta, setMeta] = useState({ title: doc.title, edition: doc.edition, editionDate: doc.editionDate, status: doc.status });
   const [data, setData] = useState<FicheData>(doc.data);
-  const [tab, setTab] = useState<"annonces" | "page" | "textes">("annonces");
+  const [tab, setTab] = useState<"annonces" | "page" | "textes" | "chiffres">("annonces");
   const [dirty, setDirty] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [saving, startSave] = useTransition();
@@ -112,12 +114,13 @@ export function FicheEditor({ doc }: { doc: FicheDoc }) {
             </div>
           </div>
           <div className="flex rounded-lg bg-slate-100 p-1 text-sm font-semibold">
-            {([["annonces", "Annonces"], ["page", "Mise en page"], ["textes", "Textes"]] as const).map(([k, l]) => (
+            {(([["annonces", "Annonces"], ["page", "Mise en page"], ["textes", "Textes"], ["chiffres", "Chiffres"]] as const).filter(([k]) => k !== "chiffres" || mag)).map(([k, l]) => (
               <button key={k} type="button" onClick={() => setTab(k)} className={"flex-1 rounded-md px-3 py-1.5 " + (tab === k ? "bg-white text-ink shadow-sm" : "text-slate-600")}>{l}</button>
             ))}
           </div>
           {tab === "annonces" ? <><AutoFillPanel s={s} setS={setS} items={data.items} setItems={setItems} magazine={mag} /><ListingsPanel items={data.items} setItems={setItems} max={perFace(s)} magazine={mag} /></> : null}
           {tab === "page" ? (mag ? <MagLayoutPanel s={s} setS={setS} items={data.items} base={base} origin={origin} /> : <LayoutPanel s={s} setS={setS} qrPrinted={m.qrPrinted} base={base} origin={origin} />) : null}
+          {tab === "chiffres" && mag ? <DataPanel s={s} setS={setS} /> : null}
           {tab === "textes" ? <TextsPanel s={s} setS={setS} meta={meta} setM={setM} faces={nFaces} /> : null}
         </div>
 
@@ -279,8 +282,14 @@ function AutoFillPanel({ s, setS, items, setItems, magazine }: { s: FicheSetting
       Object.assign(p, {
         magTitle: where, magBand: `Le Mag immo · Spécial ${where}`,
         magSections: Object.fromEntries((Object.keys(s.magSections) as MagRubric[]).map((k) => [k, { ...s.magSections[k], on: rubrics.includes(k) }])),
-        magCover: [],
+        magCover: [], magZone: area,
       });
+      if (s.magDataPages.length) {
+        const flat = s.magDataPages.flat().map((b) => (b.title === kindInfo(b.kind).title(s.magZone) ? { ...b, title: kindInfo(b.kind).title(area) } : b));
+        const m = await loadMarketAction(area, flat);
+        let i = 0;
+        p.magDataPages = s.magDataPages.map((pg) => pg.map(() => m.blocks[i++]));
+      }
       const t = r.totals.rent ?? 0;
       if (t) Object.assign(p, { magStampValue: roundStamp(t), magStampText: `biens à louer à ${area} sur Moboo.ci` });
     }
@@ -336,6 +345,122 @@ function AutoFillPanel({ s, setS, items, setItems, magazine }: { s: FicheSetting
           <p className="text-xs text-muted">Seules les annonces complètes sont prises (photo, prix crédible), sans doublon. Les titres, le bandeau et le chiffre de la pastille suivent le lieu choisi ; tout reste modifiable ensuite.</p>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+// ─── Magazine : pages « Chiffres du marché » ──────────────────────────────
+function DataPanel({ s, setS }: { s: FicheSettings; setS: (p: Partial<FicheSettings>) => void }) {
+  const [busy, start] = useTransition();
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const pages = s.magDataPages;
+  const setPages = (p: DataBlock[][]) => setS({ magDataPages: p });
+  const refresh = (target: DataBlock[][], zone = s.magZone) => start(async () => {
+    const flat = target.flat();
+    if (!flat.length) { setPages(target); return; }
+    const m = await loadMarketAction(zone, flat);
+    let i = 0;
+    setPages(target.map((pg) => pg.map(() => m.blocks[i++])));
+    setMsg(m.missing.length ? { ok: false, text: `Chiffres chargés. À compléter à la main : ${m.missing.join(", ")}.` } : { ok: true, text: "Chiffres à jour." });
+  });
+  const setCount = (n: number) => {
+    const next = Array.from({ length: n }, (_, i) => pages[i] ?? DEFAULT_DATA_PAGES[i].map((k) => newBlock(k, s.magZone)));
+    if (n > pages.length) refresh(next); else setPages(next);
+  };
+  const setBlock = (pi: number, id: string, p: Partial<DataBlock>) => setPages(pages.map((pg, i) => (i === pi ? pg.map((b) => (b.id === id ? { ...b, ...p } : b)) : pg)));
+  const moveBlock = (pi: number, bi: number, d: number) => setPages(pages.map((pg, i) => {
+    if (i !== pi) return pg; const a = [...pg]; const j = bi + d; if (j < 0 || j >= a.length) return pg; [a[bi], a[j]] = [a[j], a[bi]]; return a;
+  }));
+  const addBlock = (pi: number, kind: DataKind) => {
+    const b = newBlock(kind, s.magZone);
+    const next = pages.map((pg, i) => (i === pi ? [...pg, b] : pg));
+    setOpenId(b.id);
+    if (kind === "text") setPages(next); else refresh(next);
+  };
+  const removeBlock = (pi: number, id: string) => setPages(pages.map((pg, i) => (i === pi ? pg.filter((b) => b.id !== id) : pg)));
+  const total = 4 + pages.length;
+
+  return (
+    <div className="space-y-3">
+      {PLACE_LISTS}
+      <div className="space-y-2 rounded-lg bg-white p-3 shadow-sm ring-1 ring-slate-200">
+        <p className="text-sm font-bold text-ink">Chiffres du marché</p>
+        <p className="text-xs text-muted">Loyers, prix de vente, meublés, rendement, évolution, quartiers, terrains : des pages ajoutées après la page Location. Tout est rempli avec les chiffres Moboo.ci puis reste modifiable.</p>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Commune ou ville"><input className={input} list="fz-communes" value={s.magZone} onChange={(e) => setS({ magZone: e.target.value })} /></Field>
+          <Field label="Pages de chiffres">
+            <select className={input} value={pages.length} onChange={(e) => setCount(Number(e.target.value))}>
+              {[0, 1, 2, 3, 4].map((n) => <option key={n} value={n}>{n === 0 ? "Aucune" : `${n} page${n > 1 ? "s" : ""}`}</option>)}
+            </select>
+          </Field>
+        </div>
+        {s.magPrint === "a3" && total % 4 ? <p className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-800">Le magazine fait {total} pages : pour le plier, il en faut un multiple de 4. {4 - (total % 4)} page(s) de notes seront ajoutées. Choisissez 4 pages de chiffres pour un magazine de 8 pages sans page vide.</p> : null}
+        {pages.length ? <button type="button" disabled={busy} onClick={() => refresh(pages)} className="w-full rounded-md bg-brand-700 px-3 py-1.5 text-sm font-bold text-white hover:bg-brand-800 disabled:opacity-60">{busy ? "Chargement des chiffres…" : `Actualiser tous les chiffres pour ${s.magZone || "la zone"}`}</button> : null}
+        {msg ? <p className={"rounded px-2 py-1 text-xs font-semibold " + (msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800")}>{msg.text}</p> : null}
+      </div>
+
+      {pages.map((pg, pi) => (
+        <div key={pi} className="space-y-1.5 rounded-lg bg-white p-3 shadow-sm ring-1 ring-slate-200">
+          <p className="text-sm font-bold text-ink">Page de chiffres {pi + 1} <span className="font-normal text-muted">(page {3 + pi} du magazine)</span></p>
+          {pg.map((b, bi) => (
+            <div key={b.id} className="rounded-md border border-slate-200">
+              <div className="flex items-center gap-1 px-2 py-1.5">
+                <button type="button" className="min-w-0 flex-1 truncate text-left text-sm font-semibold text-ink" onClick={() => setOpenId(openId === b.id ? null : b.id)}>
+                  {openId === b.id ? "▾" : "▸"} {b.title || kindInfo(b.kind).label} <span className="text-xs font-normal text-muted">· {kindInfo(b.kind).label}{b.rows.length || b.kind === "text" ? "" : " · à compléter"}</span>
+                </button>
+                <button type="button" className="rounded px-1 text-xs hover:bg-slate-100 disabled:opacity-30" disabled={bi === 0} onClick={() => moveBlock(pi, bi, -1)} aria-label="Monter">▲</button>
+                <button type="button" className="rounded px-1 text-xs hover:bg-slate-100 disabled:opacity-30" disabled={bi === pg.length - 1} onClick={() => moveBlock(pi, bi, 1)} aria-label="Descendre">▼</button>
+                <button type="button" className="rounded px-1 text-xs text-red-700 hover:bg-red-50" onClick={() => removeBlock(pi, b.id)} aria-label="Retirer la section">✕</button>
+              </div>
+              {openId === b.id ? <BlockEditor b={b} set={(p) => setBlock(pi, b.id, p)} reload={() => refresh(pages.map((x, i) => (i === pi ? x.map((y) => (y.id === b.id ? y : y)) : x)))} busy={busy} /> : null}
+            </div>
+          ))}
+          <select className={input + " text-xs"} value="" onChange={(e) => e.target.value && addBlock(pi, e.target.value as DataKind)}>
+            <option value="">+ Ajouter une section…</option>
+            {DATA_KINDS.map((k) => <option key={k.kind} value={k.kind}>{k.label} — {k.hint}</option>)}
+          </select>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function BlockEditor({ b, set, reload, busy }: { b: DataBlock; set: (p: Partial<DataBlock>) => void; reload: () => void; busy: boolean }) {
+  const setRow = (i: number, p: Partial<DataRow>) => set({ rows: b.rows.map((r, j) => (j === i ? { ...r, ...p } : r)) });
+  const cell = input + " !px-1.5 !py-0.5 text-xs";
+  return (
+    <div className="space-y-1.5 border-t border-slate-100 p-2">
+      <input className={cell + " font-semibold"} value={b.title} onChange={(e) => set({ title: e.target.value })} placeholder="Titre" />
+      <input className={cell} value={b.sub} onChange={(e) => set({ sub: e.target.value })} placeholder="Sous-titre" />
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        {b.kind !== "text" ? (
+          <select className={cell + " !w-auto"} value={b.look} onChange={(e) => set({ look: e.target.value as DataBlock["look"] })}>
+            <option value="bars">Barres</option><option value="table">Tableau</option><option value="kpis">Grands chiffres</option>
+          </select>
+        ) : null}
+        <label className="flex items-center gap-1"><input type="checkbox" checked={b.wide} onChange={(e) => set({ wide: e.target.checked })} />Pleine largeur</label>
+        {b.kind === "invest" ? <label className="flex items-center gap-1">Occupation <input type="number" min={10} max={100} className={cell + " !w-14"} value={b.param ?? 50} onChange={(e) => set({ param: Number(e.target.value) })} /> %</label> : null}
+        {b.kind !== "text" ? <button type="button" disabled={busy} onClick={reload} className="ml-auto font-semibold text-brand-700 hover:underline disabled:opacity-50">Recalculer</button> : null}
+      </div>
+      {b.kind === "text" || !b.rows.length ? <textarea className={cell + " min-h-[70px]"} value={b.text} onChange={(e) => set({ text: e.target.value })} placeholder={b.kind === "text" ? "Votre texte" : "Texte (facultatif, affiché s’il n’y a pas de chiffres)"} /> : null}
+      {b.kind !== "text" ? (
+        <div className="space-y-1">
+          <div className="grid grid-cols-[1fr_1fr_20px] gap-1 text-[10px] font-semibold uppercase text-slate-500"><span>Libellé / détail</span><span>Valeur / fourchette</span><span /></div>
+          {b.rows.map((r, i) => (
+            <div key={i} className={"grid grid-cols-[1fr_1fr_20px] gap-1 rounded p-0.5 " + (r.hl ? "bg-orange-50" : "")}>
+              <div className="space-y-0.5"><input className={cell} value={r.label} onChange={(e) => setRow(i, { label: e.target.value })} /><input className={cell} value={r.note} placeholder="détail" onChange={(e) => setRow(i, { note: e.target.value })} /></div>
+              <div className="space-y-0.5"><input className={cell + " font-semibold"} value={r.value} onChange={(e) => setRow(i, { value: e.target.value })} /><input className={cell} value={r.range} placeholder="fourchette" onChange={(e) => setRow(i, { range: e.target.value })} /></div>
+              <div className="flex flex-col items-center gap-0.5">
+                <button type="button" title="Mettre en avant" className={"text-xs " + (r.hl ? "text-orange-600" : "text-slate-400")} onClick={() => setRow(i, { hl: !r.hl })}>★</button>
+                <button type="button" className="text-xs text-red-700" onClick={() => set({ rows: b.rows.filter((_, j) => j !== i) })} aria-label="Retirer la ligne">✕</button>
+              </div>
+            </div>
+          ))}
+          <button type="button" className="text-xs font-semibold text-brand-700 hover:underline" onClick={() => set({ rows: [...b.rows, { label: "", value: "", range: "", note: "" }] })}>+ Ajouter une ligne</button>
+        </div>
+      ) : null}
+      <input className={cell} value={b.source} onChange={(e) => set({ source: e.target.value })} placeholder="Source (bas de section)" />
     </div>
   );
 }
