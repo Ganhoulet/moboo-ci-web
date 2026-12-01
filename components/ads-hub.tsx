@@ -3,6 +3,8 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { AdZone } from "@/lib/ads";
+import { AdSlotsTab } from "./ad-slots-tab";
+import { SLOT_ORDER } from "@/lib/ad-slots";
 import {
   boostAction, campaignAction, cancelCampaignAction, partnerAction, showcaseAction, topupAction, type AdsOverview,
 } from "@/app/mon-espace/publicite/actions";
@@ -11,14 +13,15 @@ const n = (v: number) => Math.round(v).toLocaleString("fr-FR");
 const d = (s: string | null) => (s ? new Date(s).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "—");
 const ctr = (clicks: number, views: number) => (views ? `${((clicks / views) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %` : "—");
 
-type Tab = "boost" | "showcase" | "partner" | "banner" | "history";
+export type Tab = "boost" | "showcase" | "partner" | "banner" | "placements" | "history";
 /** Action réglable dans le back-office (Formulaires → Espace membre) pour chaque onglet. */
-const TAB_ACTION: Partial<Record<Tab, string>> = { boost: "ads.boost", showcase: "ads.showcase", partner: "ads.partner", banner: "ads.campaigns" };
+const TAB_ACTION: Partial<Record<Tab, string>> = { boost: "ads.boost", showcase: "ads.showcase", partner: "ads.partner", banner: "ads.campaigns", placements: "ads.placements" };
 const TABS: [Tab, string, string][] = [
   ["boost", "Boost par zone", "En tête des résultats d’une commune ou d’une ville"],
   ["showcase", "Vitrine premium", "Grand format et badge « Vitrine »"],
   ["partner", "Partenaire de zone", "Votre encart sur les annonces d’une zone"],
   ["banner", "Bannières", "Votre publicité sur le site et l’application"],
+  ["placements", "Emplacements", "Accueil, fiches d’annonces, meublés, guides, espace pro et e-mails, aux formats standards"],
   ["history", "Historique", "Recharges et dépenses"],
 ];
 
@@ -33,7 +36,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
 }
 
 /** Espace annonceur façon Zillow : Crédits Moboo, boosts, vitrines, zones, bannières. */
-export function AdsHub({ data, zones, isPro, initialTab, initialListing }: { data: AdsOverview; zones: AdZone[]; isPro: boolean; initialTab?: string; initialListing?: string }) {
+export function AdsHub({ data, zones, isPro, advertiser = false, only, initialTab, initialListing }: { data: AdsOverview; zones: AdZone[]; isPro: boolean; advertiser?: boolean; only?: Tab[]; initialTab?: string; initialListing?: string }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>(TABS.some(([k]) => k === initialTab) ? (initialTab as Tab) : "boost");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -73,6 +76,14 @@ export function AdsHub({ data, zones, isPro, initialTab, initialListing }: { dat
   // ─── Bannière ───
   const [ban, setBan] = useState({ title: "", text: "", imageUrl: "", ctaLabel: "Découvrir", ctaUrl: "", days: 7, site: true, app: false, zones: [] as string[] });
   const banPrice = p.banner.pricePerDay * ban.days * ((ban.site ? 1 : 0) + (ban.app ? 1 : 0));
+
+  const bannerCampaigns = data.campaigns.filter((c) => !c.placements.some((x) => (SLOT_ORDER as string[]).includes(x)));
+  const tabs = TABS
+    .filter(([k]) => k !== "placements" || !!p.placements?.slots?.length)
+    // Annonceur sans annonces : emplacements, bannières et historique seulement.
+    .filter(([k]) => !advertiser || k === "placements" || k === "banner" || k === "history")
+    // Espace annonceur : chaque page n'affiche que ses onglets (publicités / crédits).
+    .filter(([k]) => !only || only.includes(k));
 
   const totals = useMemo(() => ({
     views: data.boosts.reduce((s, b) => s + b.impressions, 0) + data.partners.reduce((s, x) => s + x.impressions, 0) + data.campaigns.reduce((s, c) => s + c.views, 0),
@@ -122,13 +133,13 @@ export function AdsHub({ data, zones, isPro, initialTab, initialListing }: { dat
       {msg ? <p className={"rounded-xl p-3 text-sm font-medium " + (msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700")}>{msg.text}</p> : null}
 
       {/* Onglets */}
-      <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" role="tablist">
-        {TABS.map(([k, label]) => (
+      <div className={"flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" + (tabs.length > 1 ? "" : " hidden")} role="tablist">
+        {tabs.map(([k, label]) => (
           <button key={k} data-action={TAB_ACTION[k]} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
             className={"shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition " + (tab === k ? "bg-brand-800 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50")}>{label}</button>
         ))}
       </div>
-      <p className="-mt-3 text-sm text-muted">{TABS.find(([k]) => k === tab)?.[2]}.</p>
+      {tabs.length > 1 ? <p className="-mt-3 text-sm text-muted">{TABS.find(([k]) => k === tab)?.[2]}.</p> : null}
 
       {tab === "boost" ? (
         <div className="space-y-4">
@@ -270,12 +281,12 @@ export function AdsHub({ data, zones, isPro, initialTab, initialListing }: { dat
               </div>
             </div>
           </form>
-          {data.campaigns.length ? (
+          {bannerCampaigns.length ? (
             <div className="overflow-x-auto rounded-2xl bg-white shadow-card">
               <table className="w-full min-w-[40rem] text-sm">
                 <thead className="text-left text-xs uppercase tracking-wide text-muted"><tr><th className="px-4 py-3">Bannière</th><th className="px-2 py-3">État</th><th className="px-2 py-3">Période</th><th className="px-2 py-3 text-right">Vues</th><th className="px-2 py-3 text-right">Clics</th><th className="px-4 py-3" /></tr></thead>
                 <tbody className="divide-y divide-slate-100">
-                  {data.campaigns.map((c) => (
+                  {bannerCampaigns.map((c) => (
                     <tr key={c.id}>
                       <td className="px-4 py-2.5"><p className="font-medium text-ink">{c.title}</p><p className="text-xs text-muted">{c.placements.map((x) => (x === "app_banner" ? "Application" : "Site")).join(" + ")}{c.targetZones.length ? ` · ${c.targetZones.map((z) => zones.find((x) => x.zone === z)?.label ?? z).join(", ")}` : " · partout"}</p></td>
                       <td className="px-2 py-2.5">{c.review === "pending" ? <span className="text-amber-700">En validation</span> : c.review === "rejected" ? <span className="text-red-700" title={c.reviewNote ?? ""}>Refusée{c.reviewNote ? ` : ${c.reviewNote}` : ""}</span> : c.endsAt && new Date(c.endsAt) > new Date() ? <span className="font-semibold text-emerald-700">En ligne</span> : <span className="text-muted">Terminée</span>}</td>
@@ -290,6 +301,8 @@ export function AdsHub({ data, zones, isPro, initialTab, initialListing }: { dat
           ) : null}
         </div>
       ) : null}
+
+      {tab === "placements" && p.placements ? <AdSlotsTab data={data} zones={zones} catalog={p.placements} /> : null}
 
       {tab === "history" ? (
         <div className="overflow-x-auto rounded-2xl bg-white shadow-card">

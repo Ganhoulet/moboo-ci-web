@@ -15,6 +15,9 @@ import { LoanCalculator } from "./calculator";
 import { Faq } from "./faq";
 import { img as optimized, imgProps } from "@/lib/img";
 import { getSiteServices, serviceHref } from "@/lib/site-services";
+import { dropHiddenServiceLinks, getHiddenServicePaths } from "@/lib/service-visibility";
+import { BASE_TYPES, BaseElement, ELEMENT_BG, ELEMENT_PAD, color } from "./base-elements";
+import { IMMO_TYPES, ImmoElement } from "./immo-elements";
 import { SiteIcon } from "@/components/site-icon";
 const imgSmall = (u: string | null | undefined) => optimized(u, 320);
 
@@ -42,12 +45,18 @@ function Head({ title, subtitle, href, dark }: { title?: string; subtitle?: stri
   );
 }
 
-function Shell({ s, children, pad = "py-12 sm:py-16", edit }: { s: Section; children: React.ReactNode; pad?: string; edit?: boolean }) {
-  const bg = BG[s.props.background as string] ?? "bg-white";
+/** Mode modification : true (accueil) ou adresse du constructeur de la page. */
+type Edit = boolean | string;
+
+function Shell({ s, children, pad = "py-12 sm:py-16", edit }: { s: Section; children: React.ReactNode; pad?: string; edit?: Edit }) {
+  const bg = BG[s.props.background as string] ?? ELEMENT_BG[s.props.background as string] ?? "bg-white";
+  const custom = s.props.background === "custom" ? color(s.props.bgColor) : undefined;
+  const anchor = typeof s.props.anchor === "string" && /^[a-z0-9-]{1,40}$/i.test(s.props.anchor) ? s.props.anchor : undefined;
   return (
-    <section id={`section-${s.id}`} className={`group/section relative ${bg} ${pad}`}>
+    <section id={`section-${s.id}`} className={`group/section relative ${bg} ${pad}`} style={custom ? { backgroundColor: custom } : undefined}>
+      {anchor ? <span id={anchor} className="absolute -top-20" aria-hidden /> : null}
       {edit ? (
-        <Link href={`/admin/accueil?section=${encodeURIComponent(s.id)}`}
+        <Link href={`${typeof edit === "string" ? edit : "/admin/accueil"}?section=${encodeURIComponent(s.id)}`}
           className="absolute right-3 top-3 z-20 hidden items-center gap-1.5 rounded-full bg-ink/90 px-3 py-1.5 text-xs font-semibold text-white shadow-lg group-hover/section:inline-flex">
           ✎ Modifier « {blockDef(s.type)?.label} »
         </Link>
@@ -87,7 +96,7 @@ async function Hero({ s, data }: { s: Section; data: HomeData }) {
       )}
       <div className="absolute inset-0 -z-10 bg-gradient-to-b from-black/35 via-black/25 to-black/45" />
       <div className="container-page flex min-h-[480px] flex-col items-center justify-center py-16 text-center text-white sm:min-h-[560px]">
-        <h1 className="max-w-3xl font-display text-4xl font-black leading-[1.05] tracking-tight sm:text-6xl">{p.title}</h1>
+        <h1 className="max-w-3xl font-display text-3xl font-black leading-[1.08] tracking-tight sm:text-5xl">{p.title}</h1>
         {p.subtitle ? <p className="mt-4 max-w-2xl text-base text-white/90 sm:text-lg">{p.subtitle}</p> : null}
         <div className="mt-8 w-full"><HeroSearch tabs={p.tabs ?? []} placeholder={p.placeholder ?? ""} types={types.map((t) => ({ slug: t.slug, label: t.label }))} places={Array.from(new Set([...data.areas.map((a) => a.label), ...data.cities.map((c) => c.label)])).slice(0, 12)} /></div>
         {(p.chips as { label: string; href: string }[] | undefined)?.length ? (
@@ -97,9 +106,9 @@ async function Hero({ s, data }: { s: Section; data: HomeData }) {
             ))}
           </div>
         ) : null}
-        {p.showStats && data.totals.listings ? (
+        {p.showStats === true && data.totals.listings ? (
           <div className="mt-8 flex flex-wrap justify-center gap-x-8 gap-y-2 text-sm text-white/85">
-            {liveCounts(data, true).map((c) => (
+            {liveCounts(data, true, p.hiddenCounters as string[] | undefined).map((c) => (
               <span key={c.label}><strong className="text-white">{c.value}</strong> {c.label}</span>
             ))}
           </div>
@@ -121,7 +130,7 @@ const niceLabel = (slug: string, label: string) =>
  * resserrent sur une ligne à mesure qu'on en ajoute (défilement au-delà).
  * Automatique (types du back-office) ou liste composée à la main.
  */
-function Categories({ s, data, edit }: { s: Section; data: HomeData; edit?: boolean }) {
+function Categories({ s, data, edit }: { s: Section; data: HomeData; edit?: Edit }) {
   const p: P = s.props;
   const count = new Map(data.types.map((t) => [t.slug, t] as const));
   const want: string[] = p.types ?? [];
@@ -168,7 +177,7 @@ function Categories({ s, data, edit }: { s: Section; data: HomeData; edit?: bool
   );
 }
 
-function QuickStart({ s, edit }: { s: Section; edit?: boolean }) {
+function QuickStart({ s, edit }: { s: Section; edit?: Edit }) {
   const items = (s.props.items ?? []) as P[];
   const carousel = s.props.mobileLayout !== "list";
   return (
@@ -196,7 +205,7 @@ function QuickStart({ s, edit }: { s: Section; edit?: boolean }) {
 
 const typeList = (p: P) => [...(Array.isArray(p.propertyTypes) ? p.propertyTypes : []), p.propertyType].filter(Boolean).join(",");
 
-async function Listings({ s, edit }: { s: Section; edit?: boolean }) {
+async function Listings({ s, edit }: { s: Section; edit?: Edit }) {
   const p: P = s.props;
   const count = Math.min(24, Math.max(5, Number(p.count) || 12));
   const tx = p.transaction === "rent" || p.transaction === "sale" ? p.transaction : undefined;
@@ -213,7 +222,7 @@ async function Listings({ s, edit }: { s: Section; edit?: boolean }) {
   );
 }
 
-async function Reservables({ s, edit }: { s: Section; edit?: boolean }) {
+async function Reservables({ s, edit }: { s: Section; edit?: Edit }) {
   const p: P = s.props;
   const count = Math.min(24, Math.max(5, Number(p.count) || 12));
   const { items } = p.kind === "event" ? await espacesPage({ perPage: count }) : await residencesPage({ perPage: count });
@@ -226,7 +235,7 @@ async function Reservables({ s, edit }: { s: Section; edit?: boolean }) {
   );
 }
 
-function Localities({ s, data, edit }: { s: Section; data: HomeData; edit?: boolean }) {
+function Localities({ s, data, edit }: { s: Section; data: HomeData; edit?: Edit }) {
   const p: P = s.props;
   const count = Math.min(16, Math.max(3, Number(p.count) || 8));
   const items: { name: string; sub: string; image?: string; count?: number }[] = p.mode === "manual" && (p.items as P[])?.length
@@ -254,7 +263,7 @@ function Localities({ s, data, edit }: { s: Section; data: HomeData; edit?: bool
   );
 }
 
-function PropertyTypes({ s, data, edit }: { s: Section; data: HomeData; edit?: boolean }) {
+function PropertyTypes({ s, data, edit }: { s: Section; data: HomeData; edit?: Edit }) {
   const p: P = s.props;
   const items = ((p.items ?? []) as P[]).filter((x) => x.type).map((x) => ({ type: String(x.type), image: x.image as string | undefined, t: data.types.find((t) => t.slug === x.type) }));
   if (!items.length) return null;
@@ -279,7 +288,7 @@ function PropertyTypes({ s, data, edit }: { s: Section; data: HomeData; edit?: b
   );
 }
 
-function Banner({ s, edit }: { s: Section; edit?: boolean }) {
+function Banner({ s, edit }: { s: Section; edit?: Edit }) {
   const p: P = s.props;
   const style = p.style as string;
   const box = style === "accent" ? "bg-gradient-to-br from-accent-500 to-accent-700 text-white"
@@ -311,7 +320,7 @@ function Banner({ s, edit }: { s: Section; edit?: boolean }) {
   );
 }
 
-function Steps({ s, edit }: { s: Section; edit?: boolean }) {
+function Steps({ s, edit }: { s: Section; edit?: Edit }) {
   const p: P = s.props;
   const dark = p.background === "brand";
   return (
@@ -331,7 +340,7 @@ function Steps({ s, edit }: { s: Section; edit?: boolean }) {
   );
 }
 
-function Pros({ s, data, edit }: { s: Section; data: HomeData; edit?: boolean }) {
+function Pros({ s, data, edit }: { s: Section; data: HomeData; edit?: Edit }) {
   const p: P = s.props;
   const items = data.pros.slice(0, Math.min(12, Math.max(3, Number(p.count) || 8)));
   if (!items.length) return null;
@@ -356,7 +365,7 @@ function Pros({ s, data, edit }: { s: Section; data: HomeData; edit?: boolean })
 }
 
 /** Vrais chiffres de la plateforme (les catégories à zéro sont masquées). */
-async function SeoLinksBlock({ s, edit }: { s: Section; edit?: boolean }) {
+async function SeoLinksBlock({ s, edit }: { s: Section; edit?: Edit }) {
   const p: P = s.props;
   const links = (await getSeoLinks()).filter((l) => l.kind === "landing" && !l.noindex);
   if (!links.length) return null;
@@ -388,7 +397,7 @@ async function SeoLinksBlock({ s, edit }: { s: Section; edit?: boolean }) {
   );
 }
 
-async function Marketing({ s, edit }: { s: Section; edit?: boolean }) {
+async function Marketing({ s, edit }: { s: Section; edit?: Edit }) {
   const items = await getCampaigns("site_banner");
   if (!items.length) return null;
   return (
@@ -399,30 +408,31 @@ async function Marketing({ s, edit }: { s: Section; edit?: boolean }) {
   );
 }
 
-function liveCounts(data: HomeData, short: boolean) {
+function liveCounts(data: HomeData, short: boolean, hidden?: string[]) {
   const t = data.totals;
   const n = (v?: number) => (v ?? 0).toLocaleString("fr-FR");
   const plural = (v: number | undefined, one: string, many: string) => ((v ?? 0) > 1 ? many : one);
-  const rows: { v?: number; value: string; label: string }[] = [
-    { v: t.listings, value: n(t.listings), label: short ? "annonces en ligne" : "annonces en ligne" },
-    { v: t.agencies, value: n(t.agencies), label: plural(t.agencies, "agence immobilière", "agences immobilières") },
-    { v: t.agents, value: n(t.agents), label: plural(t.agents, "agent immobilier", "agents immobiliers") },
-    { v: t.promoters, value: n(t.promoters), label: plural(t.promoters, "promoteur", "promoteurs") },
-    { v: t.hosts, value: n(t.hosts), label: plural(t.hosts, "résidence / espace", "résidences et espaces") },
-    { v: t.offices, value: n(t.offices), label: plural(t.offices, "bureau ou commerce disponible", "bureaux et commerces disponibles") },
-    { v: t.cities, value: n(t.cities), label: short ? "villes" : "villes couvertes" },
+  const rows: { key: string; v?: number; value: string; label: string }[] = [
+    { key: "listings", v: t.listings, value: n(t.listings), label: short ? "annonces en ligne" : "annonces en ligne" },
+    { key: "agencies", v: t.agencies, value: n(t.agencies), label: plural(t.agencies, "agence immobilière", "agences immobilières") },
+    { key: "agents", v: t.agents, value: n(t.agents), label: plural(t.agents, "agent immobilier", "agents immobiliers") },
+    { key: "promoters", v: t.promoters, value: n(t.promoters), label: plural(t.promoters, "promoteur", "promoteurs") },
+    { key: "hosts", v: t.hosts, value: n(t.hosts), label: plural(t.hosts, "résidence / espace", "résidences et espaces") },
+    { key: "offices", v: t.offices, value: n(t.offices), label: plural(t.offices, "bureau ou commerce disponible", "bureaux et commerces disponibles") },
+    { key: "cities", v: t.cities, value: n(t.cities), label: short ? "villes" : "villes couvertes" },
   ];
   // Ancienne API (sans détail) : total des professionnels.
-  if (t.agencies === undefined && t.pros) rows.splice(1, 0, { v: t.pros, value: n(t.pros), label: "professionnels" });
-  return rows.filter((r) => (r.v ?? 0) > 0).slice(0, short ? 5 : 5).map(({ value, label }) => ({ value, label }));
+  if (t.agencies === undefined && t.pros) rows.splice(1, 0, { key: "pros", v: t.pros, value: n(t.pros), label: "professionnels" });
+  return rows.filter((r) => (r.v ?? 0) > 0).filter((r) => !hidden?.includes(r.key)).slice(0, 5).map(({ value, label }) => ({ value, label }));
 }
 
-function Stats({ s, data, edit }: { s: Section; data: HomeData; edit?: boolean }) {
+function Stats({ s, data, edit }: { s: Section; data: HomeData; edit?: Edit }) {
   const p: P = s.props;
   const items = p.mode === "manual" && (p.items as P[])?.length ? (p.items as P[]) : [
-    ...liveCounts(data, false),
-    { value: "0 %", label: "de commission sur les annonces classiques" },
+    ...liveCounts(data, false, p.hiddenCounters as string[] | undefined),
+    ...((p.hiddenCounters as string[] | undefined)?.includes("commission") ? [] : [{ value: "0 %", label: "de commission sur les annonces classiques" }]),
   ];
+  if (!items.length) return null;
   const dark = p.background === "brand";
   return (
     <Shell s={s} pad="py-10" edit={edit}>
@@ -438,7 +448,7 @@ function Stats({ s, data, edit }: { s: Section; data: HomeData; edit?: boolean }
   );
 }
 
-function Testimonials({ s, edit }: { s: Section; edit?: boolean }) {
+function Testimonials({ s, edit }: { s: Section; edit?: Edit }) {
   const p: P = s.props;
   const items = ((p.items ?? []) as P[]).filter((x) => x.text);
   if (!items.length) return null;
@@ -464,7 +474,7 @@ function Testimonials({ s, edit }: { s: Section; edit?: boolean }) {
   );
 }
 
-function Articles({ s, edit }: { s: Section; edit?: boolean }) {
+function Articles({ s, edit }: { s: Section; edit?: Edit }) {
   const p: P = s.props;
   const items = ((p.items ?? []) as P[]).filter((x) => x.title);
   if (!items.length) return null;
@@ -489,7 +499,7 @@ function Articles({ s, edit }: { s: Section; edit?: boolean }) {
   );
 }
 
-async function Partners({ s, edit }: { s: Section; edit?: boolean }) {
+async function Partners({ s, edit }: { s: Section; edit?: Edit }) {
   const partners = await getPartners();
   if (!partners.length) return null;
   return (
@@ -506,7 +516,7 @@ async function Partners({ s, edit }: { s: Section; edit?: boolean }) {
   );
 }
 
-async function AppBlock({ s, edit }: { s: Section; edit?: boolean }) {
+async function AppBlock({ s, edit }: { s: Section; edit?: Edit }) {
   const p: P = s.props;
   const settings = await getSiteSettings();
   const mobile = (settings as unknown as Record<string, Record<string, string>>).mobile_app ?? {};
@@ -542,7 +552,7 @@ async function AppBlock({ s, edit }: { s: Section; edit?: boolean }) {
   );
 }
 
-async function ServicesRow({ s, edit }: { s: Section; edit?: boolean }) {
+async function ServicesRow({ s, edit }: { s: Section; edit?: Edit }) {
   const p: P = s.props;
   const only = Array.isArray(p.only) ? (p.only as string[]) : [];
   const items = (await getSiteServices()).items.filter((x) => !only.length || only.includes(x.key));
@@ -567,9 +577,20 @@ async function ServicesRow({ s, edit }: { s: Section; edit?: boolean }) {
   );
 }
 
+/** Éléments de liste masqués dans le constructeur (« Masquer ») : jamais montrés au public. */
+function withoutHiddenItems(s: Section): Section {
+  const props: Record<string, any> = {};
+  for (const [k, v] of Object.entries(s.props ?? {})) {
+    props[k] = Array.isArray(v) ? v.filter((x) => !(x && typeof x === "object" && x._hidden)) : v;
+  }
+  return { ...s, props };
+}
+
 /** Rendu d'une section publiée (null : type inconnu ou masquée). */
-export async function HomeSection({ s, data, edit }: { s: Section; data: HomeData; edit?: boolean }) {
-  if (!s.enabled) return null;
+export async function HomeSection({ s: raw, data, edit }: { s: Section; data: HomeData; edit?: Edit }) {
+  if (!raw.enabled) return null;
+  // Liens vers un service masqué au back-office : retirés aussi des autres blocs.
+  const s = dropHiddenServiceLinks(withoutHiddenItems(raw), await getHiddenServicePaths());
   const p = s.props;
   switch (s.type) {
     case "hero": return <Hero s={s} data={data} />;
@@ -610,6 +631,11 @@ export async function HomeSection({ s, data, edit }: { s: Section; data: HomeDat
           <div className="rich-text max-w-3xl" dangerouslySetInnerHTML={{ __html: String(p.html ?? "") }} />
         </Shell>
       );
-    default: return null;
+    default:
+      // Éléments de base (titre, image, bouton, colonnes…) : marges réglables.
+      if (BASE_TYPES.has(s.type)) return <Shell s={s} edit={edit} pad={ELEMENT_PAD[p.spacing as string] ?? ELEMENT_PAD.small}><BaseElement s={s} /></Shell>;
+      // Éléments « Immobilier & PropTech » (recherche, calculateurs, prix du marché…).
+      if (IMMO_TYPES.has(s.type)) return <Shell s={s} edit={edit} pad={ELEMENT_PAD[p.spacing as string] ?? ELEMENT_PAD.normal}><ImmoElement s={s} /></Shell>;
+      return null;
   }
 }

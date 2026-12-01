@@ -98,6 +98,26 @@ export const ACCOUNT_TYPES: AccountTypeDef[] = [
   },
 ];
 
+/** Secteurs d'un annonceur (enregistrés dans accountRole, inutilisé pour les entreprises). */
+export const AD_SECTORS: Choice[] = [
+  { key: "meubles", label: "Meubles et décoration" },
+  { key: "electromenager", label: "Électroménager" },
+  { key: "demenagement", label: "Déménagement" },
+  { key: "banque", label: "Banque" },
+  { key: "assurance", label: "Assurance" },
+  { key: "telecom", label: "Fibre et télécoms" },
+  { key: "communication", label: "Agence de communication" },
+  { key: "autre_secteur", label: "Autre secteur" },
+];
+
+/** Entreprise qui ne publie pas d'annonces : elle fait seulement de la publicité. */
+export function isAdvertiser(a: { accountType?: string | null; accountSubtype?: string | null } | null | undefined) {
+  return a?.accountType === "entreprise" && a?.accountSubtype === "annonceur";
+}
+
+/** Espace simplifié des annonceurs : publicité, factures, messages, profil. */
+export const ADVERTISER_MENU = ["tableau", "publicite", "factures", "messages", "infos", "verification", "profil"] as const;
+
 export function accountTypeDef(key?: string | null): AccountTypeDef {
   return ACCOUNT_TYPES.find((t) => t.key === key) ?? ACCOUNT_TYPES[0];
 }
@@ -105,8 +125,9 @@ export function accountTypeDef(key?: string | null): AccountTypeDef {
 /** « Entreprise · Promoteur immobilier » */
 export function accountLabel(a: { accountType?: string | null; accountSubtype?: string | null; accountRole?: string | null }, roleNames?: Record<string, string>) {
   const def = accountTypeDef(a.accountType);
-  const sub = def.subtypes.find((s) => s.key === a.accountSubtype)?.label;
-  const role = def.roles?.find((r) => r.key === a.accountRole)?.label.replace(/^J'en suis (le )?/, "");
+  const sub = def.subtypes.find((s) => s.key === a.accountSubtype)?.label ?? (a.accountSubtype === "annonceur" ? "Annonceur" : undefined);
+  const role = def.roles?.find((r) => r.key === a.accountRole)?.label.replace(/^J'en suis (le )?/, "")
+    ?? (a.accountSubtype === "annonceur" ? AD_SECTORS.find((x) => x.key === a.accountRole)?.label : undefined);
   // Nom du rôle renommé dans le back-office (Connexion et inscription → Rôles).
   const main = roleNames?.[def.key] || (def.key === "particulier" ? "Particulier" : def.title);
   return [main, sub, role].filter(Boolean).join(" · ");

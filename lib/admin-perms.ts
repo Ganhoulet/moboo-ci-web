@@ -3,8 +3,10 @@
 // « Accès refusé » au lieu d'une page vide.
 
 export type Permission =
-  | "users.view" | "users.manage" | "roles" | "audit" | "moderation" | "listings" | "realestate"
-  | "verifications" | "billing" | "disputes" | "services" | "analytics" | "marketing" | "seo" | "pages" | "app" | "settings" | "accounts" | "accounts.all";
+  | "users.view" | "users.manage" | "backoffice" | "roles" | "audit" | "moderation" | "listings" | "realestate"
+  | "verifications" | "billing" | "finance" | "disputes" | "services" | "analytics" | "marketing" | "seo" | "pages" | "app" | "settings" | "accounts" | "accounts.all"
+  // Fonctions du poste d'account manager (réglables par rôle).
+  | "am.bookings" | "am.studio" | "am.links" | "am.assist" | "am.reco" | "am.prospect" | "am.impersonate" | "am.support";
 
 /** Permission(s) exigée(s) par chaque rubrique (préfixe d'adresse ; la plus précise gagne). */
 const RULES: [string, Permission[] | "any" | "super"][] = [
@@ -25,6 +27,7 @@ const RULES: [string, Permission[] | "any" | "super"][] = [
   ["/admin/immobilier/pages-pros", ["realestate", "settings"]],
   ["/admin/immobilier/forfaits", ["billing"]],
   ["/admin/immobilier/factures", ["billing"]],
+  ["/admin/finances", ["finance"]],
   ["/admin/immobilier", ["listings", "moderation"]],
   ["/admin/verifications", ["verifications"]],
   ["/admin/services/reglages", ["settings", "services"]],
@@ -50,6 +53,7 @@ const RULES: [string, Permission[] | "any" | "super"][] = [
   ["/admin/publicite", ["marketing"]],
   ["/admin/seo", ["seo"]],
   ["/admin/accueil", ["pages"]],
+  ["/admin/pages-site", ["pages"]],
   ["/admin/aide", ["pages"]],
   ["/admin/professionnels/demandes", ["marketing", "pages"]],
   ["/admin/professionnels", ["pages"]],
@@ -65,7 +69,18 @@ const RULES: [string, Permission[] | "any" | "super"][] = [
   ["/admin/fonctionnalites", ["settings"]],
   ["/admin/formulaires", ["settings"]],
   ["/admin/comptes/reglages", ["settings"]],
+  ["/admin/comptes/reservations", ["am.bookings"]],
+  ["/admin/comptes/sejours", ["am.bookings"]],
+  ["/admin/comptes/studio/reglages", ["settings"]],
+  ["/admin/comptes/studio", ["am.studio"]],
+  ["/admin/comptes/liens-rapides/reglages", ["settings"]],
+  ["/admin/comptes/liens-rapides", ["am.links"]],
+  ["/admin/comptes/opportunites", ["am.reco"]],
+  ["/admin/comptes/support", ["am.support"]],
   ["/admin/comptes", ["accounts"]],
+  // Espace équipe (moboo.ci/equipe → écrans du back-office selon le rôle) : accueil ouvert à toute l'équipe.
+  ["/admin/equipe", "any"],
+  ["/equipe", "any"],
   ["/admin", "any"],
 ];
 

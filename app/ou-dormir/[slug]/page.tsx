@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdSlot } from "@/components/ad-slot";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StayCardView } from "@/components/stays/stay-card";
@@ -66,6 +67,7 @@ export default async function EventStaysPage({ params }: { params: { slug: strin
       ) : (
         <div className="mt-6 rounded-2xl border border-dashed border-slate-300 p-10 text-center text-muted">Pas encore de résidence publiée près de {e.venue}. <Link href="/annonces?transaction=furnished" className="font-semibold text-ink underline">Voir toutes les résidences</Link></div>
       )}
+      <AdSlot slot="stay_mpu" type="furnished" className="mt-8" />
       <dl className="mt-10 grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl bg-white p-4 ring-1 ring-slate-200">{tracked ? <><dt className="text-xs uppercase tracking-wide text-muted">Libres sur toute la période</dt><dd className="mt-1 font-display text-2xl font-extrabold text-ink">{d.freeDuring} <span className="text-sm font-semibold text-muted">sur {tracked} suivis</span></dd></> : <><dt className="text-xs uppercase tracking-wide text-muted">Logements autour</dt><dd className="mt-1 font-display text-2xl font-extrabold text-ink">{d.apartments}</dd></>}</div>
         <div className="rounded-xl bg-white p-4 ring-1 ring-slate-200"><dt className="text-xs uppercase tracking-wide text-muted">Prix le plus fréquent</dt><dd className="mt-1 font-display text-2xl font-extrabold text-ink">{commonText(d.night) ?? (d.night ? nightly(d.night.median) : "—")}</dd><p className="text-xs text-muted">par nuit</p></div>

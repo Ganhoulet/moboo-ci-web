@@ -12,7 +12,7 @@ export default async function ServicesSettings({ searchParams }: { searchParams:
     <div className="space-y-4">
       <div>
         <h1 className="font-display text-2xl font-extrabold text-ink">Réglages des services</h1>
-        <p className="max-w-3xl text-sm text-muted">Activation, gratuit ou payant, forfaits (payés par Money Fusion), pourcentages et textes. Les applications lisent ces réglages en direct : aucune mise à jour à publier.</p>
+        <p className="max-w-3xl text-sm text-muted">Activation, gratuit ou payant, forfaits (payés par mobile money), pourcentages et textes. Les applications lisent ces réglages en direct : aucune mise à jour à publier.</p>
       </div>
       <ServicesSettingsEditor initial={cfg} initialTab={searchParams.tab} />
     </div>

@@ -17,7 +17,8 @@ import { LocationMap } from "@/components/location-map";
 import { PropertyCard } from "@/components/property-card";
 import { InquiryForm } from "@/components/inquiry-form";
 import { ZonePartners } from "@/components/zone-partners";
-import { getZonePartners, trackAdClick } from "@/lib/ads";
+import { getZonePartners, trackAdClick, zoneKey } from "@/lib/ads";
+import { AdSlot } from "@/components/ad-slot";
 import { VisitForm } from "@/components/visit-form";
 import { MobileContactBar } from "@/components/mobile-contact-bar";
 import { ContactLink } from "@/components/contact-link";
@@ -413,6 +414,11 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
           ) : null}
 
           {partners.zone ? <ZonePartners zone={partners.zone} items={partners.items} waText={encodeURIComponent(`Bonjour, j’ai vu sur Moboo.ci l’annonce « ${l.title} » (réf. ${l.id.slice(0, 8).toUpperCase()}) : ${SITE_URL}${listingPath(l)}. Je cherche un bien de ce type à ${partners.zone}, pouvez-vous m’aider ?`)} /> : null}
+
+          {/* Emplacement « Pour votre emménagement » (meubles, électroménager, déménageurs, assurance, fibre), ciblé par zone. */}
+          <AdSlot slot="listing_mpu" heading="Pour votre emménagement" className="mt-6"
+            zone={[l.commune, l.city].filter(Boolean).map((z) => zoneKey(String(z)))}
+            type={l.listingKind === "furnished" ? "furnished" : l.transaction === "sale" ? "sale" : "rent"} />
 
           {moderation.reportsEnabled ? (
             <div className="mt-4 text-center">

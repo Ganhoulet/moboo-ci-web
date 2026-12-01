@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { PRO_BLOCKS, newProSection, proBlockDef } from "@/lib/pro-blocks";
-import { BLOCKS, blockDef as homeBlockDef, newSection as homeNewSection, type BlockDef, type Section } from "@/lib/page-blocks";
+import type { Section } from "@/lib/page-blocks";
 import { discardAction, publishAction, restoreAction, saveDraftAction, type AdminPage } from "@/app/admin/accueil/actions";
 import { FieldEditor, type Opt } from "./field-editor";
+import { PAGE_CONTENT_TYPE } from "@/lib/site-editable";
 
 type Status = { tone: "ok" | "err" | "info"; text: string } | null;
 
@@ -13,18 +13,13 @@ type Status = { tone: "ok" | "err" | "info"; text: string } | null;
  * masquer, dupliquer, supprimer), formulaire du bloc choisi, aperçu en direct
  * du brouillon (ordinateur / téléphone), enregistrement automatique, publication.
  */
-/** Catalogue de blocs utilisé par le constructeur (accueil par défaut ; espace pros…). */
-export interface BuilderCatalog { blocks: BlockDef[]; def: (type: string) => BlockDef | undefined; create: (type: string) => Section }
-// Choisi par une clé (une fonction ne peut pas passer d'un composant serveur à un composant client).
-const CATALOGS: Record<"home" | "pros", BuilderCatalog> = {
-  home: { blocks: BLOCKS, def: homeBlockDef, create: homeNewSection },
-  pros: { blocks: PRO_BLOCKS, def: proBlockDef, create: newProSection },
-};
+import { CATALOGS, type CatalogKey } from "./catalogs";
+import { BlockLibrary } from "./block-library";
 export interface SeoMeta { title: string; description: string }
 
 export function PageBuilder({ initial, meta, types, focus, slug = "home", title = "Page d’accueil", previewPath = "/", catalogKey = "home", seo }: {
   initial: Section[]; meta: AdminPage | null; types: Opt[]; focus?: string;
-  slug?: string; title?: string; previewPath?: string; catalogKey?: "home" | "pros"; seo?: SeoMeta;
+  slug?: string; title?: string; previewPath?: string; catalogKey?: CatalogKey; seo?: SeoMeta;
 }) {
   const catalog = CATALOGS[catalogKey];
   const blockDef = catalog.def;
@@ -164,14 +159,7 @@ export function PageBuilder({ initial, meta, types, focus, slug = "home", title 
             <button type="button" onClick={() => setLibrary((v) => !v)} className="rounded-full bg-brand-700 px-3 py-1 text-xs font-bold text-white hover:bg-brand-800">+ Ajouter</button>
           </div>
           {library ? (
-            <div className="grid max-h-[60vh] grid-cols-1 gap-1.5 overflow-y-auto border-b border-slate-100 p-2">
-              {libraryGroups.map((b) => (
-                <button key={b.type} type="button" onClick={() => add(b.type)} className="flex items-start gap-2 rounded-md p-2 text-left hover:bg-brand-50">
-                  <span className="text-xl">{b.icon}</span>
-                  <span><span className="block text-sm font-semibold text-ink">{b.label}</span><span className="block text-xs text-muted">{b.description}</span></span>
-                </button>
-              ))}
-            </div>
+            <div className="max-h-[70vh] overflow-y-auto border-b border-slate-100 p-2"><BlockLibrary blocks={libraryGroups} onPick={add} /></div>
           ) : null}
           <ul className="max-h-[70vh] overflow-y-auto p-1.5">
             {sections.map((s, i) => {
@@ -208,8 +196,12 @@ export function PageBuilder({ initial, meta, types, focus, slug = "home", title 
                   <p className="text-xs text-muted">{def.description}</p>
                 </div>
                 <div className="flex shrink-0 gap-2 text-xs font-semibold">
+                  <button type="button" onClick={() => update(current.id, { enabled: !current.enabled })} title={current.enabled ? "Cacher cette section au public sans la supprimer" : "Rendre cette section visible au public"}
+                    className={current.enabled ? "text-slate-700 hover:underline" : "rounded bg-slate-700 px-1.5 text-white hover:bg-slate-800"}>{current.enabled ? "Masquer" : "Masquée · Afficher"}</button>
+                  {current.type !== PAGE_CONTENT_TYPE ? <>
                   <button type="button" onClick={() => duplicate(current)} className="text-brand-800 hover:underline">Dupliquer</button>
                   <button type="button" onClick={() => remove(current)} className="text-red-600 hover:underline">Supprimer</button>
+                  </> : null}
                 </div>
               </div>
               <div className="space-y-4 p-4">
@@ -246,5 +238,7 @@ export function PageBuilder({ initial, meta, types, focus, slug = "home", title 
 
 function sectionTitle(s: Section) {
   const p = s.props ?? {};
+  if (s.type === PAGE_CONTENT_TYPE) return "Formulaires, listes et textes actuels de la page";
+  if (typeof p.text === "string" && !p.title) return p.text.slice(0, 40);
   return String(p.title || p.eyebrow || (s.type === "richText" ? String(p.html ?? "").replace(/<[^>]+>/g, " ").trim().slice(0, 40) : "") || s.type);
 }

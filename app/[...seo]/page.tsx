@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdSlot } from "@/components/ad-slot";
 import { breadcrumbLd } from "@/lib/structured-data";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -252,6 +253,7 @@ function GenSections({ ins, slug, pricePage, agentsPage, links }: { ins: SeoInsi
             <h2 className="font-display text-2xl font-bold text-ink">{ins.tx === "hub" ? `Le quartier ${z}` : `Bien vivre à ${z}`}</h2>
             {g.image ? <img src={g.image} alt={z} className="mt-4 aspect-[2/1] w-full rounded-2xl object-cover" loading="lazy" /> : null}
             {g.summary ? <div className="rich-text mt-4" dangerouslySetInnerHTML={{ __html: g.summary }} /> : null}
+            <AdSlot slot="guide_mpu" zone={ins.zone.slug} className="my-6" />
             {(ins.tx === "hub" ? GUIDE_TITLES : GUIDE_TITLES.slice(0, 3)).map(([k, t]) => g.sections?.[k] ? (
               <div key={k} className="mt-6">
                 <h3 className="font-display text-lg font-bold text-ink">{t.replace("{z}", z)}</h3>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { deleteCatalogue } from "./actions";
 import type { Catalogue } from "../types";
 import { ImportForm } from "./import-form";
+import { AgencyMessages } from "./messages";
 
 /** Contenu de la page (séparé pour pouvoir l'afficher avec des données d'essai). */
 export function CataloguesView({ items }: { items: Catalogue[] | null }) {
@@ -16,6 +17,11 @@ export function CataloguesView({ items }: { items: Catalogue[] | null }) {
         </p>
       </div>
       <section className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+        <h2 className="font-bold text-ink">Proposer aux agences de confier leur catalogue</h2>
+        <p className="mb-3 text-xs text-muted">Messages prêts à l’emploi : choisissez le canal, ajustez le texte si besoin, puis envoyez ou copiez.</p>
+        <AgencyMessages />
+      </section>
+      <section className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
         <h2 className="mb-3 font-bold text-ink">Importer un catalogue Excel</h2>
         <ImportForm />
       </section>
@@ -28,7 +34,7 @@ export function CataloguesView({ items }: { items: Catalogue[] | null }) {
             <tbody>
               {items.map((c) => (
                 <tr key={c.key} className="border-t border-slate-100">
-                  <td className="py-2 font-medium">{c.label}<span className="block text-[11px] text-muted">{c.key.startsWith("acc:") ? "API partenaires" : "Import Excel"}</span></td>
+                  <td className="py-2 font-medium">{c.label}<span className="block text-[11px] text-muted">{c.key.startsWith("acc:") ? "API partenaires" : c.key.startsWith("rel:") ? "Relevé du marché" : "Import Excel"}</span></td>
                   <td className="py-2 text-right tabular-nums">{c.actives}</td>
                   <td className="py-2 text-right tabular-nums">{c.total}</td>
                   <td className="py-2 pl-6 text-xs">{c.plateformes.join(", ") || "—"}</td>

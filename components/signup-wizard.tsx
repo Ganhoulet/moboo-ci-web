@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ACCOUNT_TYPES, COMMUNES, accountTypeDef, type AccountType } from "@/lib/accounts";
+import { ACCOUNT_TYPES, AD_SECTORS, COMMUNES, accountTypeDef, type AccountType } from "@/lib/accounts";
 import {
   checkAvailabilityAction,
   completeProfileAction,
@@ -60,7 +60,10 @@ export function SignupWizard({
   roleLabels,
   firebase,
   next: afterSignup,
+  advertiser = false,
 }: {
+  /** Espace annonceur : entreprise › annonceur imposé, pas de choix du type de compte. */
+  advertiser?: boolean;
   /** Page à ouvrir une fois le compte créé (par défaut : Mon espace). */
   next?: string;
   /** Choix du rôle à l'inscription (back-office) ; sinon « Particulier ». */
@@ -79,7 +82,8 @@ export function SignupWizard({
   const [viaFirebase, setViaFirebase] = useState(false);
   const steps = mode === "signup" ? STEPS_SIGNUP : STEPS_COMPLETE;
   // Sans choix du rôle : on commence directement par « Que recherchez-vous ? » (particulier).
-  const minStep = roleSelect || initial?.accountType ? 0 : 1;
+  const minStep = advertiser ? 1 : roleSelect || initial?.accountType ? 0 : 1;
+  // Venu de « Annoncer sur Moboo » : profil déjà choisi (entreprise › annonceur), on passe aux précisions.
   const [step, setStep] = useState(minStep);
   const [error, setError] = useState<string | null>(null);
   const [devCode, setDevCode] = useState<string | undefined>();
@@ -132,13 +136,14 @@ export function SignupWizard({
     if (s === 1 && def) {
       if (def.subtypes.length && !d.accountSubtype) return "Choisissez une option.";
       if (def.roles && !d.accountRole) return "Précisez si vous êtes propriétaire ou gérant.";
+      if (d.accountSubtype === "annonceur" && !AD_SECTORS.some((x) => x.key === d.accountRole)) return "Choisissez votre secteur d'activité.";
       if (def.company?.required && d.companyName.trim().length < 2) return `Indiquez : ${def.company.label.toLowerCase()}.`;
     }
     if (s === 2) {
       if (d.firstName.trim().length < 2) return "Indiquez votre prénom.";
       if (!/^[a-z0-9._-]{3,30}$/.test(d.username.trim())) return "Nom d'utilisateur : 3 à 30 caractères (lettres minuscules, chiffres, . _ -).";
       if (avail.username === false) return "Ce nom d'utilisateur est déjà pris.";
-      if (def?.emailRequired && !d.email.trim()) return "L'e-mail est requis pour un compte professionnel.";
+      if (def?.emailRequired && !advertiser && !d.email.trim()) return "L'e-mail est requis pour un compte professionnel.";
       if (d.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email.trim())) return "Adresse e-mail invalide.";
       if (avail.email === false) return "Cette adresse e-mail est déjà utilisée.";
     }
@@ -204,11 +209,11 @@ export function SignupWizard({
       {/* Progression */}
       <div className="mb-6">
         <div className="flex items-center justify-between text-xs font-semibold text-muted">
-          <span>Étape {step + 1} sur {steps.length}</span>
+          <span>Étape {step + 1 - (advertiser ? minStep : 0)} sur {steps.length - (advertiser ? minStep : 0)}</span>
           <span className="text-brand-800">{steps[step]}</span>
         </div>
         <div className="mt-2 flex gap-1.5">
-          {steps.map((_, i) => (
+          {steps.map((_, i) => (advertiser && i < minStep ? null :
             <span key={i} className={"h-1.5 flex-1 rounded-full transition-colors duration-300 " + (i <= step ? "bg-accent-600" : "bg-slate-200")} />
           ))}
         </div>
@@ -251,11 +256,11 @@ export function SignupWizard({
 
         {step === 1 && def ? (
           <>
-            <StepTitle title={def.question} sub={`${def.title} — ${def.tagline}`} />
-            {def.subtypes.length ? (
+            <StepTitle title={advertiser ? "Votre entreprise" : def.question} sub={advertiser ? "Ces informations apparaissent sur vos factures et votre fiche entreprise." : `${def.title} — ${def.tagline}`} />
+            {def.subtypes.length && !advertiser ? (
               <div className="grid gap-2.5 sm:grid-cols-2">
                 {def.subtypes.map((s) => (
-                  <Pill key={s.key} on={d.accountSubtype === s.key} onClick={() => set({ accountSubtype: s.key })} label={s.label} hint={s.hint} />
+                  <Pill key={s.key} on={d.accountSubtype === s.key} onClick={() => set({ accountSubtype: s.key, ...(def.roles ? {} : { accountRole: undefined }) })} label={s.label} hint={s.hint} />
                 ))}
               </div>
             ) : null}
@@ -269,9 +274,20 @@ export function SignupWizard({
                 </div>
               </>
             ) : null}
+            {d.accountSubtype === "annonceur" ? (
+              <>
+                <p className="mb-2 mt-5 text-sm font-semibold text-ink">Votre secteur</p>
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {AD_SECTORS.map((x) => (
+                    <Pill key={x.key} on={d.accountRole === x.key} onClick={() => set({ accountRole: x.key })} label={x.label} />
+                  ))}
+                </div>
+                <p className="mt-3 rounded-xl bg-brand-50 p-3 text-sm text-brand-900">Pas besoin de publier d’annonces : votre espace sera centré sur votre publicité (emplacements, crédits, statistiques).</p>
+              </>
+            ) : null}
             {def.company ? (
-              <Field label={def.company.label} className="mt-5">
-                <input className="input" value={d.companyName} placeholder={def.company.placeholder}
+              <Field label={d.accountSubtype === "annonceur" ? "Nom de l’entreprise" : def.company.label} className="mt-5">
+                <input className="input" value={d.companyName} placeholder={d.accountSubtype === "annonceur" ? "Ex. Meubles Ivoire" : def.company.placeholder}
                   onChange={(e) => set({ companyName: e.target.value })} />
               </Field>
             ) : null}

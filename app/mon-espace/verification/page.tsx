@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getSession, displayName } from "@/lib/session";
 import { PageHeader } from "@/components/dashboard-ui";
 import { VerificationForm } from "@/components/verification-form";
+import { KycStart } from "@/components/kyc-start";
 import { getMyVerification, type VerificationLevel } from "../actions";
 import { SiteIcon } from "@/components/site-icon";
 
@@ -83,7 +84,12 @@ export default async function Verification() {
         <section className="space-y-3">
           <h2 className="font-display text-lg font-bold text-ink">Vérifier mon identité</h2>
           <LastAnswer lv={id} />
-          <VerificationForm level="identity" docTypes={id.docTypes} defaultName={displayName(account)} requireSelfie={v.requireSelfie} requireDocNumber={v.requireDocNumber} />
+          <KycStart />
+          <p className="text-xs text-muted">Une seule vérification suffit pour tout Moboo : Moboo.ci, Moboo Pro, Moboo Resi et Moboo Event.</p>
+          <details className="rounded-2xl bg-white p-4 text-sm shadow-card">
+            <summary className="cursor-pointer font-semibold text-brand-800">Pas de téléphone ni de webcam ? Envoyer des photos déjà prises</summary>
+            <div className="mt-3"><VerificationForm level="identity" docTypes={id.docTypes} defaultName={displayName(account)} requireSelfie={v.requireSelfie} requireDocNumber={v.requireDocNumber} /></div>
+          </details>
         </section>
       ) : null}
 
