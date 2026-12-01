@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { AdSlot } from "@/components/ad-slot";
+import { zoneKey } from "@/lib/ads";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StayCardView } from "@/components/stays/stay-card";
@@ -56,6 +58,7 @@ export default async function NearLandmarkPage({ params }: { params: { slug: str
       ) : (
         <div className="mt-6 rounded-2xl border border-dashed border-slate-300 p-10 text-center text-muted">Pas encore de résidence publiée {l.near}. <Link href="/annonces?transaction=furnished" className="font-semibold text-ink underline">Voir toutes les résidences</Link></div>
       )}
+      <AdSlot slot="stay_mpu" type="furnished" zone={zoneKey(l.city)} className="mt-8" />
       <dl className="mt-10 grid gap-3 sm:grid-cols-3">
         {d.tracked ? (
           <div className="rounded-xl bg-white p-4 ring-1 ring-slate-200"><dt className="text-xs uppercase tracking-wide text-muted">Libres ce soir</dt><dd className="mt-1 font-display text-2xl font-extrabold text-ink">{d.freeTonight} <span className="text-sm font-semibold text-muted">sur {d.tracked} suivis</span></dd></div>

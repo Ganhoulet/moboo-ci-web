@@ -31,6 +31,7 @@ export const TEAM_GROUPS: TeamGroup[] = [
       { href: "/equipe/comptes/appels", label: "Appels", icon: "phone" },
       { href: "/equipe/comptes/studio", label: "Publier", icon: "pen", main: true, kind: "ads" },
       { href: "/equipe/comptes/liens-rapides", label: "Liens rapides", icon: "link", kind: "ads" },
+      { href: "/equipe/comptes/publicite", label: "Vendre une pub", icon: "megaphone", kind: "ads" },
       { href: "/equipe/comptes/opportunites", label: "Opportunités", icon: "lightbulb", kind: "hosts" },
       { href: "/equipe/comptes/support", label: "Support", icon: "message", badge: "support" },
       { href: "/equipe/comptes/taches", label: "Tâches", icon: "checkSquare" },

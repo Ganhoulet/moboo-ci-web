@@ -1,4 +1,6 @@
 import { ConversionSignals } from "@/components/conversion-signals";
+import { AdSlot } from "@/components/ad-slot";
+import { zoneKey } from "@/lib/ads";
 import { videoLd } from "@/lib/structured-data";
 import { getSignals } from "@/lib/signals";
 import type { Metadata } from "next";
@@ -355,6 +357,7 @@ export default async function ResidencePage({ params, searchParams }: { params: 
             L'adresse exacte est communiquée après le paiement de l'acompte.
           </p>
           </div>
+          <AdSlot slot="stay_mpu" type="furnished" className="mt-6" zone={[r.commune, r.city].filter(Boolean).map((z) => zoneKey(String(z)))} />
         </aside>
       </div>
 

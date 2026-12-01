@@ -279,6 +279,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/comptes/parcours", label: "Parcours de démarrage", icon: "users", child: true, group: "comptes" },
     { href: "/admin/comptes/studio", label: "Studio de publication", icon: "users", child: true, group: "comptes" },
     { href: "/admin/comptes/liens-rapides", label: "Liens rapides", icon: "users", child: true, group: "comptes" },
+    { href: "/admin/comptes/publicite", label: "Vendre un emplacement pub", icon: "users", child: true, group: "comptes" },
     { href: "/admin/comptes/opportunites", label: "Centre des opportunités", icon: "users", child: true, group: "comptes" },
     { href: "/admin/comptes/support", label: "Support de mes clients", icon: "users", child: true, group: "comptes" },
     { href: "/admin/comptes/academie", label: "Académie (messages)", icon: "users", child: true, group: "comptes" },
