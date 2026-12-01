@@ -178,6 +178,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       ["/admin/finances", "Tableau de bord"],
       ["/admin/finances/journal", "Journal des paiements"],
       ["/admin/finances/abonnements", "Abonnements et forfaits"],
+      ["/admin/finances/agences", "Agences : loyers en ligne"],
       ["/admin/reglages/paymentProvider", "Prestataire de paiement"],
     ].map(([href, label]) => ({ href, label, icon: "card", child: true, group: "finances" })),
     { href: "/admin/statistiques", label: "Statistiques", icon: "gauge", group: "stats" },

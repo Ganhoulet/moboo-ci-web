@@ -57,3 +57,20 @@ export async function getSubscriptions(p: Record<string, string | undefined>): P
   const { ok, data } = await authedFetch(`/site/admin/finance/subscriptions${qs(p)}`, { method: "GET" });
   return ok ? data : null;
 }
+
+export interface AgencyRent { id: number; reference: string; libelle: string; client: string | null; montant: number; payeAt: string | null; payoutStatus: string; payoutAmount: number | null; payoutAt: string | null; payoutError: string | null }
+export interface Agency {
+  id: string; name: string; phone: string | null;
+  compte: { method: string; number: string; name: string | null } | null;
+  jeko: { status: string; phone: string; linkUrl: string | null; merchantName: string | null; storeId: string | null; error: string | null } | null;
+  loyers: { encaisses: number; nbEncaisses: number; reverses: number; direct: number; enCours: number; aReverser: number; nbAReverser: number };
+  derniers: AgencyRent[];
+}
+export interface AgenciesPage {
+  modules: { enabled: boolean; commissionPercent: number; feesPaidBy: "agence" | "moboo"; collection: "moboo" | "jeko_agence"; jekoServiceProvider: boolean };
+  items: Agency[];
+}
+export async function getAgencies(q?: string): Promise<AgenciesPage | null> {
+  const { ok, data } = await authedFetch(`/site/admin/finance/agences${q ? `?q=${encodeURIComponent(q)}` : ""}`, { method: "GET" });
+  return ok ? data : null;
+}
