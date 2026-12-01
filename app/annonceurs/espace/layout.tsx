@@ -77,7 +77,7 @@ export default async function AdvertiserSpaceLayout({ children }: { children: Re
         </aside>
         <div className="min-w-0">
           <div className="mb-5 lg:hidden print:hidden">
-            <DashboardDrawer items={MENU} badges={unread ? { messages: unread } : {}}>{sidebar}</DashboardDrawer>
+            <DashboardDrawer title="Espace annonceur" items={MENU} badges={unread ? { messages: unread } : {}}>{sidebar}</DashboardDrawer>
           </div>
           {children}
         </div>
