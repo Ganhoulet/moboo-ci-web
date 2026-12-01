@@ -36,7 +36,8 @@ export function listingPath(l: ListingUrlFields): string {
  * site (ex. /annonce/2-pieces-yopougon-maroc-edbe91f9). La fiche renvoie ensuite vers l'adresse
  * complète (celle que Google indexe).
  */
-export function listingShortPath(l: { id: string; title?: string | null }): string {
+export function listingShortPath(l: { id: string; title?: string | null; slug?: string | null }): string {
+  if (l.slug) return `/annonce/${l.slug}`;
   const words = slugify(l.title || "").split("-").filter(Boolean);
   const out: string[] = [];
   for (const w of words) {
@@ -47,12 +48,12 @@ export function listingShortPath(l: { id: string; title?: string | null }): stri
 }
 
 /** Adresse de partage : lien court si c'est une fiche d'annonce, sinon l'adresse telle quelle. */
-export function shareUrlOf(href: string, title?: string | null): string {
+export function shareUrlOf(href: string, title?: string | null, slug?: string | null): string {
   try {
     const u = new URL(href);
     const id = u.pathname.startsWith("/annonce/") ? u.pathname.match(UUID)?.[1] : null;
     if (!id) return href;
-    u.pathname = listingShortPath({ id, title });
+    u.pathname = listingShortPath({ id, title, slug });
     u.search = "";
     return u.toString();
   } catch {
@@ -60,8 +61,12 @@ export function shareUrlOf(href: string, title?: string | null): string {
   }
 }
 
-/** Identifiant d'annonce dans un segment d'adresse : complet, référence courte (8 caractères) ou ancien format. */
+/**
+ * Identifiant d'annonce dans un segment d'adresse : identifiant complet en fin d'adresse,
+ * sinon le segment tel quel — l'API y lit l'adresse de partage (/annonce/2-pieces-yopougon-maroc)
+ * ou la référence courte des liens déjà partagés (…-edbe91f9).
+ */
 export function listingIdFrom(segment: string): string {
   const s = decodeURIComponent(segment || "");
-  return s.match(UUID)?.[1] ?? s.match(/(?:^|-)([0-9a-f]{8})$/i)?.[1]?.toLowerCase() ?? s;
+  return s.match(UUID)?.[1] ?? s.toLowerCase();
 }

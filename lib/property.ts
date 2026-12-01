@@ -17,6 +17,8 @@ const PROPERTY_TYPE_LABEL: Record<string, string> = {
 export type Transaction = "rent" | "sale" | "furnished" | "event";
 
 export interface Property {
+  /** Adresse de partage d'une annonce (/annonce/<slug>, comme WordPress). */
+  shareSlug?: string | null;
   /** Recherche par rayon : distance au point choisi (km). */
   distanceKm?: number;
   id: string;
@@ -174,6 +176,7 @@ export function mapListing(l: import("./types").ListingItem): Property {
   const reservable = kind === "furnished" || kind === "event";
   return {
     id: `lst-${l.id}`,
+    shareSlug: l.slug ?? null,
     // Clic sur une annonce sponsorisée : compté sur la fiche (?sp=).
     href: l.boostId ? `${listingPath(l)}?sp=${l.boostId}` : listingPath(l),
     title: l.title,

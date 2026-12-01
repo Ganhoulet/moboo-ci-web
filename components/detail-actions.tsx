@@ -14,7 +14,7 @@ export function DetailActions({ property, printHref }: { property: Property; pri
   const [copied, setCopied] = useState(false);
 
   async function share() {
-    const url = shareUrlOf(window.location.href, property.title);
+    const url = shareUrlOf(window.location.href, property.title, property.shareSlug);
     const data = { title: property.title, text: `${property.title} — Moboo.ci`, url };
     const lid = listingUuid(property.id);
     if (lid) beacon({ kind: "share", listingId: lid });
