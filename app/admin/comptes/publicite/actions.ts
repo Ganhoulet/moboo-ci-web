@@ -31,3 +31,21 @@ export async function amUploadCreativeAction(image: string, slot: string, varian
   if (!r.ok) return { ok: false, error: msg(r.data, "Image refusée.") } as const;
   return { ok: true, url: r.data.url as string, note: (r.data.note ?? null) as string | null } as const;
 }
+
+// ─── Demandes « Être rappelé » (page Annoncer sur Moboo) ───
+export interface AdLead {
+  id: string; company: string; name: string; phone: string; email: string | null; sector: string | null; budget: string | null;
+  slots: string[]; message: string | null; status: "new" | "contacted" | "won" | "lost"; note: string | null; createdAt: string;
+}
+
+export async function getAdLeads(): Promise<{ items: AdLead[]; counts: Record<string, number> } | null> {
+  const r = await authedFetch("/site/admin/am/ads/leads", { method: "GET" });
+  return r.ok ? r.data : null;
+}
+
+export async function updateAdLeadAction(id: string, status: string, note?: string): Promise<{ ok: boolean; error?: string }> {
+  const r = await authedFetch(`/site/admin/am/ads/leads/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ status, ...(note !== undefined ? { note } : {}) }) });
+  if (!r.ok) return { ok: false, error: msg(r.data, "Action impossible.") };
+  revalidatePath("/admin/comptes/publicite");
+  return { ok: true };
+}

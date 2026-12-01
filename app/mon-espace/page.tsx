@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { getSession } from "@/lib/session";
-import { INQUIRY_STEPS, WELCOME_NEXT, isPublisher, type AccountType } from "@/lib/accounts";
+import { INQUIRY_STEPS, WELCOME_NEXT, isAdvertiser, isPublisher, type AccountType } from "@/lib/accounts";
 import { EmptyState, HostApps, StatCard, ViewsChart, fmtXOF } from "@/components/dashboard-ui";
 import { listSearches } from "@/app/compte/searches-actions";
 import { OpportunityCard } from "@/components/opportunity-card";
 import { getMyGrowth, getStats, listAccountFavorites, listMyInquiries, listMyListings } from "./actions";
+import { getAdsOverview } from "./publicite/actions";
 import { SiteIcon } from "@/components/site-icon";
 import { AdSlot } from "@/components/ad-slot";
 
@@ -12,6 +13,11 @@ export default async function EspaceHome({ searchParams }: { searchParams: { bie
   const account = getSession()!;
   const type = (account.accountType ?? "particulier") as AccountType;
   const hello = account.firstName ? `Bonjour, ${account.firstName}` : "Bonjour";
+  // Annonceur (meubles, banque, agence de communication…) : pas d'outils d'annonces.
+  const advertiser = isAdvertiser(account);
+  const welcome = advertiser
+    ? { text: "Votre espace annonceur est prêt : choisissez un emplacement (accueil, fiches d’annonces, meublés, guides…), envoyez votre visuel et suivez affichages et clics.", cta: { href: "/mon-espace/publicite?tab=placements", label: "Préparer ma publicité" } }
+    : WELCOME_NEXT[type];
 
   return (
     <div className="space-y-8">
@@ -20,11 +26,11 @@ export default async function EspaceHome({ searchParams }: { searchParams: { bie
           <p className="font-display text-2xl font-extrabold">
             Bienvenue sur Moboo.ci{account.firstName ? `, ${account.firstName}` : ""} !
           </p>
-          <p className="mt-2 max-w-lg text-white/90">{WELCOME_NEXT[type].text}</p>
-          {WELCOME_NEXT[type].cta ? (
-            <Link href={WELCOME_NEXT[type].cta!.href === "/publier" ? "/mon-espace/annonces/nouvelle" : WELCOME_NEXT[type].cta!.href}
+          <p className="mt-2 max-w-lg text-white/90">{welcome.text}</p>
+          {welcome.cta ? (
+            <Link href={welcome.cta!.href === "/publier" ? "/mon-espace/annonces/nouvelle" : welcome.cta!.href}
               className="mt-4 inline-flex rounded-full bg-white px-5 py-2.5 text-sm font-bold text-accent-700 transition hover:bg-accent-50">
-              {WELCOME_NEXT[type].cta!.label}
+              {welcome.cta!.label}
             </Link>
           ) : null}
         </div>
@@ -35,11 +41,48 @@ export default async function EspaceHome({ searchParams }: { searchParams: { bie
         </div>
       )}
 
-      {isPublisher(type) ? <TeamPublishingCard /> : null}
-      {isPublisher(type) ? <OpportunityCard /> : null}
-      {isPublisher(type) ? <PublisherHome /> : type === "etablissement" ? <HostHome subtype={account.accountSubtype} /> : <SeekerHome />}
-      {/* Emplacement « Espace propriétaire / agent » : offres pour les pros (300 × 250). */}
-      {isPublisher(type) || type === "etablissement" ? <AdSlot slot="pro_mpu" heading="Offres pour les pros" className="sm:mx-0" /> : null}
+      {advertiser ? <AdvertiserHome /> : (
+        <>
+          {isPublisher(type) ? <TeamPublishingCard /> : null}
+          {isPublisher(type) ? <OpportunityCard /> : null}
+          {isPublisher(type) ? <PublisherHome /> : type === "etablissement" ? <HostHome subtype={account.accountSubtype} /> : <SeekerHome />}
+          {/* Emplacement « Espace propriétaire / agent » : offres pour les pros (300 × 250). */}
+          {isPublisher(type) || type === "etablissement" ? <AdSlot slot="pro_mpu" heading="Offres pour les pros" className="sm:mx-0" /> : null}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Accueil d'un annonceur : solde, publicités en cours, raccourcis. */
+async function AdvertiserHome() {
+  const data = await getAdsOverview();
+  const live = (data?.campaigns ?? []).filter((c) => c.active && c.review === "approved" && c.endsAt && new Date(c.endsAt) > new Date());
+  const pending = (data?.campaigns ?? []).filter((c) => c.review === "pending").length;
+  const views = (data?.campaigns ?? []).reduce((n, c) => n + c.views, 0);
+  const clicks = (data?.campaigns ?? []).reduce((n, c) => n + c.clicks, 0);
+  const shortcuts = [
+    { href: "/mon-espace/publicite?tab=placements", title: "Préparer une publicité", text: "Accueil, fiches d’annonces, meublés, guides, espace pro, e-mails : formats standards, ciblage par zone." },
+    { href: "/mon-espace/publicite-services", title: "Ma mini-page entreprise", text: "Logo, photos, téléphone, WhatsApp : votre carte « Sponsorisé » entre les annonces et vos demandes de devis." },
+    { href: "/mon-espace/publicite", title: "Recharger mes crédits", text: "Wave, Orange Money, MTN, Moov ou carte : 1 crédit = 1 FCFA, bonus sur les grosses recharges." },
+    { href: "/annoncer-sur-moboo", title: "Emplacements et tarifs", text: "Voir tous les formats, les prix et l’offre de lancement." },
+  ];
+  return (
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatCard label="Crédits" value={(data?.balance ?? 0).toLocaleString("fr-FR")} />
+        <StatCard label="Publicités en ligne" value={String(live.length)} />
+        <StatCard label="En validation" value={String(pending)} />
+        <StatCard label="Affichages / clics" value={`${views.toLocaleString("fr-FR")} / ${clicks.toLocaleString("fr-FR")}`} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {shortcuts.map((x) => (
+          <Link key={x.href} href={x.href} className="rounded-2xl bg-white p-5 shadow-card transition hover:shadow-lg">
+            <p className="font-display font-bold text-ink">{x.title} ›</p>
+            <p className="mt-1 text-sm text-muted">{x.text}</p>
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }
