@@ -33,7 +33,7 @@ export const DASH_ICONS: Record<DashKey, React.ReactNode> = {
 };
 
 function isActive(pathname: string, href: string) {
-  if (href === "/mon-espace") return pathname === "/mon-espace";
+  if (href === "/mon-espace" || href === "/annonceurs/espace") return pathname === href;
   if (href === "/mon-espace/annonces") return pathname === "/mon-espace/annonces" || /^\/mon-espace\/annonces\/(?!nouvelle)/.test(pathname);
   return pathname === href || pathname.startsWith(href + "/");
 }

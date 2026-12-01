@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { AD_SECTORS } from "@/lib/accounts";
-import { requestCallbackAction } from "@/app/annoncer-sur-moboo/actions";
+import { requestCallbackAction } from "@/app/annonceurs/actions";
 
 const BUDGETS = ["Moins de 100 000 F / mois", "100 000 à 300 000 F / mois", "300 000 à 1 000 000 F / mois", "Plus de 1 000 000 F / mois", "Je ne sais pas encore"];
 
