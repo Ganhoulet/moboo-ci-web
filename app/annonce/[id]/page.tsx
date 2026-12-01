@@ -4,7 +4,7 @@ import { getSignals } from "@/lib/signals";
 import { ReviewsSection } from "@/components/reviews";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
-import { listingIdFrom, listingPath } from "@/lib/listing-url";
+import { listingIdFrom, listingPath, listingShortPath } from "@/lib/listing-url";
 import { formatXOF, getListing } from "@/lib/api";
 import { mapListing, similarListings } from "@/lib/property";
 import { ReadMore } from "@/components/detail-actions";
@@ -148,7 +148,7 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
   const contactName = (co?.name || l.agent?.name || l.owner?.name || l.contactName || "").trim();
   const waText = encodeURIComponent(waMessage(isReservable ? cfg.waFurnished : cfg.waListing, {
     titre: l.title, type: txLabel.toLowerCase(), ref: l.id.slice(0, 8).toUpperCase(), prix: formatXOF(l.price),
-    ville: [l.commune, l.city].filter(Boolean).join(", "), lien: `${(cfg.waLinkBase || SITE_URL).replace(/\/+$/, "")}${listingPath(l)}`,
+    ville: [l.commune, l.city].filter(Boolean).join(", "), lien: `${(cfg.waLinkBase || SITE_URL).replace(/\/+$/, "")}${listingShortPath(l)}`,
     prenom: l.agent?.kind === "agency" ? contactName : contactName.split(" ")[0], nom: contactName,
   }));
 
@@ -413,7 +413,7 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
             </div>
           ) : null}
 
-          {partners.zone ? <ZonePartners zone={partners.zone} items={partners.items} waText={encodeURIComponent(`Bonjour, j’ai vu sur Moboo.ci l’annonce « ${l.title} » (réf. ${l.id.slice(0, 8).toUpperCase()}) : ${SITE_URL}${listingPath(l)}. Je cherche un bien de ce type à ${partners.zone}, pouvez-vous m’aider ?`)} /> : null}
+          {partners.zone ? <ZonePartners zone={partners.zone} items={partners.items} waText={encodeURIComponent(`Bonjour, j’ai vu sur Moboo.ci l’annonce « ${l.title} » (réf. ${l.id.slice(0, 8).toUpperCase()}) : ${SITE_URL}${listingShortPath(l)}. Je cherche un bien de ce type à ${partners.zone}, pouvez-vous m’aider ?`)} /> : null}
 
           {/* Emplacement « Pour votre emménagement » (meubles, électroménager, déménageurs, assurance, fibre), ciblé par zone. */}
           <AdSlot slot="listing_mpu" heading="Pour votre emménagement" className="mt-6"

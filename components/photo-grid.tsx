@@ -7,6 +7,7 @@ import { toggleFavorite, useFavorites } from "@/lib/favorites";
 import { toggleAccountFavoriteAction } from "@/app/mon-espace/actions";
 import type { Property } from "@/lib/property";
 import { img, imgProps } from "@/lib/img";
+import { shareUrlOf } from "@/lib/listing-url";
 
 /* ─── Briques ──────────────────────────────────────────────────────────── */
 
@@ -255,7 +256,7 @@ function ShareCircle({ title }: { title: string }) {
       type="button"
       aria-label={copied ? "Lien copié" : "Partager"}
       onClick={async () => {
-        const url = window.location.href;
+        const url = shareUrlOf(window.location.href, title);
         try {
           if (navigator.share) await navigator.share({ title, text: `${title} — Moboo.ci`, url });
           else {
