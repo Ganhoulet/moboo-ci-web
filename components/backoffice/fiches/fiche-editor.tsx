@@ -9,7 +9,7 @@ import { MagazineSheets, magazineCss } from "@/components/fiches/magazine-sheets
 import { uploadDocImageAction } from "@/app/admin/documents/actions";
 import { fileToDataUri } from "@/lib/file-data-uri";
 import { duplicateDocumentAction } from "@/app/admin/documents/actions";
-import { saveFicheAction, searchFicheListingsAction, type FicheDoc, type FicheSearch, type FicheSearchResult } from "@/app/admin/fiches/actions";
+import { autoFillAction, saveFicheAction, searchFicheListingsAction, type FicheDoc, type FicheSearch, type FicheSearchResult } from "@/app/admin/fiches/actions";
 import { cellMetrics, COMMUNES, DESIGNS, faces, formatAmount, magBuckets, magCapacity, MAG_SLOTS, MAG_THEMES, OFFERS, pageScale, PAPERS, perFace, TX_LABEL, type FicheData, type FicheItem, type FicheSettings, type FicheTx, type MagAd, type MagRubric, type PaperKey } from "@/lib/fiches/fiche";
 
 const TYPES = [["", "Tous les types"], ["appartement", "Appartement"], ["maison", "Maison"], ["villa", "Villa"], ["studio", "Studio"], ["duplex", "Duplex"], ["immeuble", "Immeuble"], ["magasin", "Magasin"], ["bureau", "Bureau"], ["terrain", "Terrain"], ["entrepot", "Entrepôt"]];
@@ -116,7 +116,7 @@ export function FicheEditor({ doc }: { doc: FicheDoc }) {
               <button key={k} type="button" onClick={() => setTab(k)} className={"flex-1 rounded-md px-3 py-1.5 " + (tab === k ? "bg-white text-ink shadow-sm" : "text-slate-600")}>{l}</button>
             ))}
           </div>
-          {tab === "annonces" ? <ListingsPanel items={data.items} setItems={setItems} max={perFace(s)} magazine={mag} /> : null}
+          {tab === "annonces" ? <><AutoFillPanel s={s} setS={setS} items={data.items} setItems={setItems} magazine={mag} /><ListingsPanel items={data.items} setItems={setItems} max={perFace(s)} magazine={mag} /></> : null}
           {tab === "page" ? (mag ? <MagLayoutPanel s={s} setS={setS} items={data.items} base={base} origin={origin} /> : <LayoutPanel s={s} setS={setS} qrPrinted={m.qrPrinted} base={base} origin={origin} />) : null}
           {tab === "textes" ? <TextsPanel s={s} setS={setS} meta={meta} setM={setM} faces={nFaces} /> : null}
         </div>
@@ -158,9 +158,7 @@ function ListingsPanel({ items, setItems, max, magazine }: { items: FicheItem[];
             </select>
           </Field>
           <Field label="Commune">
-            <select className={input} value={f.commune ?? ""} onChange={(e) => setF({ ...f, commune: e.target.value })}>
-              <option value="">Toutes</option>{COMMUNES.map((c) => <option key={c}>{c}</option>)}
-            </select>
+            <input className={input} list="fz-communes" value={f.commune ?? ""} placeholder="Toutes" onChange={(e) => setF({ ...f, commune: e.target.value })} />
           </Field>
           {f.tx === "rent" || f.tx === "sale" ? (
             <Field label="Type de bien">
@@ -231,6 +229,113 @@ function ListingsPanel({ items, setItems, max, magazine }: { items: FicheItem[];
           ))}
         </ol>
       </div>
+    </div>
+  );
+}
+
+// ─── Remplissage automatique ──────────────────────────────────────────────
+const CITIES = ["Abidjan", "Grand-Bassam", "Bingerville", "Songon", "Anyama", "Yamoussoukro", "Bouaké", "San-Pédro", "Assinie", "Jacqueville", "Korhogo", "Daloa"];
+const PLACE_LISTS = (
+  <>
+    <datalist id="fz-communes">{COMMUNES.map((c) => <option key={c} value={c} />)}</datalist>
+    <datalist id="fz-cities">{CITIES.map((c) => <option key={c} value={c} />)}</datalist>
+  </>
+);
+const TITLE_BY_TX: Record<FicheTx, string> = { rent: "Biens à louer", sale: "Biens à vendre", terrain: "Terrains à vendre", furnished: "Résidences meublées", event: "Espaces événementiels" };
+const roundStamp = (n: number) => (n >= 20 ? `${Math.floor(n / 10) * 10}+` : String(n));
+
+function AutoFillPanel({ s, setS, items, setItems, magazine }: { s: FicheSettings; setS: (p: Partial<FicheSettings>) => void; items: FicheItem[]; setItems: (f: (l: FicheItem[]) => FicheItem[]) => void; magazine: boolean }) {
+  const [open, setOpen] = useState(!items.length);
+  const [city, setCity] = useState("Abidjan");
+  const [commune, setCommune] = useState("Yopougon");
+  const [quartiers, setQuartiers] = useState("");
+  const [rubrics, setRubrics] = useState<FicheTx[]>(magazine ? ["rent", "sale", "terrain", "furnished", "event"] : ["rent"]);
+  const [types, setTypes] = useState<string[]>([]);
+  const [priceMin, setPriceMin] = useState<number | undefined>();
+  const [priceMax, setPriceMax] = useState<number | undefined>();
+  const [count, setCount] = useState(Math.max(perFace(s) * 2, 10));
+  const [replace, setReplace] = useState(true);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, start] = useTransition();
+  useEffect(() => { setRubrics(magazine ? ["rent", "sale", "terrain", "furnished", "event"] : ["rent"]); }, [magazine]);
+  const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
+
+  const run = () => start(async () => {
+    if (!rubrics.length) { setMsg({ ok: false, text: "Cochez au moins une rubrique." }); return; }
+    const qs = quartiers.split(/[,;]/).map((x) => x.trim()).filter(Boolean);
+    const want: Partial<Record<FicheTx, number>> = {};
+    if (magazine) rubrics.forEach((k) => { want[k] = magCapacity(k as MagRubric); });
+    else { const per = Math.floor(count / rubrics.length); rubrics.forEach((k, i) => { want[k] = per + (i < count % rubrics.length ? 1 : 0); }); }
+    setMsg(null);
+    const r = await autoFillAction({ city: city.trim() || undefined, commune: commune.trim() || undefined, quartiers: qs, types, priceMin, priceMax, want, exclude: replace ? [] : items.map((x) => x.key) });
+    if (!r.items.length) { setMsg({ ok: false, text: "Aucune annonce complète trouvée pour ce lieu et ces critères. Élargissez la zone ou retirez des filtres." }); return; }
+    setItems((cur) => (replace ? r.items : [...cur, ...r.items]));
+    // Titres, bandeau et pastille suivent le lieu choisi.
+    const where = qs.length ? qs.join(", ") : commune.trim() || city.trim() || "Abidjan";
+    const area = commune.trim() || city.trim() || where;
+    const only = rubrics.length === 1 ? rubrics[0] : null;
+    const p: Partial<FicheSettings> = { title: `${only ? TITLE_BY_TX[only] : "Annonces immobilières"} à ${where}` };
+    if (magazine) {
+      Object.assign(p, {
+        magTitle: where, magBand: `Le Mag immo · Spécial ${where}`,
+        magSections: Object.fromEntries((Object.keys(s.magSections) as MagRubric[]).map((k) => [k, { ...s.magSections[k], on: rubrics.includes(k) }])),
+        magCover: [],
+      });
+      const t = r.totals.rent ?? 0;
+      if (t) Object.assign(p, { magStampValue: roundStamp(t), magStampText: `biens à louer à ${area} sur Moboo.ci` });
+    }
+    setS(p);
+    const lines = rubrics.map((k) => `${MAG_SLOTS[k as MagRubric]?.label ?? k} ${r.got[k] ?? 0}/${want[k]}`);
+    const short = rubrics.filter((k) => (r.got[k] ?? 0) < (want[k] ?? 0));
+    setMsg({ ok: !short.length, text: `${r.items.length} annonces ajoutées : ${lines.join(" · ")}.${short.length ? " Pas assez d’annonces complètes pour certaines rubriques : élargissez la zone ou complétez à la main." : ""}` });
+    setOpen(false);
+  });
+
+  return (
+    <div className="rounded-lg bg-white shadow-sm ring-1 ring-brand-200">
+      {PLACE_LISTS}
+      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center justify-between rounded-lg bg-brand-50 px-3 py-2 text-left">
+        <span className="text-sm font-bold text-brand-800">⚡ Remplir automatiquement</span><span className="text-xs text-brand-700">{open ? "Fermer" : "Ouvrir"}</span>
+      </button>
+      {msg ? <p className={"mx-3 mt-2 rounded px-2 py-1 text-xs font-semibold " + (msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800")}>{msg.text}</p> : null}
+      {open ? (
+        <div className="space-y-2 p-3">
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Ville"><input className={input} list="fz-cities" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Abidjan" /></Field>
+            <Field label="Commune"><input className={input} list="fz-communes" value={commune} onChange={(e) => setCommune(e.target.value)} placeholder="Toutes" /></Field>
+          </div>
+          <Field label="Quartiers (facultatif)" hint="Séparés par des virgules, ex. Niangon, Maroc, Toit rouge. Vide : toute la commune.">
+            <input className={input} value={quartiers} onChange={(e) => setQuartiers(e.target.value)} placeholder="Niangon, Maroc" />
+          </Field>
+          <div>
+            <p className="mb-1 text-sm font-semibold text-slate-700">Rubriques</p>
+            <div className="flex flex-wrap gap-1.5">
+              {OFFERS.map((o) => (
+                <button key={o.key} type="button" onClick={() => setRubrics(toggle(rubrics, o.key))} className={"rounded-full border px-2.5 py-1 text-xs font-semibold " + (rubrics.includes(o.key) ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 text-slate-600")}>{o.label}</button>
+              ))}
+            </div>
+          </div>
+          {rubrics.includes("rent") || rubrics.includes("sale") ? (
+            <div>
+              <p className="mb-1 text-sm font-semibold text-slate-700">Types de bien <span className="font-normal text-muted">(location et vente ; aucun = tous)</span></p>
+              <div className="flex flex-wrap gap-1.5">
+                {TYPES.filter(([k]) => k && k !== "terrain").map(([k, l]) => (
+                  <button key={k} type="button" onClick={() => setTypes(toggle(types, k))} className={"rounded-full border px-2.5 py-1 text-xs font-semibold " + (types.includes(k) ? "border-orange-600 bg-orange-600 text-white" : "border-slate-300 text-slate-600")}>{l}</button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Prix min (FCFA)"><input className={input} inputMode="numeric" value={priceMin ?? ""} onChange={(e) => setPriceMin(Number(e.target.value.replace(/\D/g, "")) || undefined)} /></Field>
+            <Field label="Prix max (FCFA)"><input className={input} inputMode="numeric" value={priceMax ?? ""} onChange={(e) => setPriceMax(Number(e.target.value.replace(/\D/g, "")) || undefined)} /></Field>
+          </div>
+          {magazine ? <p className="text-xs text-muted">Chaque rubrique cochée est remplie jusqu’à son nombre de places dans le magazine.</p>
+            : <Field label="Nombre d’annonces" hint={`${perFace(s)} par face ; réparties entre les rubriques cochées.`}><input className={input} type="number" min={1} max={200} value={count} onChange={(e) => setCount(Math.min(200, Math.max(1, Number(e.target.value) || 1)))} /></Field>}
+          <Check label="Remplacer la sélection actuelle (sinon : ajouter)" checked={replace} onChange={setReplace} />
+          <button type="button" onClick={run} disabled={busy} className="w-full rounded-md bg-orange-600 px-3 py-2 text-sm font-bold text-white hover:bg-orange-700 disabled:opacity-60">{busy ? "Remplissage en cours… (quelques secondes)" : "Remplir automatiquement"}</button>
+          <p className="text-xs text-muted">Seules les annonces complètes sont prises (photo, prix crédible), sans doublon. Les titres, le bandeau et le chiffre de la pastille suivent le lieu choisi ; tout reste modifiable ensuite.</p>
+        </div>
+      ) : null}
     </div>
   );
 }

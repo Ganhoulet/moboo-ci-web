@@ -42,7 +42,7 @@ export async function saveFicheAction(id: string, meta: { title: string; edition
 }
 
 // ─── Recherche d'annonces ──────────────────────────────────────────────────
-export interface FicheSearch { tx: FicheTx; type?: string; commune?: string; q?: string; priceMin?: number; priceMax?: number; page?: number; complete?: boolean }
+export interface FicheSearch { tx: FicheTx; type?: string; city?: string; commune?: string; quartiers?: string[]; q?: string; priceMin?: number; priceMax?: number; page?: number; complete?: boolean }
 export interface FicheSearchResult { items: FicheItem[]; total: number; page: number; pages: number; dropped: number }
 
 async function apiGet(path: string): Promise<any> {
@@ -69,62 +69,128 @@ function place(zoneFields: (string | null)[], all: (string | null)[]) {
   return { commune, zone: zone === "Abidjan" && commune !== "Abidjan" ? commune : zone };
 }
 
+const norm = (v: unknown) => String(v ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+/** Une page brute de l'API pour une offre, avec le texte de lieu de chaque bien (pour filtrer par ville, commune, quartier). */
+async function fetchPage(f: FicheSearch, page: number): Promise<{ raw: FicheItem[]; hay: Map<string, string>; total: number }> {
+  const q = new URLSearchParams({ perPage: String(PER), page: String(page) });
+  const words = [f.commune || f.city, f.q].map((x) => x?.trim()).filter(Boolean).join(" ");
+  if (words) q.set("q", words);
+  if (f.priceMax) q.set("priceMax", String(f.priceMax));
+  const hay = new Map<string, string>();
+  const keep = (it: FicheItem, ...txt: unknown[]) => { hay.set(it.key, norm(txt.join(" "))); return it; };
+  if (f.tx === "furnished") {
+    const d = await apiGet(`/marketplace/residences?${q}`);
+    const raw = (d.items ?? []).map((r: any) => keep({
+      key: `residence:${r.id}`, src: "residence", id: r.id, tx: "furnished", title: cleanTitle(r.name),
+      ...place([r.quartier, r.commune, r.city], [r.commune, r.quartier, r.city, r.name]),
+      price: Number(r.minNightlyPrice) || 0, unit: "/ nuit", image: r.photos?.[0] ?? "", path: `/residence/${r.id}`,
+    }, r.name, r.quartier, r.commune, r.city, r.address));
+    return { raw, hay, total: d.total ?? 0 };
+  }
+  if (f.tx === "event") {
+    const d = await apiGet(`/marketplace/espaces?${q}`);
+    const raw = (d.items ?? []).map((e: any) => {
+      const prices = (Array.isArray(e.tarifs) ? e.tarifs : []).map((t: any) => Number(t?.prix) || 0).filter((n: number) => n > 0);
+      const quartier = e.quartier && e.quartier !== "None" ? e.quartier : null;
+      return keep({
+        key: `espace:${e.id}`, src: "espace", id: e.id, tx: "event", title: cleanTitle(e.nom),
+        ...place([quartier, e.commune], [e.commune, quartier, e.nom]),
+        price: prices.length ? Math.min(...prices) : 0, unit: "/ jour", image: e.photoPrincipaleUrl ?? e.photos?.[0] ?? "",
+        path: `/espace/${e.slug || e.id}`, cap: Number(e.capaciteMax) || null,
+      }, e.nom, quartier, e.commune, e.ville, e.city, e.adresse);
+    });
+    return { raw, hay, total: d.total ?? 0 };
+  }
+  // Terrains : annonces de vente de type « terrain » ; la vente simple les écarte.
+  q.set("transaction", f.tx === "terrain" ? "sale" : f.tx);
+  if (f.tx === "terrain") q.set("propertyType", "terrain");
+  else if (f.type) q.set("propertyType", f.type);
+  if (f.tx === "sale" && !f.type) q.set("excludeTypes", "terrain");
+  if (f.priceMin) q.set("priceMin", String(f.priceMin));
+  const d = await apiGet(`/marketplace/properties?${q}`);
+  const raw = (d.items ?? []).map((l: any) => keep({
+    key: `listing:${l.id}`, src: "listing", id: l.id,
+    tx: f.tx === "terrain" || l.propertyType === "terrain" ? "terrain" : l.listingKind === "furnished" || l.priceUnit === "night" ? "furnished" : f.tx,
+    title: cleanTitle(l.title), ...place([l.quartier, l.commune, l.city], [l.commune, l.quartier, l.city, l.title]),
+    price: Number(l.price) || 0, unit: l.priceUnit === "night" ? "/ nuit" : f.tx === "rent" ? "/ mois" : "", image: l.photos?.[0] ?? "", path: `/annonce/${l.id}`,
+  }, l.title, l.quartier, l.commune, l.city));
+  return { raw, hay, total: d.total ?? 0 };
+}
+
+/** Le bien est-il dans la ville, la commune et (au moins un des) quartiers demandés ? */
+function inPlace(f: FicheSearch, it: FicheItem, hay: string) {
+  if (f.commune && !(it.commune === f.commune || hay.includes(norm(f.commune)))) return false;
+  if (f.city && !f.commune && !hay.includes(norm(f.city))) return false;
+  const qs = (f.quartiers ?? []).map(norm).filter(Boolean);
+  return !qs.length || qs.some((x) => hay.includes(x));
+}
+
 /** Annonces publiées (location, vente, terrains), résidences meublées ou espaces événementiels, filtrées pour la fiche. */
 export async function searchFicheListingsAction(f: FicheSearch): Promise<FicheSearchResult> {
   const page = Math.max(1, f.page ?? 1);
-  const q = new URLSearchParams({ perPage: String(PER), page: String(page) });
-  const words = [f.commune, f.q].map((x) => x?.trim()).filter(Boolean).join(" ");
-  if (words) q.set("q", words);
-  if (f.priceMax) q.set("priceMax", String(f.priceMax));
-  let raw: FicheItem[] = [];
-  let total = 0;
-  try {
-    if (f.tx === "furnished") {
-      const d = await apiGet(`/marketplace/residences?${q}`);
-      total = d.total ?? 0;
-      raw = (d.items ?? []).map((r: any): FicheItem => ({
-        key: `residence:${r.id}`, src: "residence", id: r.id, tx: "furnished", title: cleanTitle(r.name),
-        ...place([r.quartier, r.commune, r.city], [r.commune, r.quartier, r.city, r.name]),
-        price: Number(r.minNightlyPrice) || 0, unit: "/ nuit", image: r.photos?.[0] ?? "", path: `/residence/${r.id}`,
-      }));
-    } else if (f.tx === "event") {
-      const d = await apiGet(`/marketplace/espaces?${q}`);
-      total = d.total ?? 0;
-      raw = (d.items ?? []).map((e: any): FicheItem => {
-        const prices = (Array.isArray(e.tarifs) ? e.tarifs : []).map((t: any) => Number(t?.prix) || 0).filter((n: number) => n > 0);
-        const quartier = e.quartier && e.quartier !== "None" ? e.quartier : null;
-        return {
-          key: `espace:${e.id}`, src: "espace", id: e.id, tx: "event", title: cleanTitle(e.nom),
-          ...place([quartier, e.commune], [e.commune, quartier, e.nom]),
-          price: prices.length ? Math.min(...prices) : 0, unit: "/ jour", image: e.photoPrincipaleUrl ?? e.photos?.[0] ?? "",
-          path: `/espace/${e.slug || e.id}`, cap: Number(e.capaciteMax) || null,
-        };
-      });
-    } else {
-      // Terrains : annonces de vente de type « terrain » ; la vente simple les écarte.
-      const tx = f.tx === "terrain" ? "sale" : f.tx;
-      q.set("transaction", tx);
-      if (f.tx === "terrain") q.set("propertyType", "terrain");
-      else if (f.type) q.set("propertyType", f.type);
-      if (f.tx === "sale" && !f.type) q.set("excludeTypes", "terrain");
-      if (f.priceMin) q.set("priceMin", String(f.priceMin));
-      const d = await apiGet(`/marketplace/properties?${q}`);
-      total = d.total ?? 0;
-      raw = (d.items ?? []).map((l: any): FicheItem => ({
-        key: `listing:${l.id}`, src: "listing", id: l.id, tx: f.tx === "terrain" ? "terrain" : l.propertyType === "terrain" ? "terrain" : l.listingKind === "furnished" || l.priceUnit === "night" ? "furnished" : f.tx, title: cleanTitle(l.title),
-        ...place([l.quartier, l.commune, l.city], [l.commune, l.quartier, l.city, l.title]),
-        price: Number(l.price) || 0, unit: l.priceUnit === "night" ? "/ nuit" : f.tx === "rent" ? "/ mois" : "", image: l.photos?.[0] ?? "", path: `/annonce/${l.id}`,
-      }));
-    }
-  } catch {
-    return { items: [], total: 0, page, pages: 0, dropped: 0 };
-  }
-  const items = f.complete === false ? raw : raw.filter((x) => !!x.image && plausible(x.tx, x.price, x.unit));
-  // Commune : on ne garde que les biens vraiment situés dans la commune choisie.
+  let r: Awaited<ReturnType<typeof fetchPage>>;
+  try { r = await fetchPage(f, page); } catch { return { items: [], total: 0, page, pages: 0, dropped: 0 }; }
+  const items = f.complete === false ? r.raw : r.raw.filter((x) => !!x.image && plausible(x.tx, x.price, x.unit));
   // Doublons : le même bien publié plusieurs fois (même photo, ou même titre et même prix).
   const seen = new Set<string>();
   const unique = (x: FicheItem) => { const a = `i:${x.image}`, b = `t:${x.title.toLowerCase()}|${x.price}`; if (seen.has(a) || seen.has(b)) return false; seen.add(a); seen.add(b); return true; };
-  // Location : les meublés loués à la nuit relèvent de « Résidences meublées ».
-  const inCommune = items.filter((x) => (!f.commune || x.commune === f.commune) && x.tx === f.tx && unique(x));
-  return { items: inCommune, total, page, pages: Math.ceil(total / PER), dropped: raw.length - inCommune.length };
+  // Lieu demandé ; location : les meublés loués à la nuit relèvent de « Résidences meublées ».
+  const kept = items.filter((x) => inPlace(f, x, r.hay.get(x.key) ?? "") && x.tx === f.tx && unique(x));
+  return { items: kept, total: r.total, page, pages: Math.ceil(r.total / PER), dropped: r.raw.length - kept.length };
+}
+
+// ─── Remplissage automatique ───────────────────────────────────────────────
+export interface AutoFill {
+  city?: string; commune?: string; quartiers?: string[]; types?: string[]; priceMin?: number; priceMax?: number;
+  /** Rubriques et nombre d'annonces voulu pour chacune. */
+  want: Partial<Record<FicheTx, number>>;
+  /** Annonces déjà présentes (non reprises). */
+  exclude?: string[];
+}
+export interface AutoFillResult { items: FicheItem[]; got: Partial<Record<FicheTx, number>>; totals: Partial<Record<FicheTx, number>> }
+
+/**
+ * Remplit chaque rubrique jusqu'au nombre voulu avec les annonces complètes du
+ * lieu choisi (plusieurs types de bien : on les alterne), sans doublon.
+ */
+export async function autoFillAction(a: AutoFill): Promise<AutoFillResult> {
+  const out: FicheItem[] = [];
+  const got: Partial<Record<FicheTx, number>> = {};
+  const totals: Partial<Record<FicheTx, number>> = {};
+  const images = new Set<string>(), titles = new Set<string>(), keys = new Set(a.exclude ?? []);
+  const MAX_PAGES = 8;
+  for (const [tx, n] of Object.entries(a.want) as [FicheTx, number][]) {
+    if (!n || n <= 0) continue;
+    const types = (tx === "rent" || tx === "sale") && a.types?.length ? a.types : [undefined];
+    const lists: FicheItem[][] = [];
+    for (const type of types) {
+      const f: FicheSearch = { tx, type, city: a.city, commune: a.commune, quartiers: a.quartiers, priceMin: a.priceMin, priceMax: a.priceMax, complete: true };
+      const list: FicheItem[] = [];
+      for (let p = 1; p <= MAX_PAGES && list.length < n; p++) {
+        const r = await searchFicheListingsAction({ ...f, page: p });
+        if (p === 1) totals[tx] = (totals[tx] ?? 0) + r.total;
+        list.push(...r.items);
+        if (p >= r.pages) break;
+      }
+      lists.push(list);
+    }
+    // Types alternés (appartement, villa, studio…) pour une page variée.
+    const picked: FicheItem[] = [];
+    for (let i = 0; picked.length < n && lists.some((l) => i < l.length); i++) {
+      for (const l of lists) {
+        const x = l[i];
+        if (!x || picked.length >= n) continue;
+        const t = `${x.title.toLowerCase()}|${x.price}`;
+        if (keys.has(x.key) || images.has(x.image) || titles.has(t)) continue;
+        keys.add(x.key); images.add(x.image); titles.add(t);
+        // Quartier demandé trouvé dans le titre : affiché devant la commune (« Niangon, Yopougon »).
+        const qd = (a.quartiers ?? []).find((qq) => norm(`${x.title} ${x.zone}`).includes(norm(qq)));
+        picked.push(qd && !norm(x.zone).includes(norm(qd)) ? { ...x, zone: `${qd.charAt(0).toUpperCase()}${qd.slice(1)}, ${x.zone}` } : x);
+      }
+    }
+    got[tx] = picked.length;
+    out.push(...picked);
+  }
+  return { items: out, got, totals };
 }
