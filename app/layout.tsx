@@ -16,6 +16,7 @@ import { SearchStrip } from "@/components/search-strip";
 import { getTaxonomies } from "@/lib/taxonomies";
 import { getChrome } from "@/lib/pages";
 import { SiteFooter } from "@/components/site-footer";
+import { AdvertiserFooter, AdvertiserHeader } from "@/components/advertiser/chrome";
 import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { RouteProgress } from "@/components/route-progress";
 import { zonesFrom } from "@/lib/mobile-zones";
@@ -74,6 +75,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const [settings, chrome, notices] = await Promise.all([getSiteSettings(), getChrome(), noticesForVisitor()]);
   const { general, header } = settings;
   const tracking = trackingIds(settings.tracking);
+  // Espace annonceur (moboo.ci/annonceurs) : en-tête et pied de page à part, sans le menu immobilier.
+  const advertiser = /^\/annonceurs(\/|$)/.test(headers().get("x-moboo-path") || "");
   return (
     <html lang="fr" className={`${inter.variable} ${poppins.variable}`}>
       <body className="min-h-screen font-sans" style={{ ["--container-max" as string]: `${general.containerWidth}px`, ["--m-card" as string]: `${Math.min(95, Math.max(45, Number(header.mobileCardWidth) || 70))}%` }}>
@@ -85,17 +88,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {header.topBarEnabled && (header.topBarText || header.topBarPhone || header.topBarEmail) ? <TopBar h={header} /> : null}
         <AssistBanner />
         <Suspense fallback={null}><VerificationDeadline /></Suspense>
-        <SiteHeader settings={settings} nav={{ items: menuAt(chrome.menus, chrome.locations, "header"), mobile: menuAt(chrome.menus, chrome.locations, "mobile"), style: chrome.menuStyle }} />
-        {settings.search.headerSearch !== "none" ? <SearchStrip phoneHidden={header.mobileHeaderStyle !== "classic"} variant={settings.search.headerSearch} pages={settings.search.headerSearchPages} types={(await getTaxonomies()).type} /> : null}
+        {advertiser ? <AdvertiserHeader settings={settings} loggedIn={!!getSession()} /> : <SiteHeader settings={settings} nav={{ items: menuAt(chrome.menus, chrome.locations, "header"), mobile: menuAt(chrome.menus, chrome.locations, "mobile"), style: chrome.menuStyle }} />}
+        {!advertiser && settings.search.headerSearch !== "none" ? <SearchStrip phoneHidden={header.mobileHeaderStyle !== "classic"} variant={settings.search.headerSearch} pages={settings.search.headerSearchPages} types={(await getTaxonomies()).type} /> : null}
         <main>{children}</main>
-        <SeoBottom />
-        <SiteFooter chrome={chrome} settings={settings} />
-        {header.mobileBottomBar ? <MobileTabBar items={header.mobileBottomBarItems} style={header.mobileBottomBarStyle} color={header.mobileBottomBarColor} loggedIn={!!getSession()} zones={zonesFrom(header.mobileBottomBarZones, ["home", "results", "pros", "account", "content"])} /> : null}
+        {advertiser ? null : <SeoBottom />}
+        {advertiser ? <AdvertiserFooter settings={settings} /> : <SiteFooter chrome={chrome} settings={settings} />}
+        {!advertiser && header.mobileBottomBar ? <MobileTabBar items={header.mobileBottomBarItems} style={header.mobileBottomBarStyle} color={header.mobileBottomBarColor} loggedIn={!!getSession()} zones={zonesFrom(header.mobileBottomBarZones, ["home", "results", "pros", "account", "content"])} /> : null}
         {general.backToTop ? <BackToTop /> : null}
         {trackingOn(tracking) ? <Suspense fallback={null}><Tracking ids={tracking} text={settings.tracking.consentText} /></Suspense> : null}
         {/* Une information ciblée ouverte passe avant la pop-up marketing (jamais deux fenêtres à la fois). */}
         {notices.popup.length ? <NoticePopup items={notices.popup} /> : null}
-        <SitePopup items={await getCampaigns("site_popup")} loggedIn={!!getSession()} />
+        {advertiser ? null : <SitePopup items={await getCampaigns("site_popup")} loggedIn={!!getSession()} />}
         {(await isOn("signaux.toasts")) ? <ActivityToasts /> : null}
         {/* Temps réel : une seule connexion par onglet (les cloches lisent son compteur). */}
         {getSession() ? <LiveNotifications /> : null}

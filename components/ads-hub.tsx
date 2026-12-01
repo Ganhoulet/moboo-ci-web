@@ -13,7 +13,7 @@ const n = (v: number) => Math.round(v).toLocaleString("fr-FR");
 const d = (s: string | null) => (s ? new Date(s).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" }) : "—");
 const ctr = (clicks: number, views: number) => (views ? `${((clicks / views) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %` : "—");
 
-type Tab = "boost" | "showcase" | "partner" | "banner" | "placements" | "history";
+export type Tab = "boost" | "showcase" | "partner" | "banner" | "placements" | "history";
 /** Action réglable dans le back-office (Formulaires → Espace membre) pour chaque onglet. */
 const TAB_ACTION: Partial<Record<Tab, string>> = { boost: "ads.boost", showcase: "ads.showcase", partner: "ads.partner", banner: "ads.campaigns", placements: "ads.placements" };
 const TABS: [Tab, string, string][] = [
@@ -36,7 +36,7 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
 }
 
 /** Espace annonceur façon Zillow : Crédits Moboo, boosts, vitrines, zones, bannières. */
-export function AdsHub({ data, zones, isPro, advertiser = false, initialTab, initialListing }: { data: AdsOverview; zones: AdZone[]; isPro: boolean; advertiser?: boolean; initialTab?: string; initialListing?: string }) {
+export function AdsHub({ data, zones, isPro, advertiser = false, only, initialTab, initialListing }: { data: AdsOverview; zones: AdZone[]; isPro: boolean; advertiser?: boolean; only?: Tab[]; initialTab?: string; initialListing?: string }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>(TABS.some(([k]) => k === initialTab) ? (initialTab as Tab) : "boost");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -81,7 +81,9 @@ export function AdsHub({ data, zones, isPro, advertiser = false, initialTab, ini
   const tabs = TABS
     .filter(([k]) => k !== "placements" || !!p.placements?.slots?.length)
     // Annonceur sans annonces : emplacements, bannières et historique seulement.
-    .filter(([k]) => !advertiser || k === "placements" || k === "banner" || k === "history");
+    .filter(([k]) => !advertiser || k === "placements" || k === "banner" || k === "history")
+    // Espace annonceur : chaque page n'affiche que ses onglets (publicités / crédits).
+    .filter(([k]) => !only || only.includes(k));
 
   const totals = useMemo(() => ({
     views: data.boosts.reduce((s, b) => s + b.impressions, 0) + data.partners.reduce((s, x) => s + x.impressions, 0) + data.campaigns.reduce((s, c) => s + c.views, 0),
@@ -131,13 +133,13 @@ export function AdsHub({ data, zones, isPro, advertiser = false, initialTab, ini
       {msg ? <p className={"rounded-xl p-3 text-sm font-medium " + (msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700")}>{msg.text}</p> : null}
 
       {/* Onglets */}
-      <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" role="tablist">
+      <div className={"flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" + (tabs.length > 1 ? "" : " hidden")} role="tablist">
         {tabs.map(([k, label]) => (
           <button key={k} data-action={TAB_ACTION[k]} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
             className={"shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition " + (tab === k ? "bg-brand-800 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50")}>{label}</button>
         ))}
       </div>
-      <p className="-mt-3 text-sm text-muted">{TABS.find(([k]) => k === tab)?.[2]}.</p>
+      {tabs.length > 1 ? <p className="-mt-3 text-sm text-muted">{TABS.find(([k]) => k === tab)?.[2]}.</p> : null}
 
       {tab === "boost" ? (
         <div className="space-y-4">

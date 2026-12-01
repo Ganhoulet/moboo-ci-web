@@ -48,7 +48,7 @@ export default async function AdminAds() {
           <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
             <h2 className="font-display text-lg font-bold text-ink">Emplacements (30 derniers jours)</h2>
             <div className="flex gap-2 text-sm">
-              <Link href="/annoncer-sur-moboo" className="font-semibold text-brand-800 hover:underline">Page « Annoncer sur Moboo »</Link>
+              <Link href="/annonceurs" className="font-semibold text-brand-800 hover:underline">Page « Annoncer sur Moboo »</Link>
               <span className="text-muted">·</span>
               <Link href="/admin/comptes/publicite" className="font-semibold text-brand-800 hover:underline">Vente directe (account managers)</Link>
             </div>

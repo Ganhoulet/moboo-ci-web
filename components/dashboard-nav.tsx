@@ -33,7 +33,7 @@ export const DASH_ICONS: Record<DashKey, React.ReactNode> = {
 };
 
 function isActive(pathname: string, href: string) {
-  if (href === "/mon-espace") return pathname === "/mon-espace";
+  if (href === "/mon-espace" || href === "/annonceurs/espace") return pathname === href;
   if (href === "/mon-espace/annonces") return pathname === "/mon-espace/annonces" || /^\/mon-espace\/annonces\/(?!nouvelle)/.test(pathname);
   return pathname === href || pathname.startsWith(href + "/");
 }
@@ -65,7 +65,7 @@ export function DashboardSideNav({ items, badges }: { items: DashItem[]; badges?
  * ouvre un panneau vertical depuis la gauche, avec le même contenu que la barre
  * latérale du bureau (children). Se referme au changement de page.
  */
-export function DashboardDrawer({ items, badges, children }: { items: DashItem[]; badges?: Partial<Record<DashKey, number>>; children: React.ReactNode }) {
+export function DashboardDrawer({ items, badges, children, title = "Mon espace" }: { items: DashItem[]; badges?: Partial<Record<DashKey, number>>; children: React.ReactNode; title?: string }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   useEffect(() => { setOpen(false); }, [pathname]);
@@ -85,7 +85,7 @@ export function DashboardDrawer({ items, badges, children }: { items: DashItem[]
         className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left shadow-card lg:hidden">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="text-brand-800"><path d="M4 6h16M4 12h16M4 18h16" strokeLinecap="round" /></svg>
         <span className="flex-1">
-          <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted">Mon espace</span>
+          <span className="block text-[11px] font-semibold uppercase tracking-wide text-muted">{title}</span>
           <span className="flex items-center gap-2 font-semibold text-ink">
             {current ? <span className="text-slate-400">{DASH_ICONS[current.key]}</span> : null}
             {current?.label ?? "Menu"}
@@ -99,7 +99,7 @@ export function DashboardDrawer({ items, badges, children }: { items: DashItem[]
         <div id="espace-menu" role="dialog" aria-modal="true" aria-label="Menu de mon espace"
           className={"absolute inset-y-0 left-0 flex w-[86%] max-w-[320px] flex-col bg-slate-50 shadow-xl transition-transform duration-200 " + (open ? "translate-x-0" : "-translate-x-full")}>
           <div className="flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3">
-            <span className="font-display font-bold text-ink">Mon espace</span>
+            <span className="font-display font-bold text-ink">{title}</span>
             <button type="button" onClick={() => setOpen(false)} aria-label="Fermer le menu" className="grid h-9 w-9 place-items-center rounded-full text-slate-500 hover:bg-slate-100">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 6l12 12M18 6 6 18" strokeLinecap="round" /></svg>
             </button>

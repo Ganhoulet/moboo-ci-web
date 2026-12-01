@@ -69,7 +69,40 @@ const cookieOpts = {
   path: "/",
 };
 
+/**
+ * Annonceur (entreprise › annonceur) : son espace est /annonceurs/espace, pas « Mon espace ».
+ * Les liens des écrans communs (factures, messages, retour de paiement…) y sont renvoyés.
+ */
+function advertiserRedirect(req: NextRequest): URL | null {
+  const p = req.nextUrl.pathname;
+  if (p !== "/mon-espace" && !p.startsWith("/mon-espace/")) return null;
+  if (p.startsWith("/mon-espace/paiement-test") || p.startsWith("/mon-espace/verification")) return null;
+  let profile: { accountType?: string; accountSubtype?: string } | null = null;
+  try { profile = JSON.parse(req.cookies.get(PROFILE)?.value || "null"); } catch { return null; }
+  if (profile?.accountType !== "entreprise" || profile?.accountSubtype !== "annonceur") return null;
+  const url = req.nextUrl.clone();
+  const map: [RegExp, string][] = [
+    [/^\/mon-espace\/publicite-services/, "/annonceurs/espace/fiche"],
+    [/^\/mon-espace\/factures(\/.*)?$/, "/annonceurs/espace/factures$1"],
+    [/^\/mon-espace\/messages(\/.*)?$/, "/annonceurs/espace/messages$1"],
+    [/^\/mon-espace\/profil/, "/annonceurs/espace/compte"],
+  ];
+  const hit = map.find(([re]) => re.test(p));
+  if (hit) url.pathname = p.replace(hit[0], hit[1]);
+  else if (p.startsWith("/mon-espace/publicite")) {
+    // Retour de paiement d'une recharge (?facture=…) : page Crédits ; sinon Mes publicités.
+    url.pathname = url.searchParams.has("facture") ? "/annonceurs/espace/credits" : "/annonceurs/espace/publicites";
+    url.searchParams.delete("tab");
+  } else {
+    url.pathname = "/annonceurs/espace";
+    if (!url.searchParams.has("bienvenue")) url.search = "";
+  }
+  return url;
+}
+
 export async function middleware(req: NextRequest) {
+  const toAdvertiser = advertiserRedirect(req);
+  if (toAdvertiser) return NextResponse.redirect(toAdvertiser, 307);
   const known = req.cookies.get(DID)?.value;
   const did = known && /^[\w-]{16,64}$/.test(known) ? known : crypto.randomUUID();
   req.headers.set("x-moboo-did", did);

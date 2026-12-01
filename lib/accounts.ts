@@ -67,13 +67,12 @@ export const ACCOUNT_TYPES: AccountTypeDef[] = [
   {
     key: "entreprise",
     title: "Entreprise",
-    tagline: "Agence immobilière, promoteur, annonceur…",
+    tagline: "Agence immobilière, promoteur…",
     question: "Quel type d'entreprise ?",
     subtypes: [
       { key: "agence", label: "Agence immobilière" },
       { key: "promoteur", label: "Promoteur immobilier" },
       { key: "autre", label: "Autre entreprise", hint: "Syndic, gestionnaire, notaire…" },
-      { key: "annonceur", label: "Annonceur", hint: "Je fais connaître mes produits ou services : meubles, banque, fibre…" },
     ],
     company: { label: "Raison sociale", placeholder: "Ex. Ivoire Habitat SARL", required: true },
     emailRequired: true,
@@ -126,7 +125,7 @@ export function accountTypeDef(key?: string | null): AccountTypeDef {
 /** « Entreprise · Promoteur immobilier » */
 export function accountLabel(a: { accountType?: string | null; accountSubtype?: string | null; accountRole?: string | null }, roleNames?: Record<string, string>) {
   const def = accountTypeDef(a.accountType);
-  const sub = def.subtypes.find((s) => s.key === a.accountSubtype)?.label;
+  const sub = def.subtypes.find((s) => s.key === a.accountSubtype)?.label ?? (a.accountSubtype === "annonceur" ? "Annonceur" : undefined);
   const role = def.roles?.find((r) => r.key === a.accountRole)?.label.replace(/^J'en suis (le )?/, "")
     ?? (a.accountSubtype === "annonceur" ? AD_SECTORS.find((x) => x.key === a.accountRole)?.label : undefined);
   // Nom du rôle renommé dans le back-office (Connexion et inscription → Rôles).
