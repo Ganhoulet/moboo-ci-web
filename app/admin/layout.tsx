@@ -13,6 +13,11 @@ import { getModerationSummary } from "./backoffice-actions";
 import { getDisputeCounts } from "./litiges/actions";
 import { getServicesBadges } from "./services/actions";
 import { getAm } from "./comptes/actions";
+import { TeamMobileNav, TeamSidebar } from "@/components/backoffice/team-nav";
+import { Icon } from "@/components/team-icons";
+import { SoundAlerts } from "@/components/backoffice/sound-alerts";
+import { teamGroupsFor } from "@/lib/team-space";
+
 
 export const metadata: Metadata = { title: "Back-office", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -54,6 +59,101 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
 
   const perms = account.permissions ?? [];
+  const path = headers().get("x-moboo-path") ?? "/admin";
+  // Back-office complet : réservé aux rôles qui ont la case « Accès au back-office complet »
+  // (Rôles et permissions). Avant la mise à jour de l'API, les rôles qui gèrent les rôles ET
+  // les réglages y gardent accès. Les autres travaillent dans l'Espace équipe (ep.moboo.ci) :
+  // toute adresse /admin/… y est renvoyée. Les droits restent vérifiés par l'API.
+  const fullAccess = perms.includes("backoffice") || (perms.includes("roles") && perms.includes("settings"));
+  const inTeam = headers().get("x-moboo-portal") === "equipe";
+  if (!fullAccess && !inTeam) redirect(path === "/admin" ? "/equipe" : "/equipe" + path.slice("/admin".length));
+  const amOnly = !fullAccess;
+  if (inTeam) {
+    const isAm = can(perms, "accounts");
+    const [amBadge, amSupport, mine] = await Promise.all([
+      isAm ? getAm<{ urgent: number; pending: number }>("/badge").catch(() => null) : null,
+      can(perms, "am.support") ? getAm<{ unread: number }>("/support?status=ouvert").catch(() => null) : null,
+      isAm ? getAm<{ name: string; avatarUrl: string | null; kinds: string[]; listingTypes: string[]; zones: string[]; team: { name: string } | null }>("/me").catch(() => null) : null,
+    ]);
+    // Spécialité de l'account manager : produits suivis (rien de réglé = tout ; le responsable voit tout).
+    const kinds = can(perms, "accounts.all") || !mine?.kinds?.length ? ["org", "event", "site"] : mine.kinds;
+    const KIND_NAME: Record<string, string> = { org: "Résidences meublées", event: "Espaces événementiels", site: "Annonces immobilières" };
+    const specialty = isAm ? [
+      mine?.kinds?.length ? mine.kinds.map((k) => KIND_NAME[k] ?? k).join(", ") : "Tous les produits",
+      mine?.listingTypes?.length ? mine.listingTypes.join(", ") : null,
+      mine?.zones?.length ? mine.zones.slice(0, 4).join(", ") + (mine.zones.length > 4 ? "…" : "") : null,
+    ].filter(Boolean).join(" · ") : null;
+    const groups = teamGroupsFor({
+      perms, hosts: kinds.includes("org") || kinds.includes("event"), ads: kinds.includes("site"),
+      badges: { urgent: amBadge?.urgent ?? 0, pending: amBadge?.pending ?? 0, support: amSupport?.unread ?? 0 },
+    });
+    const ok = canAccess(perms, path);
+    const avatar = mine?.avatarUrl ?? account.avatarUrl ?? null;
+    return (
+      <div className="min-h-[calc(100dvh-4rem)] bg-slate-50 pb-20 lg:pb-8">
+        <div className="mx-auto flex max-w-[1500px] gap-6 px-3 pt-4 sm:px-6 lg:pt-6">
+          {/* Colonne de gauche (ordinateur) : qui je suis, puis le menu de mes rubriques. */}
+          <aside className="hidden w-64 shrink-0 lg:block print:hidden">
+            <div className="sticky top-4 space-y-4">
+              <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-brand-800">Espace équipe Moboo</p>
+                <div className="mt-3 flex items-center gap-3">
+                  <Link href="/mon-espace/profil" className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-800 text-sm font-bold text-white" title="Mon profil (photo, coordonnées)">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : (displayName(account) || "M").slice(0, 2).toUpperCase()}
+                  </Link>
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-ink">{displayName(account)}</p>
+                    <p className="truncate text-xs text-muted">{account.adminRole?.name ?? "Équipe"}{mine?.team ? ` · ${mine.team.name}` : ""}</p>
+                  </div>
+                </div>
+                {specialty ? <p className="mt-2 text-[11px] font-medium leading-snug text-slate-500">{specialty}</p> : null}
+              </div>
+              <div className="rounded-2xl bg-white p-2 shadow-sm ring-1 ring-slate-200"><TeamSidebar groups={groups} /></div>
+              <div className="space-y-0.5 px-1 text-sm">
+                <Link href="/mon-espace/profil" className="flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-slate-600 hover:bg-white hover:text-ink"><Icon name="user" size={16} />Mon profil</Link>
+                <Link href="/admin/securite" className="flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-slate-600 hover:bg-white hover:text-ink"><Icon name="lock" size={16} />Sécurité</Link>
+                {!amOnly ? <a href="/admin?complet=1" className="flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-slate-600 hover:bg-white hover:text-ink"><Icon name="layout" size={16} />Back-office complet</a> : null}
+              </div>
+            </div>
+          </aside>
+
+          <div className="min-w-0 flex-1">
+            {/* Barre du haut : identité (téléphone), alertes sonores, raccourcis. */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-3 lg:hidden">
+                <Link href="/mon-espace/profil" className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-800 text-sm font-bold text-white">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : (displayName(account) || "M").slice(0, 2).toUpperCase()}
+                </Link>
+                <div>
+                  <p className="font-display font-black text-ink">Espace équipe Moboo</p>
+                  <p className="text-xs text-muted">{displayName(account)}{account.adminRole ? ` · ${account.adminRole.name}` : ""}</p>
+                </div>
+              </div>
+              <div className="ml-auto flex flex-wrap items-center gap-2 text-xs font-semibold">
+                <SoundAlerts />
+                <Link href="/mon-espace/profil" className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-ink ring-1 ring-slate-200 lg:hidden"><Icon name="user" size={14} />Profil</Link>
+                {!amOnly ? <a href="/admin?complet=1" className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-white lg:hidden"><Icon name="layout" size={14} />Back-office</a> : null}
+              </div>
+            </div>
+            <div className="mt-3 lg:hidden"><TeamMobileNav groups={groups} /></div>
+            <main className="mt-4 min-w-0">
+              {ok ? children : (
+                <div className="mx-auto max-w-lg rounded-2xl bg-white p-8 text-center shadow-sm ring-1 ring-slate-200">
+                  <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-slate-100 text-slate-500"><Icon name="lock" size={22} /></span>
+                  <h1 className="mt-3 font-display text-xl font-extrabold text-ink">Accès refusé</h1>
+                  <p className="mt-2 text-sm text-muted">Votre rôle ({account.adminRole?.name ?? "—"}) ne donne pas accès à cet écran.</p>
+                  <a href="/equipe" className="mt-5 inline-flex rounded-md bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800">Accueil de l’Espace équipe</a>
+                </div>
+              )}
+            </main>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const [settings, mod] = await Promise.all([
     getAdminSettings(),
     can(perms, "moderation") ? getModerationSummary() : Promise.resolve(null),
@@ -63,7 +163,24 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const am = can(perms, "accounts") ? await getAm<{ urgent: number; pending: number }>("/badge").catch(() => null) : null;
   const items: AdminNavItem[] = [
     { href: "/admin", label: "Tableau de bord", icon: "dashboard" },
+    // Espace équipe (ep.moboo.ci) : la vue allégée de chaque membre de l'équipe, selon son rôle.
+    { href: "/equipe", label: "Ouvrir l’Espace équipe", icon: "users" },
     // Statistiques (façon Zillow / Airbnb) : indicateurs, recherches, professionnels.
+    // Intelligence immobilière : marché Moboo.ci en direct par zone, type et prix (version avancée de l'accueil Moboo Pro).
+    { href: "/admin/intelligence", label: "Intelligence immobilière", icon: "gauge", group: "intel" },
+    { href: "/admin/intelligence", label: "Tableau de bord du marché", icon: "gauge", child: true, group: "intel" },
+    { href: "/admin/intelligence/catalogues", label: "Catalogues des agences", icon: "gauge", child: true, group: "intel" },
+    { href: "/admin/intelligence/chiffres-publies", label: "Chiffres publiés", icon: "gauge", child: true, group: "intel" },
+    { href: "/admin/intelligence/releves", label: "Relevés du marché", icon: "gauge", child: true, group: "intel" },
+    // Finances : tout l'argent qui passe par Moboo (Jèko, Money Fusion), pour la comptabilité.
+    { href: "/admin/finances", label: "Finances", icon: "card", group: "finances" },
+    ...[
+      ["/admin/finances", "Tableau de bord"],
+      ["/admin/finances/journal", "Journal des paiements"],
+      ["/admin/finances/abonnements", "Abonnements et forfaits"],
+      ["/admin/finances/agences", "Agences : loyers en ligne"],
+      ["/admin/reglages/paymentProvider", "Prestataire de paiement"],
+    ].map(([href, label]) => ({ href, label, icon: "card", child: true, group: "finances" })),
     { href: "/admin/statistiques", label: "Statistiques", icon: "gauge", group: "stats" },
     { href: "/admin/statistiques/recherches", label: "Recherches", icon: "gauge", child: true, group: "stats" },
     { href: "/admin/statistiques/professionnels", label: "Professionnels", icon: "gauge", child: true, group: "stats" },
@@ -84,6 +201,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/accueil", label: "Page d’accueil", icon: "layout", group: "apparence" },
     { href: "/admin/accueil/menu", label: "Menus et pied de page", icon: "layout", child: true, group: "apparence" },
     { href: "/admin/accueil/resultats", label: "Affichage des résultats", icon: "layout", child: true, group: "apparence" },
+    { href: "/admin/pages-site", label: "Pages du site", icon: "layout", child: true, group: "apparence" },
+    { href: "/admin/pages-site#nouvelle", label: "Créer une page", icon: "layout", child: true, group: "apparence" },
     // Centre d'aide (moboo.ci/aide) : guides et questions fréquentes par public.
     // Espace « Moboo.ci pour les professionnels » (façon Zillow Partners).
     { href: "/admin/professionnels", label: "Espace professionnels", icon: "megaphone", group: "pros" },
@@ -108,6 +227,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     // Documents imprimables : livres blancs, ebooks, magazines de quartier (export PDF).
     { href: "/admin/documents", label: "Documents imprimables", icon: "layout", group: "documents" },
     { href: "/admin/documents/nouveau", label: "Nouveau document", icon: "layout", child: true, group: "documents" },
+    { href: "/admin/fiches", label: "Fiches d’annonces (A4, A3…)", icon: "layout", child: true, group: "documents" },
     // Marketing terrain : affiches QR à poser (agents, agences, annonces, pages SEO) et comptage des scans.
     { href: "/admin/affiches-qr", label: "Marketing terrain", icon: "megaphone", group: "terrain" },
     { href: "/admin/affiches-qr", label: "Affiches QR (agents, annonces)", icon: "megaphone", child: true, group: "terrain" },
@@ -162,10 +282,15 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/comptes/parcours", label: "Parcours de démarrage", icon: "users", child: true, group: "comptes" },
     { href: "/admin/comptes/studio", label: "Studio de publication", icon: "users", child: true, group: "comptes" },
     { href: "/admin/comptes/liens-rapides", label: "Liens rapides", icon: "users", child: true, group: "comptes" },
+    { href: "/admin/comptes/publicite", label: "Vendre un emplacement pub", icon: "users", child: true, group: "comptes" },
     { href: "/admin/comptes/opportunites", label: "Centre des opportunités", icon: "users", child: true, group: "comptes" },
+    { href: "/admin/comptes/support", label: "Support de mes clients", icon: "users", child: true, group: "comptes" },
+    { href: "/admin/comptes/academie", label: "Académie (messages)", icon: "users", child: true, group: "comptes" },
+    { href: "/admin/comptes/guide", label: "Guide de l’account manager", icon: "users", child: true, group: "comptes" },
     { href: "/admin/comptes/taches", label: "Tâches", icon: "users", child: true, group: "comptes" },
     { href: "/admin/comptes/equipes", label: "Équipes et zones", icon: "users", child: true, group: "comptes" },
     { href: "/admin/comptes/performance", label: "Objectifs et performance", icon: "users", child: true, group: "comptes" },
+    { href: "/admin/comptes/journal", label: "Mes actions (journal)", icon: "users", child: true, group: "comptes" },
     { href: "/admin/comptes/reglages", label: "Réglages", icon: "users", child: true, group: "comptes" },
     // Formulaires : champs de publication et onglets de l'espace membre.
     { href: "/admin/formulaires", label: "Formulaires", icon: "layout", group: "formulaires" },
@@ -198,6 +323,21 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     // Vérification des comptes (demandes + réglages).
     { href: "/admin/verifications", label: "Vérification des comptes", icon: "shield", group: "verifications" },
     { href: "/admin/verifications/reglages", label: "Réglages", icon: "shield", child: true, group: "verifications" },
+    // Moboo Pro : ce que géraient les extensions WordPress de l'application pro.
+    // Placé avant « Application mobile » : ses pages /admin/application/*-pro ouvrent ce groupe.
+    { href: "/admin/moboo-pro", label: "Moboo Pro", icon: "phone", group: "moboo-pro" },
+    ...[
+      ["/admin/moboo-pro", "Agences et liens"],
+      ["/admin/moboo-pro/comptes", "Comptes"],
+      ["/admin/moboo-pro/notifications", "Notifications"],
+      ["/admin/moboo-pro/demandes-gestion", "Confier ma gestion"],
+      ["/admin/moboo-pro/departs", "Départs signalés"],
+      ["/admin/services/support?app=moboo_pro", "Support"],
+      ["/admin/services/application", "Fonctions de l’application"],
+      ["/admin/application/bascule-pro", "Bascule vers Render"],
+      ["/admin/application/forfaits-pro", "Forfaits"],
+      ["/admin/application/annonces-pro", "Annonces de l’application"],
+    ].map(([href, label]) => ({ href, label, icon: "phone", child: true, group: "moboo-pro" })),
     // Application mobile Moboo.ci : statistiques, passerelle Houzi, push, contacts.
     { href: "/admin/application", label: "Application mobile", icon: "phone", group: "application" },
     ...[
@@ -208,9 +348,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       ["/admin/application/videos", "Vidéos des annonces"],
       ["/admin/application/contacts", "Contacts"],
       ["/admin/application/appareils", "Appareils"],
-      ["/admin/application/bascule-pro", "Bascule Moboo Pro"],
-      ["/admin/application/forfaits-pro", "Forfaits Moboo Pro"],
-      ["/admin/application/annonces-pro", "Annonces Moboo Pro"],
     ].map(([href, label]) => ({ href, label, icon: "phone", child: true, group: "application" })),
     // Rubriques, chacune suivie de ses sous-rubriques (ex. modèles d'e-mails).
     ...(settings?.schema ?? []).filter((s) => !s.parent && !s.hidden).flatMap((s) => {
@@ -228,7 +365,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   ];
   // Menu limité aux rubriques du rôle ; une adresse ouverte directement sans droit affiche « Accès refusé ».
   const visible = items.filter((it) => canAccess(perms, it.href));
-  const path = headers().get("x-moboo-path") ?? "/admin";
   const allowed = canAccess(perms, path);
 
   return (
@@ -239,6 +375,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <span className="font-display text-lg font-black text-white">Moboo</span>
             <span className="text-xs font-semibold text-slate-400">Back-office</span>
           </div>
+          <div className="px-4 pb-3 lg:pt-1"><SoundAlerts compact /></div>
           <AdminNav items={visible} />
           <p className="hidden px-4 py-5 text-xs text-slate-500 lg:block">
             Connecté : {displayName(account)}

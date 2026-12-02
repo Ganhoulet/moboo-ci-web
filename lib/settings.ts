@@ -106,8 +106,8 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   branding: {
     siteName: "Moboo.ci", logoUrl: "", logoHeight: 32, faviconUrl: "",
     footerTagline: "Louer, acheter, réserver — l’immobilier en Côte d’Ivoire.",
-    seoTitle: "Moboo.ci — Louer, acheter & réserver en Côte d’Ivoire",
-    seoDescription: "L’immobilier en Côte d’Ivoire : biens à louer, à vendre, résidences meublées et espaces événementiels. Réservation en ligne sécurisée quand c’est possible.",
+    seoTitle: "Location, vente, meublés à Abidjan et en Côte d’Ivoire | Moboo.ci",
+    seoDescription: "Appartements, maisons, villas et studios à louer ou à vendre, meublés et terrains à Abidjan et en Côte d’Ivoire. Contact direct avec agences et propriétaires.",
   },
   header: {
     headerStyle: "classic", headerLayout: "container", navAlign: "center", headerAddress: "", headerHours: "",
@@ -140,8 +140,8 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     bannerStyle: "mosaic",
     showVideo: true, showFeatures: true, showMap: true, showVisitForm: true, showContactForm: true,
     showSimilar: true, similarCount: 4, videoAutoplay: "muted",
-    waListing: "Bonjour {prenom}, je suis intéressé(e) par votre annonce « {titre} » ({type}, réf. {ref}) vue sur Moboo.ci : {lien}",
-    waFurnished: "Bonjour {prenom}, je souhaite réserver « {titre} » ({ville}), vu sur Moboo.ci. Est-il disponible ? {lien}",
+    waListing: "Bonjour, je suis intéressé(e) par [{titre}] {lien}",
+    waFurnished: "Bonjour, je souhaite réserver [{titre}]. Est-il disponible ? {lien}",
     waAgent: "Bonjour {prenom}, je vous ai trouvé sur Moboo.ci et j’aimerais échanger avec vous au sujet d’un bien : {lien}",
     waAgency: "Bonjour {nom}, j’ai découvert votre agence sur Moboo.ci et je cherche un bien. Pouvez-vous m’aider ? {lien}",
     waLinkBase: "",

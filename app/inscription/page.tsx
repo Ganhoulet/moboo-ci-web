@@ -19,6 +19,8 @@ export const dynamic = "force-dynamic";
 export default async function InscriptionPage({ searchParams }: { searchParams: { profil?: string; next?: string; type?: string; tel?: string } }) {
   const account = getSession();
   // Suite du parcours après l'inscription (ex. publier une annonce depuis /publier).
+  // Annonceurs : inscription à part (Espace annonceur), sans choix du type de compte.
+  if (searchParams.type === "annonceur") redirect("/annonceurs/inscription");
   const next = searchParams.next ? safeNext(searchParams.next) : undefined;
   // Compte déjà configuré : l'inscription n'a plus lieu d'être (sauf changement de profil).
   if (account?.onboarded && searchParams.profil !== "modifier") redirect(next ?? "/mon-espace");

@@ -28,6 +28,7 @@ export const MEMBER_ACTIONS: MemberAction[] = [
   { key: "ads.showcase", label: "Mettre une annonce en vitrine", tab: "publicite" },
   { key: "ads.partner", label: "Devenir partenaire de zone", tab: "publicite" },
   { key: "ads.campaigns", label: "Créer des bannières publicitaires", tab: "publicite" },
+  { key: "ads.placements", label: "Acheter des emplacements publicitaires (accueil, fiches, meublés, guides, espace pro, e-mails)", tab: "publicite" },
   { key: "api.keys", label: "Créer des clés API et webhooks", tab: "api" },
   { key: "profile.edit", label: "Modifier son profil (nom, photo, coordonnées)", tab: "profil" },
   { key: "profile.password", label: "Créer ou changer son mot de passe", tab: "profil" },

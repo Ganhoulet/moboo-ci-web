@@ -48,3 +48,16 @@ export async function listWaTemplatesAction(): Promise<{ ok: boolean; error?: st
   const r = await authedFetch("/site/admin/messaging/whatsapp-templates", { method: "GET" });
   return r.ok ? r.data : { ok: false, error: err(r.data), items: [] };
 }
+
+export interface OtpLogRow {
+  id: string; phone: string; channel: string | null; delivery: string | null; source: "site" | "app";
+  createdAt: string; used: boolean; purpose: string;
+}
+export interface OtpLog { page: number; pages: number; total: number; last24: Record<string, number>; rows: OtpLogRow[] }
+
+/** Journal des codes de vérification (canal, essais, erreurs des fournisseurs). */
+export async function getOtpLog(params: Record<string, string | undefined>): Promise<OtpLog | null> {
+  const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]).toString();
+  const r = await authedFetch(`/site/admin/messaging/otp-log${qs ? `?${qs}` : ""}`, { method: "GET" });
+  return r.ok ? (r.data as OtpLog) : null;
+}

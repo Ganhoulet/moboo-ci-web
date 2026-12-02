@@ -4,7 +4,7 @@
 
 import { DEFAULT_LOCATIONS, DEFAULT_MENU_STYLE, normalizeMenus, type MenuLocation, type MenuStyle, type SiteMenu } from "./menus";
 
-export type FieldType = "text" | "textarea" | "html" | "image" | "url" | "number" | "bool" | "select" | "multi" | "list";
+export type FieldType = "text" | "textarea" | "html" | "image" | "url" | "number" | "bool" | "select" | "multi" | "list" | "color" | "icon";
 
 export interface BlockField {
   key: string;
@@ -27,6 +27,8 @@ export interface BlockDef {
   description: string;
   fields: BlockField[];
   defaults: Record<string, unknown>;
+  /** « base » : élément de base (titre, image, bouton…), montré en tuiles en tête de la bibliothèque. */
+  group?: "base" | "immo" | "sections";
 }
 
 export interface Section { id: string; type: string; enabled: boolean; props: Record<string, any> }
@@ -69,7 +71,16 @@ const common: BlockField[] = [
   { key: "background", label: "Fond de la section", type: "select", options: BG },
 ];
 
-export const BLOCKS: BlockDef[] = [
+const COUNTERS = [
+  { value: "listings", label: "Annonces en ligne" }, { value: "agencies", label: "Agences" }, { value: "agents", label: "Agents" },
+  { value: "promoters", label: "Promoteurs" }, { value: "hosts", label: "Résidences et espaces" }, { value: "offices", label: "Bureaux et commerces" },
+  { value: "cities", label: "Villes" }, { value: "commission", label: "0 % de commission" },
+];
+
+import { BASE_BLOCKS } from "./base-blocks";
+import { IMMO_BLOCKS } from "./immo-blocks";
+
+const SECTION_BLOCKS: BlockDef[] = [
   {
     type: "hero", label: "Bandeau de recherche", icon: "🔎",
     description: "Grand titre, image de fond et recherche à onglets (Louer, Acheter, Meublés…).",
@@ -80,13 +91,14 @@ export const BLOCKS: BlockDef[] = [
       { key: "tabs", label: "Onglets de recherche", type: "multi", options: HERO_TABS },
       { key: "placeholder", label: "Texte du champ de recherche", type: "text" },
       { key: "chips", label: "Recherches rapides", type: "list", itemLabel: "Lien", fields: [{ key: "label", label: "Texte", type: "text" }, { key: "href", label: "Lien", type: "url" }] },
-      { key: "showStats", label: "Afficher les chiffres (annonces, pros, villes)", type: "bool" },
+      { key: "showStats", label: "Afficher les chiffres sous la recherche (annonces, agences…)", type: "bool" },
+      { key: "hiddenCounters", label: "Chiffres masqués (cliquer pour masquer / afficher)", type: "multi", options: COUNTERS },
     ],
     defaults: {
       title: "Trouvez le lieu qui vous ressemble",
       subtitle: "Location, vente, meublés et espaces événementiels partout en Côte d’Ivoire. Réservation en ligne quand c’est possible.",
       images: [], tabs: ["rent", "sale", "furnished", "event", "land", "commercial"],
-      placeholder: "Commune, quartier ou ville", showStats: true,
+      placeholder: "Commune, quartier ou ville", showStats: false,
       chips: [
         { label: "Studio à Cocody", href: "/annonces?transaction=rent&propertyType=studio&q=Cocody" },
         { label: "Villa à vendre", href: "/annonces?transaction=sale&propertyType=villa" },
@@ -273,6 +285,7 @@ export const BLOCKS: BlockDef[] = [
     description: "Nombre d’annonces, de pros, de villes (automatique) ou chiffres libres.",
     fields: [
       { key: "mode", label: "Source", type: "select", options: [{ value: "auto", label: "Automatique" }, { value: "manual", label: "Chiffres libres" }] },
+      { key: "hiddenCounters", label: "Automatique : chiffres masqués (cliquer pour masquer / afficher)", type: "multi", options: COUNTERS },
       { key: "items", label: "Chiffres libres", type: "list", itemLabel: "Chiffre", fields: [{ key: "value", label: "Valeur", type: "text" }, { key: "label", label: "Libellé", type: "text" }] },
       ...common,
     ],
@@ -366,6 +379,8 @@ export const BLOCKS: BlockDef[] = [
   },
 ];
 
+/** Éléments de base d'abord, puis les sections prêtes à l'emploi. */
+export const BLOCKS: BlockDef[] = [...BASE_BLOCKS, ...IMMO_BLOCKS, ...SECTION_BLOCKS];
 export const blockDef = (type: string) => BLOCKS.find((b) => b.type === type);
 
 let seq = 0;
@@ -453,6 +468,13 @@ export function normalizeHome(c: PageContent | null | undefined): PageContent {
   return {
     sections: c.sections.filter((s) => blockDef(s.type)).map((s) => ({ ...s, props: { ...structuredClone(blockDef(s.type)!.defaults), ...(s.props ?? {}) } })),
   };
+}
+
+/** Retire, à toute profondeur, les éléments de liste masqués dans le constructeur (« Masquer »). */
+export function stripHidden<T>(v: T): T {
+  if (Array.isArray(v)) return v.filter((x) => !(x && typeof x === "object" && (x as any)._hidden)).map(stripHidden) as T;
+  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, stripHidden(x)])) as T;
+  return v;
 }
 
 export function normalizeChrome(c: Partial<ChromeContent> | null | undefined): ChromeContent {

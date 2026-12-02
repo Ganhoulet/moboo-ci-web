@@ -21,7 +21,7 @@ export default async function MesAnnonces({ searchParams }: { searchParams: { st
   const account = getSession()!;
   await requireSpace(account.accountType, "annonces");
 
-  // Retour de paiement (publication / vedette) : la facture est re-vérifiée auprès de Money Fusion.
+  // Retour de paiement (publication / vedette) : la facture est re-vérifiée auprès du prestataire de paiement.
   const invoice = searchParams.facture ? await getMyInvoice(searchParams.facture) : null;
   const [mine, plan] = await Promise.all([listMyListings(), getMySubscription()]);
   const all = mine?.items ?? [];

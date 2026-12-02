@@ -43,7 +43,7 @@ export function ProPlanBuy({ kind, unit, color, label, disabled, withMonths, wit
   );
 }
 
-/** Retour du paiement : suit la confirmation (MoneyFusion peut prendre quelques secondes). */
+/** Retour du paiement : suit la confirmation (le prestataire de paiement peut prendre quelques secondes). */
 export function ProPaymentWatch({ id }: { id: number }) {
   const [statut, setStatut] = useState("en_attente");
   useEffect(() => {

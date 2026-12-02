@@ -7,6 +7,7 @@ import { toggleFavorite, useFavorites } from "@/lib/favorites";
 import { toggleAccountFavoriteAction } from "@/app/mon-espace/actions";
 import type { Property } from "@/lib/property";
 import { img, imgProps } from "@/lib/img";
+import { shareUrlOf } from "@/lib/listing-url";
 
 /* ─── Briques ──────────────────────────────────────────────────────────── */
 
@@ -210,7 +211,7 @@ export function MobileGallery({
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M19 12H5M11 18l-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
         <div className="pointer-events-auto flex gap-2">
-          <ShareCircle title={property.title} />
+          <ShareCircle title={property.title} slug={property.shareSlug} />
           <FavoriteCircle property={property} />
         </div>
       </div>
@@ -248,14 +249,14 @@ export function MobileGallery({
   );
 }
 
-function ShareCircle({ title }: { title: string }) {
+function ShareCircle({ title, slug }: { title: string; slug?: string | null }) {
   const [copied, setCopied] = useState(false);
   return (
     <button
       type="button"
       aria-label={copied ? "Lien copié" : "Partager"}
       onClick={async () => {
-        const url = window.location.href;
+        const url = shareUrlOf(window.location.href, title, slug);
         try {
           if (navigator.share) await navigator.share({ title, text: `${title} — Moboo.ci`, url });
           else {

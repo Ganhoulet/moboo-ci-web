@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { BlockField } from "@/lib/page-blocks";
 import { uploadImageAction } from "@/app/mon-espace/actions";
+import { ICON_NAMES, SiteIcon } from "@/components/site-icon";
 
 export type Opt = { value: string; label: string };
 
@@ -60,6 +61,27 @@ export function FieldEditor({ f, value, onChange, types }: { f: BlockField; valu
           {f.label}
         </label>
       );
+    case "color": {
+      const v = typeof value === "string" ? value : "";
+      return (
+        <div className="flex items-center gap-2">
+          <input type="color" className="h-9 w-12 cursor-pointer rounded border border-slate-300" value={/^#[0-9a-f]{6}$/i.test(v) ? v : "#ffffff"} onChange={(e) => onChange(e.target.value)} />
+          <input className="input w-32 text-sm" placeholder="Par défaut" value={v} onChange={(e) => onChange(e.target.value)} />
+          {v ? <button type="button" onClick={() => onChange("")} className="text-xs font-semibold text-slate-500 hover:underline">Par défaut</button> : null}
+        </div>
+      );
+    }
+    case "icon":
+      return (
+        <div className="grid max-h-40 grid-cols-8 gap-1 overflow-y-auto rounded-md border border-slate-200 p-1.5">
+          <button type="button" onClick={() => onChange("")} title="Aucune" className={"grid h-8 place-items-center rounded text-xs " + (!value ? "bg-brand-100 ring-1 ring-brand-400" : "hover:bg-slate-100")}>∅</button>
+          {ICON_NAMES.map((n) => (
+            <button key={n} type="button" title={n} onClick={() => onChange(n)} className={"grid h-8 place-items-center rounded " + (value === n ? "bg-brand-100 ring-1 ring-brand-400" : "hover:bg-slate-100")}>
+              <SiteIcon value={n} size={18} />
+            </button>
+          ))}
+        </div>
+      );
     case "textarea":
       return <textarea className="input min-h-[80px] text-sm" value={value ?? ""} onChange={(e) => onChange(e.target.value)} />;
     case "html":
@@ -98,12 +120,13 @@ export function FieldEditor({ f, value, onChange, types }: { f: BlockField; valu
       return (
         <div className="space-y-3">
           {items.map((it, i) => (
-            <div key={i} className="rounded-lg border border-slate-200 bg-slate-50/60 p-3">
+            <div key={i} className={"rounded-lg border p-3 " + (it?._hidden ? "border-dashed border-slate-300 bg-slate-100 opacity-70" : "border-slate-200 bg-slate-50/60")}>
               <div className="mb-2 flex items-center justify-between text-xs font-semibold text-slate-500">
-                <span>{f.itemLabel ?? "Élément"} {i + 1}{it?.title || it?.label || it?.name ? ` · ${it.title || it.label || it.name}` : ""}</span>
+                <span>{f.itemLabel ?? "Élément"} {i + 1}{it?.title || it?.label || it?.name ? ` · ${it.title || it.label || it.name}` : ""}{it?._hidden ? <span className="ml-2 rounded bg-slate-600 px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">Masqué</span> : null}</span>
                 <span className="flex gap-2">
                   <button type="button" disabled={i === 0} onClick={() => move(i, -1)} className="disabled:opacity-30" aria-label="Monter">▲</button>
                   <button type="button" disabled={i === items.length - 1} onClick={() => move(i, 1)} className="disabled:opacity-30" aria-label="Descendre">▼</button>
+                  <button type="button" onClick={() => set(i, { _hidden: !it?._hidden })} className="text-slate-700" title={it?._hidden ? "Rendre visible au public" : "Cacher au public sans supprimer"}>{it?._hidden ? "Afficher" : "Masquer"}</button>
                   <button type="button" onClick={() => onChange(items.filter((_, j) => j !== i))} className="text-red-600">Supprimer</button>
                 </span>
               </div>
