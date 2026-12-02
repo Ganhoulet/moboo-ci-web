@@ -7,7 +7,7 @@ export interface EventSettings {
   depositPercent: number; optionHours: number; soldeDaysBefore: number; soldeNoticeDays: number;
   releaseHoursAfterEnd: number; freeCancelDays: number; halfCancelDays: number; halfCancelPercent: number;
   commissionPercent: number;
-  directMode: number; fullOnlineOption: number; depositMinPercent: number;
+  directMode: number; fullOnlineOption: number; depositMinPercent: number; autoRefund: number;
 }
 export interface Saison { label: string; from: string; to: string }
 
@@ -21,7 +21,7 @@ const FIELDS: [keyof EventSettings, string, string][] = [
   ["freeCancelDays", "Annulation remboursée à 100 %", "jusqu’à N jours avant"],
   ["halfCancelDays", "Annulation partiellement remboursée", "jusqu’à N jours avant"],
   ["halfCancelPercent", "Part remboursée dans ce cas", "%"],
-  ["commissionPercent", "Commission Moboo", "% du prix total, retenue sur la part de l’hôte (toutes les réservations Moboo Event)"],
+  ["commissionPercent", "Commission Moboo (clients Moboo.ci)", "% du prix total, prise sur l’acompte ; jamais sur le lien du propriétaire"],
 ];
 
 function Save() {
@@ -53,6 +53,16 @@ export function EventSettingsForm({ s, saisons }: { s: EventSettings; saisons: S
             <option value="1">Oui : le client peut choisir de tout payer en ligne</option>
             <option value="0">Non</option>
           </select>
+        </label>
+        <label className="block text-sm font-semibold text-ink">
+          Remboursement des clients
+          <select name="autoRefund" defaultValue={String(s.autoRefund ?? 1)} className="input mt-1 w-full sm:w-auto">
+            <option value="1">Automatique : renvoyé sur le mobile money du client dès l’annulation</option>
+            <option value="0">À la main : l’équipe rembourse elle-même</option>
+          </select>
+          <span className="mt-1 block text-xs font-normal text-muted">
+            Le remboursement part sur le numéro du client, chez l’opérateur avec lequel il a payé. S’il ne peut pas partir, il apparaît dans « Remboursements » pour l’équipe.
+          </span>
         </label>
       </section>
       <section className="grid gap-3 rounded-xl bg-white p-4 ring-1 ring-slate-200 sm:grid-cols-2">

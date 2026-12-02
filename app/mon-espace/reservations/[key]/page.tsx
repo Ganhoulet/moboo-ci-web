@@ -20,8 +20,9 @@ const ESCROW: Record<string, string> = {
   REFUNDED: "Remboursé",
   FAILED: "Paiement échoué",
   EXPIRED: "Lien expiré : acompte non payé à temps",
-  LATE_PAID: "Payé après l’annulation : remboursement en cours par l’équipe Moboo",
-  REFUND_DUE: "Remboursement par l’équipe Moboo",
+  LATE_PAID: "Payé après l’annulation : remboursement en cours",
+  REFUND_DUE: "Remboursement en cours par l’équipe Moboo",
+  REFUND_SENDING: "Remboursement envoyé sur votre mobile money, en cours",
 };
 
 /** Mon espace → Réservation : étapes, montants, acompte, annulation, litige. */

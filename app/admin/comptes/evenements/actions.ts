@@ -22,7 +22,23 @@ export async function cancelEventAction(id: string, motif: string): Promise<R> {
   return { ok: true };
 }
 
-const KEYS = ["depositPercent", "optionHours", "soldeDaysBefore", "soldeNoticeDays", "releaseHoursAfterEnd", "freeCancelDays", "halfCancelDays", "halfCancelPercent", "commissionPercent", "directMode", "fullOnlineOption", "depositMinPercent"] as const;
+/** Relance le versement automatique d'un remboursement (après un échec). */
+export async function retryRefundAction(depositId: string): Promise<R> {
+  const { ok, data } = await authedFetch(`/site/admin/event-online/remboursements/${encodeURIComponent(depositId)}/relancer`, { method: "POST" });
+  if (!ok) return { ok: false, error: err(data, "Relance impossible.") };
+  revalidatePath("/admin/comptes/evenements/remboursements");
+  return { ok: true, error: (data as any)?.status };
+}
+
+/** Note un remboursement fait à la main par l'équipe. */
+export async function markRefundDoneAction(depositId: string, ref: string): Promise<R> {
+  const { ok, data } = await authedFetch(`/site/admin/event-online/remboursements/${encodeURIComponent(depositId)}/fait`, { method: "POST", body: JSON.stringify({ ref }) });
+  if (!ok) return { ok: false, error: err(data, "Enregistrement impossible.") };
+  revalidatePath("/admin/comptes/evenements/remboursements");
+  return { ok: true };
+}
+
+const KEYS = ["depositPercent", "optionHours", "soldeDaysBefore", "soldeNoticeDays", "releaseHoursAfterEnd", "freeCancelDays", "halfCancelDays", "halfCancelPercent", "commissionPercent", "directMode", "fullOnlineOption", "depositMinPercent", "autoRefund"] as const;
 
 /** Réglages des réservations d'espaces en ligne + périodes de haute saison. */
 export async function saveEventSettingsAction(_prev: R | null, formData: FormData): Promise<R> {
