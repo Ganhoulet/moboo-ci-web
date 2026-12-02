@@ -11,6 +11,9 @@ export interface TrackedEvent {
   progress: { steps: TrackedStep[]; current: string };
   dispute: { id: string; number: string; status: string } | null;
   alerts: string[]; managerName?: string | null;
+  /** DIRECT = reste payé au propriétaire après la visite ; MOBOO = tout payé en ligne. */
+  mode?: "DIRECT" | "MOBOO";
+  resteRecuAt?: string | null; resteRecuMontant?: number | null; restePayeAt?: string | null; restePayeMontant?: number | null;
 }
 
 const when = (iso: string | null) =>
@@ -35,6 +38,7 @@ export function TrackedEventCard({ e, actions }: { e: TrackedEvent; actions?: Re
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-bold text-sky-900">{e.mode === "DIRECT" ? "Reste au propriétaire" : "Tout payé par Moboo"}</span>
           <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-800">{STATUT[e.statut] ?? e.statut}{e.annuleePar ? ` (${e.annuleePar.toLowerCase()})` : ""}</span>
           {e.alerts.map((a) => <span key={a} className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">⚠ {a}</span>)}
           {e.dispute ? <Link href={`/admin/litiges/${e.dispute.id}`} className="rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-900">Litige {e.dispute.number}</Link> : null}
@@ -44,11 +48,17 @@ export function TrackedEventCard({ e, actions }: { e: TrackedEvent; actions?: Re
       <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-6">
         <div className="rounded-lg bg-slate-50 p-2"><dt className="text-xs text-muted">Prix total</dt><dd className="font-bold text-ink">{fcfa(m.total)}</dd></div>
         <div className="rounded-lg bg-slate-50 p-2"><dt className="text-xs text-muted">Acompte</dt><dd className="font-bold text-ink">{fcfa(m.acompte)}</dd></div>
-        <div className="rounded-lg bg-slate-50 p-2"><dt className="text-xs text-muted">Solde</dt><dd className="font-bold text-ink">{fcfa(m.solde)}</dd></div>
+        <div className="rounded-lg bg-slate-50 p-2"><dt className="text-xs text-muted">{e.mode === "DIRECT" ? "Reste (au propriétaire)" : "Solde"}</dt><dd className="font-bold text-ink">{fcfa(m.solde)}</dd></div>
         <div className="rounded-lg bg-slate-50 p-2"><dt className="text-xs text-muted">Encaissé par Moboo</dt><dd className="font-bold text-ink">{fcfa(m.encaisse)}</dd></div>
         <div className="rounded-lg bg-brand-50 p-2"><dt className="text-xs text-muted">Commission Moboo</dt><dd className="font-bold text-brand-900">{fcfa(m.commission)}</dd></div>
         <div className="rounded-lg bg-emerald-50 p-2"><dt className="text-xs text-muted">Part de l’hôte</dt><dd className="font-bold text-emerald-900">{fcfa(m.hostPart)}</dd></div>
       </dl>
+      {e.mode === "DIRECT" && m.solde > 0 && (e.restePayeAt || e.resteRecuAt) ? (
+        <p className="text-xs text-slate-700">
+          Reste : {e.restePayeAt ? `client : payé ${fcfa(e.restePayeMontant ?? 0)} le ${when(e.restePayeAt)}` : "client : pas encore confirmé"}
+          {" · "}{e.resteRecuAt ? `propriétaire : reçu ${fcfa(e.resteRecuMontant ?? 0)} le ${when(e.resteRecuAt)}` : "propriétaire : pas encore confirmé"}
+        </p>
+      ) : null}
       {m.rembourse || m.aRembourser ? (
         <p className="text-xs font-semibold text-red-700">
           {m.rembourse ? `À rembourser au client (annulation) : ${fcfa(m.rembourse)}. ` : ""}

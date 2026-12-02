@@ -8,6 +8,7 @@ import { answerArrivalAction, getMyBooking, sharePositionAction } from "../actio
 import { ArrivalAnswer } from "@/components/arrival-answer";
 import { cancellationPolicy } from "@/lib/booking-policy";
 import { ArrivalGuide } from "@/components/arrival-guide";
+import { RestePanel } from "@/components/reste-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -120,10 +121,15 @@ export default async function BookingDetail({ params }: { params: { key: string 
         </section>
       ) : null}
 
+      {b.kind === "event" && b.reste?.mode === "DIRECT" && (b.stage === "confirmed" || b.stage === "ongoing" || b.stage === "completed") ? <RestePanel bookingKey={b.key} reste={b.reste} /> : null}
+
       {disputeOpen ? (
         <p className="rounded-2xl bg-violet-50 p-4 text-sm text-violet-900">Un litige est en cours pour cette réservation. <Link href={`/mon-espace/reservations/litige/${b.dispute!.id}`} className="font-semibold underline">Suivre le litige</Link></p>
       ) : b.canDispute ? (
-        <DisputeForm bookingKey={b.key} categories={b.categories} outcomes={b.outcomes} intro={settings.disputes.intro} />
+        <DisputeForm bookingKey={b.key} categories={b.categories} outcomes={b.outcomes} intro={settings.disputes.intro}
+          {...(b.kind === "event" && b.reste?.mode === "DIRECT" && !b.reste.payeAt && !b.reste.recuAt
+            ? { preset: { category: "not_as_described", outcome: "refund_full" }, buttonLabel: "Salle non conforme à l’annonce / autre problème" }
+            : {})} />
       ) : null}
     </div>
   );

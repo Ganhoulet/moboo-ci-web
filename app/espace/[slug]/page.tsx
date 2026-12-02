@@ -74,7 +74,7 @@ export default async function EspacePage({ params }: { params: { slug: string } 
   const [occupied, similar, cond] = await Promise.all([
     getEspaceOccupied(e.id),
     similarEspaces({ commune: e.commune, excludeId: e.id }).catch(() => []),
-    getEspaceConditions(),
+    getEspaceConditions(e.id),
   ]);
   const typeLabel = TYPE_LABEL[e.type] ?? "Espace";
 
@@ -91,7 +91,16 @@ export default async function EspacePage({ params }: { params: { slug: string } 
   const steps = [
     { title: "Envoyez votre demande", text: "Choisissez la date et le type d'événement : c'est gratuit et sans engagement." },
     { title: "Le propriétaire confirme", text: "Il valide la date et le prix depuis son appli Moboo Event." },
-    { title: `Bloquez la date avec ${cond.depositPercent} % d'acompte`, text: `Paiement par mobile money, gardé par Moboo jusqu'après l'événement. Le solde se paie en ligne ${cond.soldeDaysBefore} jours avant.` },
+    ...(cond.mode === "DIRECT"
+      ? [
+        { title: `Bloquez la date avec ${cond.depositPercent} % d'acompte`, text: "Paiement par mobile money, gardé par Moboo jusqu'après l'événement." },
+        {
+          title: "Visitez la salle, puis payez le reste au propriétaire",
+          text: "Si la salle n'est pas conforme à l'annonce, signalez-le depuis « Mes réservations » : l'acompte vous est remboursé à 100 %. Sinon, vous payez le reste directement au propriétaire et vous le confirmez sur Moboo."
+            + (cond.canChooseMoboo ? " Vous préférez tout payer en ligne ? C'est possible : choisissez-le en envoyant votre demande." : ""),
+        },
+      ]
+      : [{ title: `Bloquez la date avec ${cond.depositPercent} % d'acompte`, text: `Paiement par mobile money, gardé par Moboo jusqu'après l'événement. Le solde se paie en ligne ${cond.soldeDaysBefore} jours avant.` }]),
     { title: "Le jour J", text: "Vous recevez un code à donner au propriétaire à votre arrivée, et une page à partager à vos invités." },
   ];
   if (e.cautionMontant) {
@@ -227,7 +236,7 @@ export default async function EspacePage({ params }: { params: { slug: string } 
           <Section title="Comment se passe la réservation">
             <BookingSteps steps={steps} />
             <p className="mt-4 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">
-              <span className="font-semibold text-ink">Annulation :</span> remboursé à 100 % jusqu'à {cond.freeCancelDays} jours
+              <span className="font-semibold text-ink">Annulation{cond.mode === "DIRECT" ? " (sur l'acompte)" : ""} :</span> remboursé à 100 % jusqu'à {cond.freeCancelDays} jours
               avant l'événement, à {cond.halfCancelPercent} % jusqu'à {cond.halfCancelDays} jours avant, puis non remboursé.
               Si le propriétaire ou Moboo annule, vous êtes remboursé à 100 %.
             </p>
@@ -240,7 +249,7 @@ export default async function EspacePage({ params }: { params: { slug: string } 
           <ConversionSignals type="espace" id={e.id} initial={signals} className="mb-4" />
           <AsidePerson person={person} />
           <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:pb-2">
-            <EspaceBooking espaceId={e.id} occupied={occupied} fromPrice={aPartir} depositPercent={cond.depositPercent} />
+            <EspaceBooking espaceId={e.id} occupied={occupied} fromPrice={aPartir} depositPercent={cond.depositPercent} mode={cond.mode} canChooseMoboo={cond.canChooseMoboo} soldeDaysBefore={cond.soldeDaysBefore} />
             <VisitRequest espaceId={e.id} />
           </div>
         </aside>

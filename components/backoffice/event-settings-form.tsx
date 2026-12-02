@@ -7,14 +7,16 @@ export interface EventSettings {
   depositPercent: number; optionHours: number; soldeDaysBefore: number; soldeNoticeDays: number;
   releaseHoursAfterEnd: number; freeCancelDays: number; halfCancelDays: number; halfCancelPercent: number;
   commissionPercent: number;
+  directMode: number; fullOnlineOption: number; depositMinPercent: number;
 }
 export interface Saison { label: string; from: string; to: string }
 
 const FIELDS: [keyof EventSettings, string, string][] = [
-  ["depositPercent", "Acompte payé en ligne", "% du prix total"],
+  ["depositPercent", "Acompte payé en ligne", "% du prix total (modifiable salle par salle)"],
+  ["depositMinPercent", "Acompte minimum", "% — jamais en dessous, même pour une salle"],
   ["optionHours", "Délai pour payer l’acompte", "heures (sinon la date est libérée)"],
-  ["soldeDaysBefore", "Solde à payer au plus tard", "jours avant l’événement"],
-  ["soldeNoticeDays", "Lien du solde envoyé", "jours avant cette échéance"],
+  ["soldeDaysBefore", "Solde en ligne à payer au plus tard", "jours avant l’événement (mode « tout payé par Moboo »)"],
+  ["soldeNoticeDays", "Lien du solde envoyé", "jours avant cette échéance (mode « tout payé par Moboo »)"],
   ["releaseHoursAfterEnd", "Part de l’hôte disponible", "heures après la fin de l’événement"],
   ["freeCancelDays", "Annulation remboursée à 100 %", "jusqu’à N jours avant"],
   ["halfCancelDays", "Annulation partiellement remboursée", "jusqu’à N jours avant"],
@@ -32,6 +34,27 @@ export function EventSettingsForm({ s, saisons }: { s: EventSettings; saisons: S
   const [state, action] = useFormState(saveEventSettingsAction, null);
   return (
     <form action={action} className="space-y-5">
+      <section className="space-y-3 rounded-xl bg-white p-4 ring-1 ring-slate-200">
+        <h2 className="font-bold text-ink">Mode de paiement</h2>
+        <label className="block text-sm font-semibold text-ink">
+          Mode par défaut
+          <select name="directMode" defaultValue={String(s.directMode ?? 1)} className="input mt-1 w-full sm:w-auto">
+            <option value="1">Reste payé au propriétaire : seul l’acompte passe par Moboo</option>
+            <option value="0">Tout payé par Moboo : acompte puis solde en ligne</option>
+          </select>
+          <span className="mt-1 block text-xs font-normal text-muted">
+            Reste au propriétaire : le client paie l’acompte, visite la salle (non conforme à l’annonce → acompte remboursé à 100 %),
+            puis paie le reste directement au propriétaire ; les deux le confirment. Modifiable salle par salle dans « Salles ».
+          </span>
+        </label>
+        <label className="block text-sm font-semibold text-ink">
+          Option « tout payé par Moboo » proposée au client
+          <select name="fullOnlineOption" defaultValue={String(s.fullOnlineOption ?? 1)} className="input mt-1 w-full sm:w-auto">
+            <option value="1">Oui : le client peut choisir de tout payer en ligne</option>
+            <option value="0">Non</option>
+          </select>
+        </label>
+      </section>
       <section className="grid gap-3 rounded-xl bg-white p-4 ring-1 ring-slate-200 sm:grid-cols-2">
         {FIELDS.map(([k, label, unit]) => (
           <label key={k} className="text-sm font-semibold text-ink">

@@ -47,14 +47,16 @@ function FilePicker({ files, setFiles }: { files: File[]; setFiles: (f: File[]) 
 }
 
 /** Formulaire « Signaler un problème » (ouvre un litige). */
-export function DisputeForm({ bookingKey, categories, outcomes, intro }: {
+export function DisputeForm({ bookingKey, categories, outcomes, intro, preset, buttonLabel }: {
   bookingKey: string; categories: { key: string; label: string }[]; outcomes: Record<string, string>; intro: string;
+  /** Pré-rempli (ex. salle non conforme après la visite → remboursement total). */
+  preset?: { category: string; outcome: string }; buttonLabel?: string;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const [category, setCategory] = useState("");
+  const [category, setCategory] = useState(preset?.category ?? "");
   const [description, setDescription] = useState("");
-  const [outcome, setOutcome] = useState("refund_partial");
+  const [outcome, setOutcome] = useState(preset?.outcome ?? "refund_partial");
   const [amount, setAmount] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [err, setErr] = useState<string | null>(null);
@@ -63,7 +65,7 @@ export function DisputeForm({ bookingKey, categories, outcomes, intro }: {
   if (!open) {
     return (
       <button data-action="dispute.manage" type="button" onClick={() => setOpen(true)} className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-red-700 ring-1 ring-red-200 hover:bg-red-50">
-        ⚠ Signaler un problème
+        ⚠ {buttonLabel ?? "Signaler un problème"}
       </button>
     );
   }

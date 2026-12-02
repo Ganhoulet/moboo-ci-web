@@ -5,7 +5,7 @@ import { saveSpaceRulesAction } from "@/app/admin/comptes/evenements/actions";
 
 type Plage = { debut: string; fin: string };
 export interface SpaceRules {
-  rules: { creneaux: Record<"matinee" | "apres_midi" | "soiree", Plage>; weekendPercent: number; saisonPercent: number; invitesInclus: number | null; prixParInviteSup: number };
+  rules: { creneaux: Record<"matinee" | "apres_midi" | "soiree", Plage>; weekendPercent: number; saisonPercent: number; invitesInclus: number | null; prixParInviteSup: number; acomptePercent?: number | null; modePaiement?: "defaut" | "direct" | "moboo" };
   options: { id: string; nom: string; prix: number; unite: "forfait" | "par_invite" }[];
   visites: { actif: boolean; jours: number[]; debut: string; fin: string; dureeMin: number };
 }
@@ -28,6 +28,17 @@ export function SpaceRulesForm({ id, d }: { id: string; d: SpaceRules }) {
   const r = d.rules;
   return (
     <form action={action} className="space-y-5">
+      <section className="grid gap-3 rounded-xl bg-white p-4 ring-1 ring-slate-200 sm:grid-cols-2">
+        <h2 className="font-bold text-ink sm:col-span-2">Paiement de cette salle (équipe Moboo uniquement)</h2>
+        <label className="text-sm font-semibold text-ink">Mode de paiement
+          <select name="modePaiement" defaultValue={r.modePaiement ?? "defaut"} className="input mt-1 w-full">
+            <option value="defaut">Réglage général</option>
+            <option value="direct">Reste payé au propriétaire après la visite</option>
+            <option value="moboo">Tout payé par Moboo</option>
+          </select>
+        </label>
+        <Num name="acomptePercent" label="Acompte de cette salle" value={r.acomptePercent ?? null} unit="% — vide = réglage général (jamais sous le minimum)" />
+      </section>
       <section className="grid gap-3 rounded-xl bg-white p-4 ring-1 ring-slate-200 sm:grid-cols-2">
         <Num name="weekendPercent" label="Supplément week-end" value={r.weekendPercent} unit="% (vendredi soir, samedi, dimanche)" />
         <Num name="saisonPercent" label="Majoration haute saison" value={r.saisonPercent} unit="%" />

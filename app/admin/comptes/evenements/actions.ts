@@ -22,7 +22,7 @@ export async function cancelEventAction(id: string, motif: string): Promise<R> {
   return { ok: true };
 }
 
-const KEYS = ["depositPercent", "optionHours", "soldeDaysBefore", "soldeNoticeDays", "releaseHoursAfterEnd", "freeCancelDays", "halfCancelDays", "halfCancelPercent", "commissionPercent"] as const;
+const KEYS = ["depositPercent", "optionHours", "soldeDaysBefore", "soldeNoticeDays", "releaseHoursAfterEnd", "freeCancelDays", "halfCancelDays", "halfCancelPercent", "commissionPercent", "directMode", "fullOnlineOption", "depositMinPercent"] as const;
 
 /** Réglages des réservations d'espaces en ligne + périodes de haute saison. */
 export async function saveEventSettingsAction(_prev: R | null, formData: FormData): Promise<R> {
@@ -52,6 +52,7 @@ export async function saveSpaceRulesAction(id: string, _prev: R | null, formData
     .map(([nom, prix, unite], i) => ({ id: `opt${i + 1}`, nom, prix: Number(String(prix).replace(/\D/g, "")), unite: /invit/i.test(unite ?? "") ? "par_invite" : "forfait" }));
   const body = {
     weekendPercent: n("weekendPercent") ?? 0, saisonPercent: n("saisonPercent") ?? 0,
+    acomptePercent: n("acomptePercent"), modePaiement: h("modePaiement") || "defaut",
     invitesInclus: n("invitesInclus"), prixParInviteSup: n("prixParInviteSup") ?? 0,
     creneaux: {
       matinee: { debut: h("matinee.debut"), fin: h("matinee.fin") },

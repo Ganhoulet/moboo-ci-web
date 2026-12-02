@@ -80,6 +80,8 @@ export async function submitEventReservation(
     nbJours: Number(formData.get("nbJours") || 1) || 1,
     // Lot 3 : options payantes cochées (traiteur, décoration…).
     options: formData.getAll("options").map(String).filter(Boolean).slice(0, 20),
+    // Mode « reste au propriétaire » : le client peut préférer tout payer par Moboo.
+    paiement: formData.get("paiement") === "moboo" ? "moboo" : undefined,
   };
   if (formData.has("creneau") && !payload.creneau) return { ok: false, message: "Choisissez un créneau." };
   if (!espaceId || !payload.guestName || !payload.guestPhone || !payload.dateDebut || !payload.dateFin) {

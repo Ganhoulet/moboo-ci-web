@@ -37,6 +37,8 @@ export interface MyBooking {
   cancelPolicy?: { refund: "full" | "partial" | "none"; freeUntil: string | null; percent?: number; amount?: number; halfUntil?: string; halfPercent?: number } | null;
   /** Paiement en cours : « Payer l’acompte » ou « Payer le solde » (espaces). */
   payLabel?: string | null;
+  /** Espace : mode « reste au propriétaire » (DIRECT) ou « tout payé par Moboo » (MOBOO). */
+  reste?: { mode: "DIRECT" | "MOBOO"; amount: number; recuAt: string | null; payeAt: string | null; payeMontant: number | null; canDeclare: boolean } | null;
 }
 export interface MyBookingDetail extends MyBooking {
   windowDays: number; categories: { key: string; label: string }[]; outcomes: Record<string, string>;
@@ -87,6 +89,12 @@ export async function replyDisputeAction(id: string, input: { body: string; file
 export async function withdrawDisputeAction(id: string) {
   const { ok, data } = await authedFetch(`/site/me/disputes/${encodeURIComponent(id)}/withdraw`, { method: "POST" });
   return done(ok, data, "Action impossible.");
+}
+
+/** Espace en mode « reste au propriétaire » : le client confirme avoir payé le reste. */
+export async function restePayeAction(key: string, montant: number) {
+  const { ok, data } = await authedFetch(`/site/me/bookings/${encodeURIComponent(key)}/reste-paye`, { method: "POST", body: JSON.stringify({ montant }) });
+  return done(ok, data, "Confirmation impossible.");
 }
 
 export type ArrivalAnswer = "arrived" | "absent" | "problem";

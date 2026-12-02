@@ -31,12 +31,21 @@ export function EspaceBooking({
   occupied,
   fromPrice,
   depositPercent = 30,
+  mode = "MOBOO",
+  canChooseMoboo = false,
+  soldeDaysBefore = 7,
 }: {
   espaceId: string;
   occupied: OccupiedRange[];
   fromPrice?: number | null;
   depositPercent?: number;
+  mode?: "DIRECT" | "MOBOO";
+  canChooseMoboo?: boolean;
+  soldeDaysBefore?: number;
 }) {
+  // Mode « reste au propriétaire » : le client peut préférer tout payer par Moboo (si la salle le permet).
+  const [paiement, setPaiement] = useState<"direct" | "moboo">("direct");
+  const direct = mode === "DIRECT" && paiement === "direct";
   const [sel, setSel] = useState<CalendarSelection>({ checkIn: null, checkOut: null, nights: 0 });
   // Calendrier en direct : réservations Moboo Event, site et application.
   const liveOcc = useLiveOccupied("esp", { [espaceId]: occupied })[espaceId] ?? occupied;
@@ -175,11 +184,27 @@ export function EspaceBooking({
       {state && !state.ok && state.loginRequired ? <LoginToBook message={state.message} /> : null}
       {state && !state.ok && !state.loginRequired ? <p className="mt-2 text-sm font-medium text-red-600">{state.message}</p> : null}
 
+      {mode === "DIRECT" && canChooseMoboo ? (
+        <fieldset className="mt-4 space-y-2 rounded-xl bg-slate-50 p-3 text-sm">
+          <legend className="px-1 font-semibold text-ink">Comment payer ?</legend>
+          <label className="flex items-start gap-2">
+            <input type="radio" name="paiement" value="direct" className="mt-1" checked={paiement === "direct"} onChange={() => setPaiement("direct")} />
+            <span><span className="font-semibold text-ink">{depositPercent} % d’acompte en ligne</span>, le reste au propriétaire après la visite</span>
+          </label>
+          <label className="flex items-start gap-2">
+            <input type="radio" name="paiement" value="moboo" className="mt-1" checked={paiement === "moboo"} onChange={() => setPaiement("moboo")} />
+            <span><span className="font-semibold text-ink">Tout payer par Moboo</span> : acompte, puis solde en ligne {soldeDaysBefore} jours avant</span>
+          </label>
+        </fieldset>
+      ) : null}
+
       <div className="mt-4">
         <SubmitBtn disabled={!ready} />
       </div>
       <p className="mt-3 text-xs text-muted">
-        {`Le propriétaire confirme la date et le prix. Vous payez ensuite ${depositPercent} % en ligne pour bloquer la date, le solde quelques jours avant ; l’argent est gardé par Moboo jusqu’après l’événement. Aucun débit avant confirmation.`}
+        {direct
+          ? `Le propriétaire confirme la date et le prix. Vous payez ensuite ${depositPercent} % en ligne pour bloquer la date, gardés par Moboo. Après la visite : salle non conforme à l’annonce = acompte remboursé à 100 % ; sinon vous payez le reste directement au propriétaire. Aucun débit avant confirmation.`
+          : `Le propriétaire confirme la date et le prix. Vous payez ensuite ${depositPercent} % en ligne pour bloquer la date, le solde quelques jours avant ; l’argent est gardé par Moboo jusqu’après l’événement. Aucun débit avant confirmation.`}
       </p>
     </form>
   );
