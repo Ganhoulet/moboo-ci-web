@@ -13,7 +13,11 @@ const EVENTS = ["mariage", "anniversaire", "conférence", "séminaire", "récept
 
 type CreneauKey = "matinee" | "apres_midi" | "soiree" | "journee";
 interface OptionPayante { id: string; nom: string; prix: number; unite: "forfait" | "par_invite"; description: string | null }
-interface Slots { creneaux: { key: CreneauKey; label: string; debut: string; fin: string }[]; days: Record<string, { pris: CreneauKey[]; full: boolean }>; options?: OptionPayante[] }
+interface Slots {
+  creneaux: { key: CreneauKey; label: string; debut: string; fin: string }[]; days: Record<string, { pris: CreneauKey[]; full: boolean }>; options?: OptionPayante[];
+  /** Horaires propres à certains jours de la semaine (« 0 » = dimanche) : salle fermée ou heures différentes. */
+  parJour?: Record<string, { ferme: boolean; creneaux: { key: CreneauKey; debut: string; fin: string }[] }>;
+}
 interface Devis { total: number; lignes: { label: string; montant: number }[]; disponible: boolean; start: string; end: string }
 const nextDay = (iso: string) => new Date(Date.parse(`${iso}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 
@@ -67,6 +71,8 @@ export function EspaceBooking({
   const day = sel.checkIn;
   const nbJours = creneau === "journee" && sel.checkOut ? Math.max(1, sel.nights) : 1;
   const prisCeJour = (day && slots?.days[day]?.pris) || [];
+  const jourParticulier = day ? slots?.parJour?.[String(new Date(`${day}T00:00:00Z`).getUTCDay())] : undefined;
+  const heuresDuJour = (c: { key: CreneauKey; debut: string; fin: string }) => jourParticulier?.creneaux.find((x) => x.key === c.key) ?? c;
   const fullDays = useMemo<OccupiedRange[]>(
     () => Object.entries(slots?.days ?? {}).filter(([, v]) => v.full).map(([d]) => ({ from: d, to: nextDay(d) })),
     [slots],
@@ -130,7 +136,7 @@ export function EspaceBooking({
                 <button key={c.key} type="button" disabled={!day || pris} onClick={() => setCreneau(c.key)}
                   className={"rounded-xl px-3 py-2 text-left text-sm ring-1 disabled:opacity-40 " + (on ? "bg-accent-600 text-white ring-accent-600" : "bg-white text-ink ring-slate-300 hover:bg-slate-50")}>
                   <span className="block font-semibold">{c.label}</span>
-                  <span className={"block text-xs " + (on ? "text-white/90" : "text-muted")}>{pris ? "Déjà réservé" : `${c.debut} – ${c.fin}`}</span>
+                  <span className={"block text-xs " + (on ? "text-white/90" : "text-muted")}>{jourParticulier?.ferme ? "Salle fermée ce jour-là" : pris ? "Déjà réservé" : `${heuresDuJour(c).debut} – ${heuresDuJour(c).fin}`}</span>
                 </button>
               );
             })}

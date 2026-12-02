@@ -59,6 +59,7 @@ export default async function BookingDetail({ params }: { params: { key: string 
         <div className="flex flex-wrap gap-2">
           {b.payUrl ? <a href={b.payUrl} className="btn-primary bg-brand-800 hover:bg-brand-900" rel="noopener noreferrer">{b.payLabel === "Payer le solde" ? `Payer le solde (${fcfa(Math.max(0, b.amount - b.paid))})` : `Payer l’acompte (${fcfa(b.deposit)})`}</a> : null}
           {b.href ? <Link href={b.href} className="rounded-full px-4 py-2 text-sm font-semibold text-brand-800 ring-1 ring-brand-200 hover:bg-brand-50">Voir l’annonce</Link> : null}
+          {b.kind === "event" && b.paid > 0 ? <Link href={`/mon-espace/reservations/${encodeURIComponent(b.key)}/recu`} className="rounded-full px-4 py-2 text-sm font-semibold text-brand-800 ring-1 ring-brand-200 hover:bg-brand-50">Reçu de paiement</Link> : null}
           {b.canCancel ? <CancelBookingButton bookingKey={b.key} refund={b.cancelPolicy?.refund} amount={b.cancelPolicy?.amount} /> : null}
         </div>
         {(b.payUrl || b.stage === "requested") && b.kind === "stay" ? <p className="text-xs text-muted"><strong>Annulation :</strong> {policy.cancel} {policy.noShow}</p> : null}

@@ -61,6 +61,21 @@ export async function getMyBooking(key: string) {
   return ok ? (data as MyBookingDetail) : null;
 }
 
+/** Reçu de paiement d'un espace réservé en ligne. */
+export type MyReceipt = {
+  reference: string; emisLe: string;
+  client: { nom: string; telephone: string | null; email: string | null };
+  salle: { nom: string; lieu: string };
+  evenement: { type: string; nom: string | null; debut: string; fin: string; invites: number; creneau: string | null };
+  statut: string; mode: "DIRECT" | "MOBOO"; prixTotal: number; encaisseParMoboo: number; rembourse: number; resteAPayerEnLigne: number;
+  paiements: { numero: string; libelle: string; date: string; montant: number; frais: number; total: number; moyen: string; rembourse: number }[];
+  reste: { montant: number; payeAt: string | null; payeMontant: number | null; recuAt: string | null; recuMontant: number | null } | null;
+};
+export async function getMyReceipt(key: string) {
+  const { ok, data } = await authedFetch(`/site/me/bookings/${encodeURIComponent(key)}/recu`, { method: "GET" });
+  return ok ? (data as MyReceipt) : null;
+}
+
 export async function getMyDispute(id: string) {
   const { ok, data } = await authedFetch(`/site/me/disputes/${encodeURIComponent(id)}`, { method: "GET" });
   return ok ? (data as MyDispute) : null;
