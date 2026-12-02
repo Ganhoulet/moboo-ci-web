@@ -167,7 +167,7 @@ export function SignupWizard({
     setStep((s) => s + 1);
   }
 
-  function sendCode(forceClassic = false, channel: "auto" | "sms" | "whatsapp" = "auto") {
+  function sendCode(forceClassic = false, channel: "auto" | "sms" | "whatsapp" | "email" = "auto") {
     startTransition(async () => {
       const useFirebase = !!firebase && !forceClassic;
       const r = await sendSignupCodeAction({ phone: d.phone, username: profile.username, email: profile.email, checkOnly: useFirebase, channel });
@@ -410,6 +410,13 @@ export function SignupWizard({
                   ) : null}
                 </div>
               )
+            ) : null}
+            {profile.email && sentVia.channel !== "email" ? (
+              // Message pas arrivé sur le téléphone : le code part tout de suite à l'adresse saisie (sans attendre le délai).
+              <button type="button" onClick={() => { set({ code: "" }); sendCode(true, "email"); }} disabled={pending}
+                className="mt-3 w-full rounded-xl bg-brand-50 px-3 py-2.5 text-center text-sm font-semibold text-brand-800 ring-1 ring-brand-200 hover:bg-brand-100">
+                Rien reçu sur le téléphone ? Recevoir le code par e-mail ({profile.email})
+              </button>
             ) : null}
             <button type="button" onClick={() => { setStep(3); set({ code: "" }); setWait(0); }} className="mt-3 w-full text-center text-sm font-semibold text-brand-800 hover:underline">
               Changer de numéro

@@ -24,7 +24,7 @@ export type SendCodeResult = {
 };
 
 /** Étape « Téléphone » : contrôle des identifiants puis envoi du code. */
-export async function sendSignupCodeAction(input: { phone: string; username?: string; email?: string; checkOnly?: boolean; channel?: "auto" | "sms" | "whatsapp" }): Promise<SendCodeResult> {
+export async function sendSignupCodeAction(input: { phone: string; username?: string; email?: string; checkOnly?: boolean; channel?: "auto" | "sms" | "whatsapp" | "email" }): Promise<SendCodeResult> {
   if (input.phone.replace(/[^0-9]/g, "").length < 8) {
     return { ok: false, error: "Entrez un numéro de téléphone valide." };
   }
