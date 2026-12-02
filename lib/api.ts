@@ -403,6 +403,27 @@ export async function getEspaceOccupied(espaceId: string): Promise<OccupiedRange
   }
 }
 
+/** Conditions des espaces réservés en ligne (réglées au back-office) : acompte, solde, barème d'annulation. */
+export type EspaceConditions = {
+  depositPercent: number; soldeDaysBefore: number; optionHours: number;
+  freeCancelDays: number; halfCancelDays: number; halfCancelPercent: number;
+  /** DIRECT = reste payé au propriétaire après la visite ; MOBOO = tout payé en ligne. */
+  mode: "DIRECT" | "MOBOO"; canChooseMoboo: boolean;
+};
+export const ESPACE_CONDITIONS_DEFAUT: EspaceConditions = {
+  depositPercent: 30, soldeDaysBefore: 7, optionHours: 48, freeCancelDays: 30, halfCancelDays: 7, halfCancelPercent: 50,
+  mode: "DIRECT", canChooseMoboo: true,
+};
+/** Conditions générales, ou celles d'une salle (acompte et mode de paiement propres). */
+export async function getEspaceConditions(espace?: string): Promise<EspaceConditions> {
+  try {
+    const q = espace ? `?espace=${encodeURIComponent(espace)}` : "";
+    return { ...ESPACE_CONDITIONS_DEFAUT, ...(await apiGet<Partial<EspaceConditions>>(`/marketplace/espaces-conditions${q}`, 300)) };
+  } catch {
+    return ESPACE_CONDITIONS_DEFAUT;
+  }
+}
+
 /** Formate un montant en FCFA (XOF), sans décimales. Accepte number | string. */
 export function formatXOF(n: number | string | null | undefined): string {
   const v = typeof n === "string" ? Number(n) : n;

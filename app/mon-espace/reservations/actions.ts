@@ -10,6 +10,8 @@ const errMsg = (data: any, fallback: string) =>
 export type Stage = "requested" | "accepted" | "confirmed" | "ongoing" | "completed" | "cancelled" | "no_show";
 /** Révélé une fois la réservation confirmée (acompte payé) : façon Airbnb. */
 export interface BookingAccess {
+  /** Espaces : page à partager aux invités (lieu, itinéraire). */
+  inviteUrl?: string | null;
   code: string | null; codeLabel: string; address: string | null; latitude: number | null; longitude: number | null; mapsUrl: string | null;
   /** Guidage Waze (null sans coordonnées GPS ; absent des anciennes réponses). */
   wazeUrl?: string | null;
@@ -31,7 +33,12 @@ export interface MyBooking {
   /** Code d'arrivée jamais saisi : le client dit s'il est arrivé (à partir du jour d'arrivée). */
   arrival?: { canAnswer: boolean; answer: string | null } | null;
   /** Réservation payée : annulation avant le jour d'arrivée, remboursée ou non. */
-  cancelPolicy?: { refund: "full" | "none"; freeUntil: string | null } | null;
+  /** Espaces : barème 100 / 50 / 0 % (percent, amount, halfUntil). */
+  cancelPolicy?: { refund: "full" | "partial" | "none"; freeUntil: string | null; percent?: number; amount?: number; halfUntil?: string; halfPercent?: number } | null;
+  /** Paiement en cours : « Payer l’acompte » ou « Payer le solde » (espaces). */
+  payLabel?: string | null;
+  /** Espace : mode « reste au propriétaire » (DIRECT) ou « tout payé par Moboo » (MOBOO). */
+  reste?: { mode: "DIRECT" | "MOBOO"; amount: number; recuAt: string | null; payeAt: string | null; payeMontant: number | null; canDeclare: boolean } | null;
 }
 export interface MyBookingDetail extends MyBooking {
   windowDays: number; categories: { key: string; label: string }[]; outcomes: Record<string, string>;
@@ -52,6 +59,21 @@ export async function listMyBookings() {
 export async function getMyBooking(key: string) {
   const { ok, data } = await authedFetch(`/site/me/bookings/${encodeURIComponent(key)}`, { method: "GET" });
   return ok ? (data as MyBookingDetail) : null;
+}
+
+/** Reçu de paiement d'un espace réservé en ligne. */
+export type MyReceipt = {
+  reference: string; emisLe: string;
+  client: { nom: string; telephone: string | null; email: string | null };
+  salle: { nom: string; lieu: string };
+  evenement: { type: string; nom: string | null; debut: string; fin: string; invites: number; creneau: string | null };
+  statut: string; mode: "DIRECT" | "MOBOO"; prixTotal: number; encaisseParMoboo: number; rembourse: number; resteAPayerEnLigne: number;
+  paiements: { numero: string; libelle: string; date: string; montant: number; frais: number; total: number; moyen: string; rembourse: number }[];
+  reste: { montant: number; payeAt: string | null; payeMontant: number | null; recuAt: string | null; recuMontant: number | null } | null;
+};
+export async function getMyReceipt(key: string) {
+  const { ok, data } = await authedFetch(`/site/me/bookings/${encodeURIComponent(key)}/recu`, { method: "GET" });
+  return ok ? (data as MyReceipt) : null;
 }
 
 export async function getMyDispute(id: string) {
@@ -82,6 +104,12 @@ export async function replyDisputeAction(id: string, input: { body: string; file
 export async function withdrawDisputeAction(id: string) {
   const { ok, data } = await authedFetch(`/site/me/disputes/${encodeURIComponent(id)}/withdraw`, { method: "POST" });
   return done(ok, data, "Action impossible.");
+}
+
+/** Espace en mode « reste au propriétaire » : le client confirme avoir payé le reste. */
+export async function restePayeAction(key: string, montant: number) {
+  const { ok, data } = await authedFetch(`/site/me/bookings/${encodeURIComponent(key)}/reste-paye`, { method: "POST", body: JSON.stringify({ montant }) });
+  return done(ok, data, "Confirmation impossible.");
 }
 
 export type ArrivalAnswer = "arrived" | "absent" | "problem";
