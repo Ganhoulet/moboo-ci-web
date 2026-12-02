@@ -87,7 +87,7 @@ export function AwaitingPaymentCard({ b }: { b: AwaitingPayment }) {
 export interface PendingBooking {
   key: string; kind: "stay" | "event"; ref: string; title: string; place: string; start: string; end: string; guests: number;
   amount: number; deposit: number; waitingMinutes: number; urgent: boolean;
-  host: { kind: string; id: string | null; name: string | null; phone: string | null; whatsapp: string | null };
+  host: { kind: string; id: string | null; name: string | null; phone: string | null; whatsapp: string | null; email?: string | null; phoneFrom?: string | null };
   guest: { name: string; phone: string };
   managerId: string | null; managerName: string | null;
   lastAction: { type: string; outcome: string | null; body: string; by: string | null; at: string } | null;
@@ -127,10 +127,12 @@ export function PendingBookingCard({ b }: { b: PendingBooking }) {
           <p className="text-xs font-semibold text-muted">Hôte</p>
           <p className="font-semibold text-ink">{b.host.name || "—"}</p>
           <div className="mt-1 flex flex-wrap gap-2">
-            {b.host.phone ? <a href={`tel:${b.host.phone}`} onClick={() => bookingContactAction(b.key, "call", "", "Appel à l’hôte")} className="rounded-full bg-brand-800 px-3 py-1 text-xs font-bold text-white"><Icon name="phone" size={15} className="mr-1 inline-block -mt-0.5" />Appeler {b.host.phone}</a> : <span className="text-xs text-red-600">Pas de téléphone</span>}
+            {b.host.phone ? <a href={`tel:${b.host.phone}`} onClick={() => bookingContactAction(b.key, "call", "", "Appel à l’hôte")} className="rounded-full bg-brand-800 px-3 py-1 text-xs font-bold text-white"><Icon name="phone" size={15} className="mr-1 inline-block -mt-0.5" />Appeler {b.host.phone}</a> : <span className="text-xs text-red-600">Aucun numéro enregistré</span>}
+            {!b.host.phone && b.host.email ? <a href={`mailto:${b.host.email}`} className="rounded-full px-3 py-1 text-xs font-semibold text-brand-800 ring-1 ring-slate-300">E-mail : {b.host.email}</a> : null}
             {hostWa ? <a href={`https://wa.me/${hostWa}?text=${waText}`} target="_blank" rel="noreferrer" onClick={() => bookingContactAction(b.key, "whatsapp", "", "Message WhatsApp à l’hôte")} className="rounded-full bg-[#25D366] px-3 py-1 text-xs font-bold text-white">WhatsApp</a> : null}
             {b.host.id ? <Link href={`/admin/comptes/${b.host.kind}/${b.host.id}`} className="rounded-full px-3 py-1 text-xs font-semibold text-brand-800 ring-1 ring-slate-300">Fiche de suivi</Link> : null}
           </div>
+          {b.host.phone && b.host.phoneFrom && b.host.phoneFrom !== "fiche de la résidence" ? <p className="mt-1 text-[11px] text-muted">Numéro trouvé dans : {b.host.phoneFrom}</p> : null}
         </div>
         <div className="rounded-lg bg-slate-50 p-3">
           <p className="text-xs font-semibold text-muted">Client</p>
