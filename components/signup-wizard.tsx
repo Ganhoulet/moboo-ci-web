@@ -88,6 +88,14 @@ export function SignupWizard({
   const [error, setError] = useState<string | null>(null);
   const [devCode, setDevCode] = useState<string | undefined>();
   const [alreadyRegistered, setAlreadyRegistered] = useState(false);
+  // Où le code est parti, et compte à rebours avant « Renvoyer le code ».
+  const [sentVia, setSentVia] = useState<{ channel?: string; emailHint?: string | null }>({});
+  const [wait, setWait] = useState(0);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
   const [pending, startTransition] = useTransition();
   const [d, setD] = useState<Data>({
     companyName: "", commune: "", firstName: "", lastName: "", username: "", email: "", phone: "", code: "",
@@ -159,23 +167,31 @@ export function SignupWizard({
     setStep((s) => s + 1);
   }
 
-  function sendCode(forceClassic = false) {
+  function sendCode(forceClassic = false, channel: "auto" | "sms" | "whatsapp" = "auto") {
     startTransition(async () => {
       const useFirebase = !!firebase && !forceClassic;
-      const r = await sendSignupCodeAction({ phone: d.phone, username: profile.username, email: profile.email, checkOnly: useFirebase });
+      const r = await sendSignupCodeAction({ phone: d.phone, username: profile.username, email: profile.email, checkOnly: useFirebase, channel });
       if (!r.ok) return setError(r.error ?? "Erreur.");
       setViaFirebase(false);
       if (useFirebase) {
         try {
           await sendFirebaseSms(firebase!, d.phone, "fb-recaptcha");
           setViaFirebase(true);
+          setSentVia({ channel: "sms" });
+          setWait(60);
         } catch (x) {
           // SMS Google indisponible : code par WhatsApp / SMS / e-mail.
           const r2 = await sendSignupCodeAction({ phone: d.phone, username: profile.username, email: profile.email });
           if (!r2.ok) return setError(r2.error ?? firebaseErrorMessage(x));
           setDevCode(r2.devCode);
+          setSentVia({ channel: r2.channel, emailHint: r2.emailHint });
+          setWait(r2.retryIn ?? 45);
         }
-      } else setDevCode(r.devCode);
+      } else {
+        setDevCode(r.devCode);
+        setSentVia({ channel: r.channel, emailHint: r.emailHint });
+        setWait(r.retryIn ?? 45);
+      }
       setAlreadyRegistered(!!r.phoneRegistered);
       setStep(4);
     });
@@ -355,7 +371,12 @@ export function SignupWizard({
 
         {step === 4 ? (
           <>
-            <StepTitle title="Entrez le code reçu" sub={`Envoyé au ${d.phone}.`} />
+            <StepTitle title="Entrez le code reçu" sub={
+              sentVia.channel === "email"
+                ? `Envoyé par e-mail${sentVia.emailHint ? ` à ${sentVia.emailHint}` : ""} : regardez votre boîte de réception (et les courriers indésirables).`
+                : sentVia.channel === "whatsapp" ? `Envoyé sur WhatsApp au ${d.phone}.`
+                : sentVia.channel === "sms" ? `Envoyé par SMS au ${d.phone}.`
+                : `Envoyé au ${d.phone}.`} />
             {alreadyRegistered ? (
               <p className="mb-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
                 Ce numéro a déjà un compte Moboo.ci : il sera complété avec votre nouveau profil.
@@ -374,8 +395,24 @@ export function SignupWizard({
                 SMS non reçu ? Recevoir le code par WhatsApp ou e-mail
               </button>
             ) : null}
-            <button type="button" onClick={() => { setStep(3); set({ code: "" }); }} className="mt-3 w-full text-center text-sm font-semibold text-brand-800 hover:underline">
-              Changer de numéro / renvoyer le code
+            {!viaFirebase ? (
+              wait > 0 ? (
+                <p className="mt-3 text-center text-sm text-muted">Pas reçu ? Vous pourrez renvoyer le code dans {wait} s.</p>
+              ) : (
+                <div className="mt-3 flex flex-col gap-1">
+                  <button type="button" onClick={() => { set({ code: "" }); sendCode(true); }} disabled={pending} className="w-full text-center text-sm font-semibold text-brand-800 hover:underline">
+                    Renvoyer le code
+                  </button>
+                  {sentVia.channel === "whatsapp" ? (
+                    <button type="button" onClick={() => { set({ code: "" }); sendCode(true, "sms"); }} disabled={pending} className="w-full text-center text-sm font-semibold text-brand-800 hover:underline">
+                      Pas de WhatsApp sur ce numéro ? Recevoir le code par SMS
+                    </button>
+                  ) : null}
+                </div>
+              )
+            ) : null}
+            <button type="button" onClick={() => { setStep(3); set({ code: "" }); setWait(0); }} className="mt-3 w-full text-center text-sm font-semibold text-brand-800 hover:underline">
+              Changer de numéro
             </button>
           </>
         ) : null}

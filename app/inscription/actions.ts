@@ -17,10 +17,14 @@ export async function checkAvailabilityAction(input: { username?: string; email?
   }
 }
 
-export type SendCodeResult = { ok: boolean; error?: string; devCode?: string; phoneRegistered?: boolean };
+export type SendCodeResult = {
+  ok: boolean; error?: string; devCode?: string; phoneRegistered?: boolean;
+  /** Où le code est parti (affiché à l'étape « Code ») et délai avant « Renvoyer le code ». */
+  channel?: "whatsapp" | "sms" | "email" | "none"; emailHint?: string | null; retryIn?: number;
+};
 
 /** Étape « Téléphone » : contrôle des identifiants puis envoi du code. */
-export async function sendSignupCodeAction(input: { phone: string; username?: string; email?: string; checkOnly?: boolean }): Promise<SendCodeResult> {
+export async function sendSignupCodeAction(input: { phone: string; username?: string; email?: string; checkOnly?: boolean; channel?: "auto" | "sms" | "whatsapp" }): Promise<SendCodeResult> {
   if (input.phone.replace(/[^0-9]/g, "").length < 8) {
     return { ok: false, error: "Entrez un numéro de téléphone valide." };
   }
@@ -32,13 +36,24 @@ export async function sendSignupCodeAction(input: { phone: string; username?: st
     }
     // SMS Firebase : le navigateur envoie le code ; ici on ne fait que les contrôles.
     if (input.checkOnly) return { ok: true, phoneRegistered: check.ok ? check.data.phoneRegistered : false };
-    const { ok, data } = await siteRequestOtp(input.phone, undefined, "auto", { email: input.email });
-    if (!ok) return { ok: false, error: data?.message || "Envoi du code impossible. Réessayez." };
-    // Pas encore de SMS : le code part par e-mail ; sans adresse, on la demande.
-    if (data?.channel === "none" && !data?.devCode) {
-      return { ok: false, error: "L’envoi par SMS arrive bientôt : indiquez votre adresse e-mail (champ E-mail) pour recevoir le code, puis réessayez." };
+    const { ok, data } = await siteRequestOtp(input.phone, undefined, input.channel ?? "auto", { email: input.email });
+    if (!ok) {
+      const m = Array.isArray(data?.message) ? data.message[0] : data?.message;
+      return { ok: false, error: m || "Envoi du code impossible. Réessayez." };
     }
-    return { ok: true, devCode: data?.devCode, phoneRegistered: check.ok ? check.data.phoneRegistered : false };
+    // Aucun canal n'a pu envoyer le code : on le dit tout de suite (pas d'attente inutile).
+    if (data?.channel === "none" && !data?.devCode) {
+      return {
+        ok: false,
+        error: input.email
+          ? "Le code n’a pas pu être envoyé, ni sur ce numéro ni par e-mail. Vérifiez votre numéro et votre adresse e-mail, ou inscrivez-vous avec Google."
+          : "Le code n’a pas pu être envoyé sur ce numéro. Indiquez votre adresse e-mail (étape précédente) pour le recevoir par e-mail, ou inscrivez-vous avec Google.",
+      };
+    }
+    return {
+      ok: true, devCode: data?.devCode, phoneRegistered: check.ok ? check.data.phoneRegistered : false,
+      channel: data?.channel, emailHint: data?.emailHint ?? null, retryIn: data?.retryIn ?? 45,
+    };
   } catch {
     return { ok: false, error: "Service indisponible. Réessayez plus tard." };
   }
