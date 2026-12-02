@@ -6,6 +6,7 @@ import { saveEventSettingsAction } from "@/app/admin/comptes/evenements/actions"
 export interface EventSettings {
   depositPercent: number; optionHours: number; soldeDaysBefore: number; soldeNoticeDays: number;
   releaseHoursAfterEnd: number; freeCancelDays: number; halfCancelDays: number; halfCancelPercent: number;
+  commissionPercent: number;
 }
 export interface Saison { label: string; from: string; to: string }
 
@@ -18,6 +19,7 @@ const FIELDS: [keyof EventSettings, string, string][] = [
   ["freeCancelDays", "Annulation remboursée à 100 %", "jusqu’à N jours avant"],
   ["halfCancelDays", "Annulation partiellement remboursée", "jusqu’à N jours avant"],
   ["halfCancelPercent", "Part remboursée dans ce cas", "%"],
+  ["commissionPercent", "Commission Moboo", "% du prix total, retenue sur la part de l’hôte (toutes les réservations Moboo Event)"],
 ];
 
 function Save() {

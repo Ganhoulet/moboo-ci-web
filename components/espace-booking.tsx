@@ -30,10 +30,12 @@ export function EspaceBooking({
   espaceId,
   occupied,
   fromPrice,
+  depositPercent = 30,
 }: {
   espaceId: string;
   occupied: OccupiedRange[];
   fromPrice?: number | null;
+  depositPercent?: number;
 }) {
   const [sel, setSel] = useState<CalendarSelection>({ checkIn: null, checkOut: null, nights: 0 });
   // Calendrier en direct : réservations Moboo Event, site et application.
@@ -177,9 +179,7 @@ export function EspaceBooking({
         <SubmitBtn disabled={!ready} />
       </div>
       <p className="mt-3 text-xs text-muted">
-        {parCreneau
-          ? "Le propriétaire confirme la date et le prix. Vous payez ensuite 30 % en ligne pour bloquer la date, le solde quelques jours avant ; l’argent est gardé par Moboo jusqu’après l’événement."
-          : "Le propriétaire confirme la date et vous envoie un devis. Aucun débit avant confirmation."}
+        {`Le propriétaire confirme la date et le prix. Vous payez ensuite ${depositPercent} % en ligne pour bloquer la date, le solde quelques jours avant ; l’argent est gardé par Moboo jusqu’après l’événement. Aucun débit avant confirmation.`}
       </p>
     </form>
   );

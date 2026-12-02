@@ -6,6 +6,7 @@ export interface TrackedEvent {
   id: string; reference: string; espace: string | null; commune: string | null; typeEvenement: string; nbInvites: number;
   dateDebut: string; dateFin: string; statut: string; annuleePar: string | null;
   client: { name: string; phone: string | null };
+  host?: { name: string | null; phone: string | null; whatsapp: string | null } | null;
   money: { total: number; acompte: number; solde: number; encaisse: number; commission: number; hostPart: number; rembourse: number; aRembourser: number };
   progress: { steps: TrackedStep[]; current: string };
   dispute: { id: string; number: string; status: string } | null;
@@ -73,6 +74,8 @@ export function TrackedEventCard({ e, actions }: { e: TrackedEvent; actions?: Re
       <div className="flex flex-wrap items-center gap-2 text-xs">
         {e.client.phone ? <a href={`tel:${e.client.phone}`} className="rounded-full bg-brand-800 px-3 py-1 font-bold text-white">📞 Client {e.client.name ? `(${e.client.name})` : ""}</a> : null}
         {e.client.phone ? <a href={`https://wa.me/${digits(e.client.phone)}`} target="_blank" rel="noreferrer" className="rounded-full px-3 py-1 font-semibold text-emerald-700 ring-1 ring-slate-300">WhatsApp client</a> : null}
+        {e.host?.phone ? <a href={`tel:${e.host.phone}`} className="rounded-full px-3 py-1 font-semibold text-brand-800 ring-1 ring-slate-300">📞 Hôte {e.host.name ? `(${e.host.name})` : ""}</a> : null}
+        {e.host?.whatsapp ? <a href={`https://wa.me/${digits(e.host.whatsapp)}`} target="_blank" rel="noreferrer" className="rounded-full px-3 py-1 font-semibold text-emerald-700 ring-1 ring-slate-300">WhatsApp hôte</a> : null}
         {actions}
       </div>
     </article>

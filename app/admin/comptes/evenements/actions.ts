@@ -22,7 +22,7 @@ export async function cancelEventAction(id: string, motif: string): Promise<R> {
   return { ok: true };
 }
 
-const KEYS = ["depositPercent", "optionHours", "soldeDaysBefore", "soldeNoticeDays", "releaseHoursAfterEnd", "freeCancelDays", "halfCancelDays", "halfCancelPercent"] as const;
+const KEYS = ["depositPercent", "optionHours", "soldeDaysBefore", "soldeNoticeDays", "releaseHoursAfterEnd", "freeCancelDays", "halfCancelDays", "halfCancelPercent", "commissionPercent"] as const;
 
 /** Réglages des réservations d'espaces en ligne + périodes de haute saison. */
 export async function saveEventSettingsAction(_prev: R | null, formData: FormData): Promise<R> {
