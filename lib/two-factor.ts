@@ -1,6 +1,7 @@
 // N.B. module serveur uniquement (next/headers) : étape « double authentification »
 // entre le mot de passe / code téléphone / Google et l'ouverture de la session.
 import { cookies } from "next/headers";
+import { safeNext } from "./safe-next";
 
 export type TwoFactorMethod = "totp" | "email" | "backup";
 
@@ -17,11 +18,7 @@ export interface PendingTwoFactor {
 const COOKIE = "moboo_2fa";
 export const TWO_FACTOR_PAGE = "/connexion/verification";
 
-/** Chemin interne uniquement (évite les redirections ouvertes). */
-export const safeNext = (n: unknown, fallback = "/mon-espace") => {
-  const s = String(n || "");
-  return s.startsWith("/") && !s.startsWith("//") && !s.startsWith("/\\") ? s : fallback;
-};
+export { safeNext };
 
 /** Réponse de connexion « défi 2FA » → mémorise l'étape et renvoie la page de vérification. */
 export function startTwoFactor(data: any, next: string): string {
