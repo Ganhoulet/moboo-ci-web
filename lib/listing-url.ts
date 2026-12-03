@@ -70,3 +70,15 @@ export function listingIdFrom(segment: string): string {
   const s = decodeURIComponent(segment || "");
   return s.match(UUID)?.[1] ?? s.toLowerCase();
 }
+
+/**
+ * Adresse descriptive d'une résidence meublée : /residence/studio-meuble-abatta-cocody-<uuid>.
+ * Mêmes champs dans la liste et sur la fiche (nom, commune, ville), pour une adresse unique.
+ */
+export function residencePath(r: { id: string; name?: string | null; commune?: string | null; city?: string | null }): string {
+  const s = listingSlug({ id: r.id, title: r.name, listingKind: "furnished", commune: r.commune, city: r.city });
+  return `/residence/${s ? `${s}-` : ""}${r.id}`;
+}
+
+/** Identifiant d'une résidence dans un segment d'adresse (identifiant seul ou adresse descriptive). */
+export const residenceIdFrom = (segment: string) => decodeURIComponent(segment || "").match(UUID)?.[1] ?? decodeURIComponent(segment || "");

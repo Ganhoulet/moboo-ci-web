@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getEspace, getResidence } from "@/lib/api";
+import { residencePath } from "@/lib/listing-url";
 import { BookingForm } from "@/components/booking-form";
 import { EventBookingForm } from "@/components/event-booking-form";
 import { EditablePage } from "@/components/editable-page";
@@ -50,7 +51,7 @@ async function ReserverPageContent({
       const zone = [r.commune, r.city].filter(Boolean).join(", ");
       return (
         <div className="container-page py-10">
-          <Link href={`/residence/${id}`} className="text-sm font-semibold text-muted hover:text-ink">
+          <Link href={r ? residencePath(r) : `/residence/${id}`} className="text-sm font-semibold text-muted hover:text-ink">
             ← {r.name}
           </Link>
           <h1 className="mt-3 font-display text-2xl font-extrabold text-ink sm:text-3xl">

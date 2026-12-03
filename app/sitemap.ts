@@ -1,4 +1,6 @@
 import type { MetadataRoute } from "next";
+import { listResidences } from "@/lib/api";
+import { residencePath } from "@/lib/listing-url";
 import { getListingUrls, getSeoLinks } from "@/lib/seo";
 import { getPriceCommunes } from "@/lib/prices";
 import { getHelpSitemap } from "@/lib/help";
@@ -40,6 +42,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
   // Profils des agents et agences actifs (annonces en ligne ou avis).
   const profiles = (await getProSitemap()).map((x) => ({ url: `${BASE}${x.path}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.5 }));
+  // Résidences meublées réservables (adresses descriptives).
+  const residences: MetadataRoute.Sitemap = [];
+  for (let page = 1; page <= 20; page++) {
+    const r = await listResidences({ page, perPage: 100 }).catch(() => null);
+    if (!r?.items.length) break;
+    residences.push(...r.items.map((x) => ({ url: `${BASE}${residencePath(x)}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.6 })));
+    if (residences.length >= r.total) break;
+  }
   // Annonces en ligne (adresses descriptives).
   const listings = (await getListingUrls()).map((l) => ({ url: `${BASE}${l.path}`, lastModified: new Date(l.updatedAt), changeFrequency: "weekly" as const, priority: 0.5 }));
   // Séjours : indice des prix de la nuitée + repères qui ont au moins une résidence.
@@ -53,5 +63,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
   // Pages libres publiées (back-office › Pages du site).
   const free = (await getFreeSitemap()).map((f) => ({ url: `${BASE}/pages/${f.path}`, lastModified: f.publishedAt ? new Date(f.publishedAt) : now, changeFrequency: "weekly" as const, priority: 0.6 }));
-  return [...main, ...seo, ...free, ...prices, ...stays, ...help, ...pros, ...agents, ...profiles, ...listings];
+  return [...main, ...seo, ...free, ...prices, ...stays, ...help, ...pros, ...agents, ...profiles, ...residences, ...listings];
 }

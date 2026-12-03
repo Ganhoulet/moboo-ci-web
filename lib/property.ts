@@ -1,4 +1,4 @@
-import { listingPath } from "./listing-url";
+import { listingPath, residencePath } from "./listing-url";
 import { listEspaces, listListings, listResidences } from "./api";
 import type { NearQuery } from "./types";
 
@@ -99,7 +99,7 @@ export function apartmentLabel(type: string) {
 export function mapResidence(r: import("./types").Residence): Property {
   return {
     id: `res-${r.id}`,
-    href: `/residence/${r.id}`,
+    href: residencePath(r),
     title: r.name,
     zone: [r.commune, r.city].filter(Boolean).join(", ") || "Côte d'Ivoire",
     image: r.photos?.[0] ?? null,

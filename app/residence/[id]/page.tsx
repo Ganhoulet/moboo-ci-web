@@ -5,7 +5,8 @@ import { videoLd } from "@/lib/structured-data";
 import { getSignals } from "@/lib/signals";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
+import { residenceIdFrom, residencePath } from "@/lib/listing-url";
 import { formatXOF, getResidence, getApartmentOccupied, type OccupiedRange } from "@/lib/api";
 import { apartmentLabel, mapResidence, similarResidences } from "@/lib/property";
 import { ResidenceBooking, type BookableApt } from "@/components/residence-booking";
@@ -28,23 +29,33 @@ import { getResidenceCheck, getResidenceReviews } from "@/lib/stays";
 export const revalidate = 60;
 
 export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
-  const r = await getResidence(params.id);
+  const r = await getResidence(residenceIdFrom(params.id));
   if (!r) return { title: "Résidence" };
-  const zone = [r.commune, r.city].filter(Boolean).join(", ");
+  const zone = [r.quartier, r.commune, r.city].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(", ");
   const price = r.minNightlyPrice ? ` dès ${formatXOF(r.minNightlyPrice)} / nuit` : "";
-  const description = `Résidence meublée à ${zone}${price}. Réservez en ligne sur Moboo.ci.`;
+  // Nom saisi en minuscules ou en capitales : forme lisible pour Google.
+  const name = r.name === r.name.toLowerCase() || r.name === r.name.toUpperCase() ? r.name.charAt(0).toUpperCase() + r.name.slice(1).toLowerCase() : r.name;
+  const title = `${name} – Meublé à ${r.commune || r.city}${price}`;
+  const description = `${name} : résidence meublée à ${zone}${price}${r.apartmentsCount > 1 ? `, ${r.apartmentsCount} logements` : ""}. Photos, disponibilités et réservation en ligne sur Moboo.ci, acompte sécurisé.`;
   return {
-    title: r.name,
+    title,
     description,
-    openGraph: { title: r.name, description, images: r.photos?.slice(0, 1) },
+    alternates: { canonical: residencePath(r) },
+    openGraph: { title, description, url: residencePath(r), images: r.photos?.slice(0, 1) },
   };
 }
 
 const num = (v: unknown) => (v == null || v === "" ? 0 : Number(v) || 0);
 
 export default async function ResidencePage({ params, searchParams }: { params: { id: string }; searchParams: { checkIn?: string; checkOut?: string } }) {
-  const r = await getResidence(params.id);
+  const r = await getResidence(residenceIdFrom(params.id));
   if (!r) notFound();
+  // Ancienne adresse (identifiant seul) ou nom modifié : redirection 301 vers l'adresse descriptive.
+  const path = residencePath(r);
+  if (`/residence/${decodeURIComponent(params.id)}` !== path) {
+    const q = new URLSearchParams(Object.entries({ checkIn: searchParams?.checkIn, checkOut: searchParams?.checkOut }).filter(([, v]) => typeof v === "string" && v) as [string, string][]).toString();
+    permanentRedirect(q ? `${path}?${q}` : path);
+  }
   // Centre marketing : signaux de conversion (données réelles), selon les dates cherchées.
   const dates = { checkIn: searchParams?.checkIn, checkOut: searchParams?.checkOut };
   const signals = await getSignals("residence", r.id, dates);
