@@ -1,3 +1,22 @@
+// Cadre des contenus autorisés : scripts et styles du site + services HTTPS (cartes,
+// statistiques, paiement), aucun plugin, formulaires et cadres limités, pas d'intégration
+// du site dans un autre.
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:",
+  "style-src 'self' 'unsafe-inline' https:",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data: https:",
+  "connect-src 'self' https: wss:",
+  "media-src 'self' blob: https:",
+  "frame-src 'self' https:",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self' https:",
+  "frame-ancestors 'self'",
+].join('; ');
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
@@ -16,6 +35,10 @@ const nextConfig = {
         { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
         { key: 'Permissions-Policy', value: 'camera=(), microphone=(), payment=(), geolocation=(self)' },
         { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
+        // Politique de contenu en mode OBSERVATION (rien n'est bloqué) : le navigateur signale
+        // dans sa console ce qui sortirait du cadre. À passer en « Content-Security-Policy »
+        // (blocage) après quelques jours sans alerte gênante.
+        { key: 'Content-Security-Policy-Report-Only', value: CSP },
       ],
     }];
   },

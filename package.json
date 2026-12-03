@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:securite": "node --test tests/safe-next.test.mjs"
   },
   "dependencies": {
     "firebase": "^11.10.0",
