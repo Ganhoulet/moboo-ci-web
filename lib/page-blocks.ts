@@ -354,7 +354,7 @@ const SECTION_BLOCKS: BlockDef[] = [
     description: "Téléchargement de l’application Moboo.ci.",
     fields: [
       { key: "title", label: "Titre", type: "text" }, { key: "text", label: "Texte", type: "textarea" }, { key: "image", label: "Visuel (téléphone)", type: "image" },
-      { key: "playStoreUrl", label: "Lien Google Play (vide : réglage de l’application)", type: "url" }, { key: "appStoreUrl", label: "Lien App Store", type: "url" },
+      { key: "playStoreUrl", label: "Lien Google Play (vide : réglage de l’application ; utilisé quand « lien direct » est coché dans Application mobile › Réglages)", type: "url" }, { key: "appStoreUrl", label: "Lien App Store", type: "url" },
     ],
     defaults: { title: "Moboo dans votre poche", text: "Alertes sur les nouvelles annonces, messages avec les annonceurs et réservations, où que vous soyez.", image: "", playStoreUrl: "", appStoreUrl: "" },
   },

@@ -5,6 +5,8 @@ import type { SiteSettings } from "@/lib/settings";
 import { menuAt, safeHref } from "@/lib/menus";
 import { trackingIds, trackingOn } from "@/lib/tracking-config";
 import { CookiePreferences } from "./tracking";
+import { AppStoreBadges } from "./app-store-badges";
+import { storeConfig } from "@/lib/app-stores";
 
 const isExternal = (h: string) => /^https?:\/\//.test(h);
 const A = ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) =>
@@ -28,10 +30,7 @@ export function SiteFooter({ chrome, settings }: { chrome: ChromeContent; settin
             </div>
           ) : null}
           {footer.showApps ? (
-            <div className="mt-5 flex flex-wrap gap-2">
-              <a href={footer.playStoreUrl || "https://play.google.com/store/search?q=moboo.ci"} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-ink px-3 py-2 text-xs font-semibold text-white">▶ Google Play</a>
-              {footer.appStoreUrl ? <a href={footer.appStoreUrl} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-ink px-3 py-2 text-xs font-semibold text-white"> App Store</a> : null}
-            </div>
+            <AppStoreBadges config={storeConfig(settings.mobile_app, { play: footer.playStoreUrl, apple: footer.appStoreUrl })} source="pied-de-page" size="sm" className="mt-5" />
           ) : null}
         </div>
         <div className={`grid grid-cols-2 gap-8 ${footer.columns.length > 4 ? "sm:grid-cols-3 xl:grid-cols-5" : "sm:grid-cols-4"}`}>

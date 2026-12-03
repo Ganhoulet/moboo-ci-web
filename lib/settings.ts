@@ -6,6 +6,8 @@ import type { TrackingSettings } from "./tracking-config";
 import type { BookingLook } from "@/components/residence-booking";
 
 export interface SiteSettings {
+  /** Boutons Google Play / App Store de l'app Moboo.ci (Application mobile › Réglages › Boutiques). */
+  mobile_app: { playStoreUrl: string; playStoreDirect: boolean; appStoreUrl: string; appStoreSoon: boolean };
   general: {
     containerWidth: string; backToTop: boolean; favoritesLoginRequired: boolean;
     excerptEnabled: boolean; excerptWords: number; readMoreText: string;
@@ -94,6 +96,7 @@ export interface MapSettings {
 
 /** Valeurs de secours (API injoignable) — les mêmes que le schéma de l'API. */
 export const DEFAULT_SETTINGS: SiteSettings = {
+  mobile_app: { playStoreUrl: "", playStoreDirect: false, appStoreUrl: "", appStoreSoon: true },
   bookingWidget: {
     template: "classic", buttonText: "Réserver", buttonColor: "#ea580c", note: "Aucun paiement avant la confirmation de l’hôte",
     arrivalLabel: "Arrivée", departureLabel: "Départ", guestsLabel: "Voyageurs",
