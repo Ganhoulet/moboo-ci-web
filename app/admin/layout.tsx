@@ -172,6 +172,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/intelligence/catalogues", label: "Catalogues des agences", icon: "gauge", child: true, group: "intel" },
     { href: "/admin/intelligence/chiffres-publies", label: "Chiffres publiés", icon: "gauge", child: true, group: "intel" },
     { href: "/admin/intelligence/releves", label: "Relevés du marché", icon: "gauge", child: true, group: "intel" },
+    { href: "/admin/intelligence/plateformes", label: "Autres plateformes", icon: "gauge", child: true, group: "intel" },
     // Finances : tout l'argent qui passe par Moboo (Jèko, Money Fusion), pour la comptabilité.
     { href: "/admin/finances", label: "Finances", icon: "card", group: "finances" },
     ...[

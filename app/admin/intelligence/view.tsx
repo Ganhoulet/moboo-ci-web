@@ -22,6 +22,37 @@ function Kpi({ label, value, delta, hint }: { label: string; value: string; delt
   );
 }
 
+const CONFIANCE: Record<string, { t: string; c: string }> = {
+  bonne: { t: "Bonne", c: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
+  moyenne: { t: "Moyenne", c: "bg-amber-50 text-amber-900 ring-amber-200" },
+  faible: { t: "Faible", c: "bg-slate-50 text-slate-600 ring-slate-200" },
+};
+
+/** Moboo / Autres plateformes du marché / estimation combinée (pondérée par le nombre d'annonces), avec indice de confiance. */
+export function Comparatif({ d }: { d: Intelligence }) {
+  const p = d.plateformes!;
+  return (
+    <Section title={`Moboo et ${p.libelle.toLowerCase()}`} sub="Prix médians de chaque côté et estimation combinée, pondérée par le nombre d’annonces (les prix affichés ailleurs comptent un peu moins). La confiance tient compte du nombre d’annonces, de la fraîcheur du relevé et de l’accord entre les deux." right={<Link href="/admin/intelligence/plateformes" className="text-sm font-semibold text-brand-800 hover:underline">Réglages →</Link>}>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[760px] text-sm">
+          <thead className="text-left text-xs uppercase tracking-wide text-slate-500"><tr><th className="py-1.5">Zone · bien</th><th className="py-1.5 text-right">Moboo</th><th className="py-1.5 text-right">{p.libelle}</th><th className="py-1.5 text-right">Estimation combinée</th><th className="py-1.5 pl-6">Confiance</th></tr></thead>
+          <tbody>
+            {p.comparaison.map((r) => (
+              <tr key={`${r.commune}|${r.tx}|${r.seg}`} className="border-t border-slate-100">
+                <td className="py-2 font-medium">{r.commune === "*" ? "Toutes communes" : r.commune}<span className="block text-[11px] text-muted">{r.categorie} · {r.tx === "rent" ? "location (par mois)" : "vente"}</span></td>
+                <td className="py-2 text-right tabular-nums">{r.moboo ? <>{Fc(r.moboo.median)}<span className="block text-[11px] text-muted">{r.moboo.count} annonces</span></> : "—"}</td>
+                <td className="py-2 text-right tabular-nums">{r.autres ? <>{Fc(r.autres.median)}<span className="block text-[11px] text-muted">{r.autres.count} annonces{r.ecartPct != null ? ` · ${pct(r.ecartPct)}` : ""}</span></> : "—"}</td>
+                <td className="py-2 text-right tabular-nums">{r.estimation ? <><b>{Fc(r.estimation.median)}</b><span className="block text-[11px] text-muted">{Fc(r.estimation.p25)} – {Fc(r.estimation.p75)}</span></> : "—"}</td>
+                <td className="py-2 pl-6"><span className={"inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 " + CONFIANCE[r.confiance].c}>{CONFIANCE[r.confiance].t}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Section>
+  );
+}
+
 function Section({ title, sub, children, right }: { title: string; sub?: string; children: React.ReactNode; right?: React.ReactNode }) {
   return (
     <section className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
@@ -133,11 +164,13 @@ export function IntelligenceView({ d, f, initialEvents }: { d: Intelligence; f: 
         <span className="rounded-full bg-blue-50 px-3 py-1 font-semibold text-blue-800">Moboo.ci · {d.totals.moboo.toLocaleString("fr-FR")} annonces</span>
         <span className="rounded-full bg-violet-50 px-3 py-1 font-semibold text-violet-800">Catalogues et relevés · {d.totals.externe.toLocaleString("fr-FR")} annonces ({d.sources.catalogues.length} source{d.sources.catalogues.length > 1 ? "s" : ""})</span>
         <span className="rounded-full bg-emerald-50 px-3 py-1 font-semibold text-emerald-800">Loyers signés · {d.loyersSignes.baux} baux, {d.loyersSignes.communes} commune{d.loyersSignes.communes > 1 ? "s" : ""}</span>
-        <Link href="/admin/intelligence/releves" className="ml-auto font-semibold text-brand-800 hover:underline">Relevés du marché →</Link>
+        {d.plateformes?.groupes ? <span className="rounded-full bg-amber-50 px-3 py-1 font-semibold text-amber-900">{d.plateformes.libelle}</span> : null}
+        <Link href="/admin/intelligence/plateformes" className="ml-auto font-semibold text-brand-800 hover:underline">Autres plateformes →</Link>
+        <Link href="/admin/intelligence/releves" className="font-semibold text-brand-800 hover:underline">Relevés du marché →</Link>
         <Link href="/admin/intelligence/catalogues" className="font-semibold text-brand-800 hover:underline">Gérer les catalogues →</Link>
       </div>
 
-      <Section title="Marché par commune" sub="Loyer et prix de vente médians (prix du milieu), variations sur 7 et 30 jours, demande des visiteurs et présence des agences Moboo Pro. Cliquez une commune pour l’analyser.">
+      <Section title="Marché par commune" sub="Loyer et prix de vente médians (prix du milieu ; estimation combinée avec les autres plateformes du marché quand elles sont utilisées), variations sur 7 et 30 jours, demande des visiteurs et présence des agences Moboo Pro. Cliquez une commune pour l’analyser.">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1100px] text-sm">
             <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
@@ -184,6 +217,8 @@ export function IntelligenceView({ d, f, initialEvents }: { d: Intelligence; f: 
           </div>
         </Section>
       ) : null}
+
+      {d.plateformes?.comparaison.length ? <Comparatif d={d} /> : null}
 
       <Section title="Chiffres publiés par d’autres sources" sub="Rapports, observatoires et articles saisis à la main, avec leur source, comparés au prix médian Moboo de la même commune." right={<Link href="/admin/intelligence/chiffres-publies" className="text-sm font-semibold text-brand-800 hover:underline">Ajouter un chiffre →</Link>}>
         {d.references.length ? (
@@ -296,7 +331,7 @@ export function IntelligenceView({ d, f, initialEvents }: { d: Intelligence; f: 
       </div>
 
       <p className="text-xs text-muted">
-        Sources : annonces publiées sur Moboo.ci (site et appli), catalogues envoyés par les agences partenaires avec leur accord et relevés périodiques des prix affichés sur d’autres sites d’annonces (non publiés, cités sans nom de site), chiffres publiés saisis avec leur source, baux actifs Moboo Pro (agrégés), recherches anonymes des visiteurs, départs signalés par QR, grille foncière des estimations.
+        Sources : annonces publiées sur Moboo.ci (site et appli), catalogues envoyés par les agences partenaires avec leur accord et relevés périodiques des prix affichés sur d’autres sites d’annonces (non publiés, cités sans nom de site), statistiques agrégées des autres plateformes du marché (aucune annonce gardée), chiffres publiés saisis avec leur source, baux actifs Moboo Pro (agrégés), recherches anonymes des visiteurs, départs signalés par QR, grille foncière des estimations.
         Aucune donnée n’est copiée d’autres sites. Calcul du {new Date(d.version).toLocaleString("fr-FR")}, recalculé toutes les 5 minutes ; variations comparées aux relevés quotidiens.
       </p>
     </div>
