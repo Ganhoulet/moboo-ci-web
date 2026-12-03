@@ -5,8 +5,11 @@
 type Entry = [target: string, code: number];
 let cache: { at: number; map: Map<string, Entry> } | null = null;
 let loading: Promise<void> | null = null;
+// Adresses au format WordPress sans redirection (ex. « /a-louer », page SEO du nouveau site) :
+// pas de nouvel appel à l'API pendant 10 min.
+const misses = new Map<string, number>();
 
-const WP_LIKE = /^\/(bien|property|properties|propriete|listing|agent|agency|agence|property-(type|status|city|area|state|feature|label)|author|ville|quartier|commune|zone|etat|type de bien|statut|caract[ée]ristique|[ée]tiquette|agent_city|agent_category|produit|categorie-produit|category|houzez-studio|my-account|mon-compte|dashboard|tableau-de-bord|user-dashboard|my-profile|my-properties|favorite-properties|saved-searches|add-new-property|create-listing|submit-property|packages|membership|memberships|abonnement|abonnements|tarifs-abonnement|login|register|sign-up|wp-login\.php|wp-admin|privacy-policy|politique-de-confidentialite|search-results|advanced-search|half-map|for-rent|for-sale|a-louer|a-vendre|connexion-2|se-connecter-et-sinscrire)(\/|$)/;
+const WP_LIKE = /^\/(bien|property|properties|propriete|listing|agent|agency|agence|property-(type|status|city|area|state|feature|label)|author|ville|quartier|commune|zone|etat|type|type de bien|type-de-bien|statut|caract[ée]ristique|[ée]tiquette|agent_city|agent_category|produit|categorie-produit|category|houzez-studio|my-account|mon-compte|dashboard|tableau-de-bord|user-dashboard|my-profile|my-properties|favorite-properties|saved-searches|add-new-property|create-listing|submit-property|packages|membership|memberships|abonnement|abonnements|tarifs-abonnement|login|register|sign-up|wp-login\.php|wp-admin|privacy-policy|politique-de-confidentialite|search-results|advanced-search|half-map|for-rent|for-sale|a-louer|a-vendre|connexion-2|se-connecter-et-sinscrire)(\/|$)/;
 // Anciennes pages WordPress à l'adresse exacte (sans sous-pages : « /en-vente/… » est une page du nouveau site).
 const WP_EXACT = /^\/(connexion|politique-de-confidentialite-2|politique-generale-de-protection-des-donnees|privacy|suppression-de-compte|telecharger-application|frequently-asked-questions|biens|compare-properties|recherche-de-propriete|a-louer-2|acheter|en-vente|en-vente-2|vendre|agents|agences|agencies|nos-agents|trouver-un-agent|utilisateurs|mes-proprietes|mes-biens|modifier-le-profil|biens-favoris|saved-search|membership-info|les-factures|select-your-package|creer-une-annonce|publier-une-annonce|soumettre|faire-louer|typography|grid-full-width-4-cols|listings-with-elementor|with-content-bottom|board|en-maintenance|thank-you|remerciement)$/;
 // « /connexion » seul est une ancienne adresse (→ /compte) ; ses sous-pages sont celles du nouveau site.
@@ -71,6 +74,8 @@ export async function findRedirect(api: string, pathname: string, search: URLSea
   if (hit) return hit;
   // Liens courts WordPress (?p=123) ou adresse au format WordPress pas encore connue.
   if (!shortLink && !WP_LIKE.test(path) && !WP_EXACT.test(path)) return null;
+  const missKey = path === "/" ? shortKey : path;
+  if (Date.now() - (misses.get(missKey) ?? 0) < 600_000) return null;
   try {
     const qs = new URLSearchParams({ path: pathname });
     for (const k of ["p", "t", "property_id", "post", "listing_id"]) { const v = search.get(k); if (v) qs.set(k, v); }
@@ -78,8 +83,12 @@ export async function findRedirect(api: string, pathname: string, search: URLSea
     const r = await fetch(`${api}/site/redirects/resolve?${qs}`, { headers: relayHeaders(ip), signal: AbortSignal.timeout(6000) });
     if (!r.ok) return null;
     const d = (await r.json()) as { target: string; code: number };
-    if (!d.target || d.code === 404) return null;
-    cache?.map.set(path === "/" ? shortKey : path, [d.target, d.code]);
+    if (!d.target || d.code === 404) {
+      if (misses.size > 5000) misses.clear();
+      misses.set(missKey, Date.now());
+      return null;
+    }
+    cache?.map.set(missKey, [d.target, d.code]);
     return [d.target, d.code];
   } catch {
     return null;
