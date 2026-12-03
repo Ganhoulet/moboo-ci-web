@@ -32,7 +32,7 @@ export function PlateformesView({ data }: { data: PlateformesData | null }) {
         <>
           <section className="grid gap-3 sm:grid-cols-3">
             <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200"><p className="text-xs font-semibold uppercase text-muted">Dernière collecte</p><p className="mt-1 font-bold text-ink">{dateFr(data.derniere)}</p></div>
-            <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200"><p className="text-xs font-semibold uppercase text-muted">Prochaine collecte</p><p className="mt-1 font-bold text-ink">{data.actif ? dateFr(data.prochaine) : "Collecte éteinte"}</p><p className="text-xs text-muted">{data.dateFixe ? "Date précise choisie" : data.actif ? `Tous les ${data.frequenceMois} mois, vers 5 h` : ""}</p></div>
+            <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200"><p className="text-xs font-semibold uppercase text-muted">Prochaine collecte</p><p className="mt-1 font-bold text-ink">{data.actif ? dateFr(data.prochaine) : "Collecte éteinte"}</p><p className="text-xs text-muted">{data.dateFixe ? "Date précise choisie" : data.actif ? `${data.frequenceMois === 1 ? "Chaque mois" : `Tous les ${data.frequenceMois} mois`}, vers 5 h` : ""}</p></div>
             <div className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200"><p className="text-xs font-semibold uppercase text-muted">Chiffres utilisés</p><p className="mt-1 font-bold text-ink">{(data.sources.reduce((s, x) => s + x.points, 0) + data.imports.reduce((s, x) => s + x.points, 0)).toLocaleString("fr-FR")}</p><p className="text-xs text-muted">{data.fusion ? "dans les estimations" : "mis de côté (fusion éteinte)"}</p></div>
           </section>
 

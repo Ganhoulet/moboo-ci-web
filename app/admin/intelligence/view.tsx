@@ -29,7 +29,7 @@ const CONFIANCE: Record<string, { t: string; c: string }> = {
 };
 
 /** Moboo / Autres plateformes du marché / estimation combinée (pondérée par le nombre d'annonces), avec indice de confiance. */
-function Comparatif({ d }: { d: Intelligence }) {
+export function Comparatif({ d }: { d: Intelligence }) {
   const p = d.plateformes!;
   return (
     <Section title={`Moboo et ${p.libelle.toLowerCase()}`} sub="Prix médians de chaque côté et estimation combinée, pondérée par le nombre d’annonces (les prix affichés ailleurs comptent un peu moins). La confiance tient compte du nombre d’annonces, de la fraîcheur du relevé et de l’accord entre les deux." right={<Link href="/admin/intelligence/plateformes" className="text-sm font-semibold text-brand-800 hover:underline">Réglages →</Link>}>
