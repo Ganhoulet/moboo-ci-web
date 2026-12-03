@@ -120,3 +120,33 @@ export async function deleteVideosAction(ids: string[]): Promise<{ ok: boolean; 
   revalidatePath("/admin/application/videos");
   return ok ? { ok: true, removed: data?.removed ?? 0 } : { ok: false, error: errMsg(data, "Suppression impossible.") };
 }
+
+// ─── Accès anticipé (boutons Google Play / App Store du site) ─────────────────
+export interface EarlyAccessRequest {
+  id: string; name: string; phone: string; email: string; platform: "android" | "ios" | null;
+  status: "new" | "contacted" | "added" | "rejected"; source: string; createdAt: string; handledAt: string | null;
+}
+export const getEarlyAccess = async () => {
+  const { ok, data } = await authedFetch("/site/admin/beta-access", { method: "GET" });
+  return ok ? (data as { items: EarlyAccessRequest[]; total: number; pending: number; settings: { whatsapp: string } }) : null;
+};
+
+export async function earlyAccessStatusAction(id: string, status: EarlyAccessRequest["status"]): Promise<{ ok: boolean; error?: string }> {
+  const { ok, data } = await authedFetch(`/site/admin/beta-access/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ status }) });
+  revalidatePath("/admin/application/acces-anticipe");
+  return ok ? { ok: true } : { ok: false, error: errMsg(data, "Modification impossible.") };
+}
+
+export async function earlyAccessDeleteAction(id: string): Promise<{ ok: boolean; error?: string }> {
+  const { ok, data } = await authedFetch(`/site/admin/beta-access/${encodeURIComponent(id)}`, { method: "DELETE" });
+  revalidatePath("/admin/application/acces-anticipe");
+  return ok ? { ok: true } : { ok: false, error: errMsg(data, "Suppression impossible.") };
+}
+
+export async function earlyAccessWhatsappAction(whatsapp: string): Promise<{ ok: boolean; error?: string }> {
+  const digits = String(whatsapp || "").replace(/\D/g, "");
+  if (digits.length < 8 || digits.length > 15) return { ok: false, error: "Numéro WhatsApp invalide (indicatif compris, ex. 2250700000000)." };
+  const { ok, data } = await authedFetch("/site/admin/beta-access/settings", { method: "PATCH", body: JSON.stringify({ whatsapp: digits }) });
+  revalidatePath("/admin/application/acces-anticipe");
+  return ok ? { ok: true } : { ok: false, error: errMsg(data, "Enregistrement impossible.") };
+}

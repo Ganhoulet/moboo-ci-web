@@ -8,6 +8,8 @@ import { getSession } from "@/lib/session";
 import { SiteIcon } from "@/components/site-icon";
 import { getHiddenServicePaths } from "@/lib/service-visibility";
 import { EditablePage } from "@/components/editable-page";
+import { AppStoreBadges } from "@/components/app-store-badges";
+import { storeConfig } from "@/lib/app-stores";
 
 export const metadata: Metadata = {
   title: "Publier une annonce gratuite — louer ou vendre votre bien",
@@ -45,8 +47,7 @@ const FAQ = [
 async function PublierLandingContent() {
   const account = getSession();
   const [stats, settings, hiddenServices] = await Promise.all([getProStats(), getSiteSettings(), getHiddenServicePaths()]);
-  const mobile = (settings as unknown as Record<string, Record<string, string>>).mobile_app ?? {};
-  const play = mobile.playStoreUrl || "https://play.google.com/store/search?q=moboo.ci";
+  const stores = storeConfig(settings.mobile_app);
   const figures = [
     stats?.listings ? [nf(stats.listings), "annonces en ligne"] : null,
     stats?.views30 ? [nf(stats.views30), "vues d’annonces ce mois-ci"] : null,
@@ -177,8 +178,8 @@ async function PublierLandingContent() {
             <p className="font-display text-2xl font-black">Publiez aussi depuis votre téléphone</p>
             <p className="mt-1 text-white/75">Application Moboo.ci pour les particuliers, Moboo Pro pour les agents et agences.</p>
           </div>
-          <div className="flex flex-wrap justify-center gap-3">
-            <a href={play} target="_blank" rel="noopener noreferrer" className="rounded-full bg-white px-6 py-3 text-sm font-bold text-ink hover:bg-slate-100">▶ Google Play</a>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <AppStoreBadges config={stores} source="publier" />
             <Link href="#commencer" className="rounded-full bg-accent-600 px-6 py-3 text-sm font-bold text-white hover:bg-accent-700">Publier maintenant</Link>
           </div>
         </div>

@@ -344,6 +344,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ...[
       ["/admin/application/builder", "Builder de l’application"],
       ["/admin/application/reglages", "Réglages"],
+      ["/admin/application/acces-anticipe", "Accès anticipé"],
       ["/admin/application/passerelle", "Passerelle Houzi"],
       ["/admin/application/push", "Notifications push"],
       ["/admin/application/videos", "Vidéos des annonces"],

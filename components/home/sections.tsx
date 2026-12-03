@@ -19,6 +19,8 @@ import { dropHiddenServiceLinks, getHiddenServicePaths } from "@/lib/service-vis
 import { BASE_TYPES, BaseElement, ELEMENT_BG, ELEMENT_PAD, color } from "./base-elements";
 import { IMMO_TYPES, ImmoElement } from "./immo-elements";
 import { SiteIcon } from "@/components/site-icon";
+import { AppStoreBadges } from "@/components/app-store-badges";
+import { storeConfig } from "@/lib/app-stores";
 const imgSmall = (u: string | null | undefined) => optimized(u, 320);
 
 type P = Record<string, any>;
@@ -519,25 +521,14 @@ async function Partners({ s, edit }: { s: Section; edit?: Edit }) {
 async function AppBlock({ s, edit }: { s: Section; edit?: Edit }) {
   const p: P = s.props;
   const settings = await getSiteSettings();
-  const mobile = (settings as unknown as Record<string, Record<string, string>>).mobile_app ?? {};
-  const play = p.playStoreUrl || mobile.playStoreUrl || "https://play.google.com/store/search?q=moboo.ci";
-  const apple = p.appStoreUrl || mobile.appStoreUrl || "";
+  const stores = storeConfig(settings.mobile_app, { play: p.playStoreUrl, apple: p.appStoreUrl });
   return (
     <Shell s={{ ...s, props: { ...p, background: "white" } }} edit={edit}>
       <div className="grid items-center gap-8 overflow-hidden rounded-3xl bg-slate-50 p-8 sm:p-12 lg:grid-cols-2">
         <div>
           <h2 className="font-display text-3xl font-black text-ink">{p.title}</h2>
           <p className="mt-3 text-muted">{p.text}</p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <a href={play} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-ink px-5 py-3 text-white hover:bg-slate-800">
-              <span className="text-xl">▶</span><span className="text-left leading-tight"><span className="block text-[10px] uppercase">Disponible sur</span><span className="font-semibold">Google Play</span></span>
-            </a>
-            {apple ? (
-              <a href={apple} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-ink px-5 py-3 text-white hover:bg-slate-800">
-                <span className="text-xl"></span><span className="text-left leading-tight"><span className="block text-[10px] uppercase">Télécharger sur</span><span className="font-semibold">l’App Store</span></span>
-              </a>
-            ) : null}
-          </div>
+          <AppStoreBadges config={stores} source="accueil" className="mt-6" />
         </div>
         {p.image ? (
           // eslint-disable-next-line @next/next/no-img-element
