@@ -26,7 +26,16 @@ export interface Intelligence {
   sources: { libelles: Record<string, string>; catalogues: Catalogue[] };
   loyersSignes: { communes: number; baux: number };
   references: Reference[];
+  /** Autres plateformes du marché : jamais de nom de site ici. Absent si l'API n'est pas encore à jour. */
+  plateformes?: { libelle: string; groupes: number; comparaison: Comparaison[] };
   minSample: number;
+}
+export interface Comparaison {
+  commune: string; tx: Tx; seg: string; categorie: string;
+  moboo: { median: number; count: number } | null;
+  autres: { median: number; p25: number; p75: number; count: number; periode: string } | null;
+  estimation: { median: number; p25: number; p75: number; count: number } | null;
+  ecartPct: number | null; confiance: "faible" | "moyenne" | "bonne";
 }
 export interface Reference {
   id: number; source: string; url: string | null; publieLe: string | null; ville: string | null; commune: string | null; quartier: string | null; typeBien: string | null;
