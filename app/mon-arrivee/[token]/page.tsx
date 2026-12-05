@@ -34,6 +34,16 @@ export default async function ArrivalPage({ params }: { params: { token: string 
             {qr ? <img src={qr} alt={`QR code du code d’arrivée ${a.code}`} width={200} height={200} className="mx-auto mt-4" /> : null}
             <p className="mt-3 text-sm text-muted">Donnez ce code à l’hôte à votre arrivée, ou montrez-lui le QR code. {a.state === "arrived" ? "Votre arrivée est déjà enregistrée." : ""}</p>
           </section>
+          {a.host ? (
+            <section className="mt-4 rounded-2xl bg-white p-6 ring-1 ring-slate-200">
+              <h2 className="font-display text-lg font-bold text-ink">Votre hôte</h2>
+              <p className="mt-1 text-ink"><strong>{a.host.name}</strong> <span className="text-muted">({a.host.role})</span> · {a.host.phone}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <a href={`tel:${a.host.phone.replace(/[^0-9+]/g, "")}`} className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white hover:bg-black">Appeler</a>
+                <a href={`https://wa.me/${a.host.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noopener noreferrer" className="rounded-full px-5 py-2.5 text-sm font-semibold text-ink ring-1 ring-slate-300 hover:bg-slate-50">WhatsApp</a>
+              </div>
+            </section>
+          ) : null}
           <section className="mt-4 rounded-2xl bg-white p-6 ring-1 ring-slate-200">
             <h2 className="font-display text-lg font-bold text-ink">Adresse</h2>
             <p className="mt-1 text-ink">{a.address || "L’hôte vous indiquera l’adresse exacte."}{a.apartment ? ` · logement ${a.apartment}` : ""}</p>

@@ -7,6 +7,7 @@ import { can } from "@/lib/admin-perms";
 import { getUser } from "../../backoffice-actions";
 import { Avatar, Card, Pill, TYPE_LABEL, ago, fmtDate, fmtDateTime } from "@/components/backoffice/ui";
 import { UserActions, SessionRevoke } from "@/components/backoffice/user-actions";
+import { PasswordPanel, ResiPanel } from "@/components/backoffice/resi-access-panel";
 import { NotesPanel } from "@/components/backoffice/notes-panel";
 import { UserDeletionActions } from "@/components/backoffice/deletion-actions";
 import { AuditList } from "@/components/backoffice/audit-list";
@@ -54,6 +55,7 @@ export default async function AdminUserPage({ params }: { params: { id: string }
           <p className="mt-1 text-sm text-slate-600">
             <a href={`tel:${a.phone}`} className="hover:underline">{a.phone}</a>
             {a.email ? <> · <a href={`mailto:${a.email}`} className="hover:underline">{a.email}</a></> : null}
+            {a.emailIssue ? <> <span title={a.emailIssue} className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-800">E-mail fictif</span></> : null}
             {a.whatsapp ? <> · <a href={`https://wa.me/${String(a.whatsapp).replace(/[^0-9]/g, "")}`} target="_blank" rel="noopener" className="hover:underline">WhatsApp</a></> : null}
             {[a.commune, a.city].filter(Boolean).length ? <> · {[a.commune, a.city].filter(Boolean).join(", ")}</> : null}
           </p>
@@ -171,6 +173,12 @@ export default async function AdminUserPage({ params }: { params: { id: string }
         <div className="space-y-4">
           <Card title="Actions">
             <UserActions a={a} canManage={canManage} sessions={d.sessions.length} />
+          </Card>
+          <Card title="Moboo Resi">
+            <ResiPanel id={a.id} resi={d.resi} emailFake={!!a.emailIssue} canManage={canManage && a.accountStatus === "active"} phone={a.phone} />
+          </Card>
+          <Card title="Mot de passe">
+            <PasswordPanel id={a.id} hasPassword={!!a.hasPassword} emailFake={!!a.emailIssue} resiLinked={!!d.resi} canManage={canManage && !a.isAdmin && a.accountStatus === "active"} />
           </Card>
           <Card title="Notes internes">
             <NotesPanel type="account" id={a.id} initial={d.notes} meId={me?.id} />

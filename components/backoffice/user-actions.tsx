@@ -3,8 +3,9 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
-  banUserAction, logoutUserAction, reactivateUserAction, resetUser2faAction, setUserVerifiedAction, suspendUserAction, updateUserAction,
+  banUserAction, logoutUserAction, reactivateUserAction, resetUser2faAction, setUserVerifiedAction, suspendUserAction, updateUserAction, uploadAvatarAction,
 } from "@/app/admin/backoffice-actions";
+import { accountTypeDef } from "@/lib/accounts";
 import { TYPE_LABEL } from "./ui";
 
 type Msg = { ok: boolean; text: string } | null;
@@ -12,6 +13,8 @@ interface Account {
   id: string; name: string; phone: string; accountStatus: string; verified: boolean; twoFactor: boolean; isAdmin: boolean; fixedAdmin: boolean;
   firstName: string | null; lastName: string | null; email: string | null; username: string | null; companyName: string | null;
   city: string | null; commune: string | null; whatsapp: string | null; accountType: string;
+  accountSubtype?: string | null; accountRole?: string | null; avatarUrl?: string | null; emailIssue?: string | null;
+  facebook?: string | null; instagram?: string | null; tiktok?: string | null; linkedin?: string | null;
 }
 
 const DURATIONS = [
@@ -100,36 +103,116 @@ export function UserActions({ a, canManage, sessions }: { a: Account; canManage:
         </button>
       ) : null}
       <button type="button" disabled={pending} className={`${btn} border-slate-300 text-slate-700 hover:bg-slate-50`} onClick={() => setMode(mode === "edit" ? null : "edit")}>✎ Modifier le profil…</button>
-      {mode === "edit" ? <EditProfile a={a} pending={pending} onSave={(patch) => run(() => updateUserAction(a.id, patch), patch.email.trim().toLowerCase() !== (a.email ?? "").toLowerCase() ? `Profil enregistré. Un lien a été envoyé à ${patch.email.trim()} : l’adresse changera quand la personne aura confirmé.` : "Profil enregistré.")} onCancel={() => setMode(null)} /> : null}
+      {mode === "edit" ? <EditProfile a={a} pending={pending} onSave={(patch, ok) => Object.keys(patch).length ? run(() => updateUserAction(a.id, patch), ok) : setMsg({ ok: false, text: ok })} onCancel={() => setMode(null)} /> : null}
 
       {msg ? <p className={"text-sm font-medium " + (msg.ok ? "text-emerald-700" : "text-red-600")}>{msg.text}</p> : null}
     </div>
   );
 }
 
-function EditProfile({ a, pending, onSave, onCancel }: { a: Account; pending: boolean; onSave: (p: Record<string, string>) => void; onCancel: () => void }) {
-  const [v, setV] = useState<Record<string, string>>({
-    firstName: a.firstName ?? "", lastName: a.lastName ?? "", email: a.email ?? "", username: a.username ?? "",
-    companyName: a.companyName ?? "", city: a.city ?? "", commune: a.commune ?? "", whatsapp: a.whatsapp ?? "", accountType: a.accountType,
+const SOCIALS: [string, string][] = [["facebook", "Facebook"], ["instagram", "Instagram"], ["tiktok", "TikTok"], ["linkedin", "LinkedIn"]];
+const PROFILE_KEYS = ["firstName", "lastName", "phone", "email", "username", "whatsapp", "companyName", "city", "commune", "accountType", "accountSubtype", "accountRole", "facebook", "instagram", "tiktok", "linkedin"] as const;
+
+/** Lit une image choisie sur l'ordinateur, réduite à 800 px (photo de profil). */
+function readImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 800 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      resolve(c.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => reject(new Error("Image illisible."));
+    img.src = URL.createObjectURL(file);
   });
-  const f = (k: string, label: string, type = "text") => (
+}
+
+/** Modifier toute la fiche : identité, téléphone, e-mail, photo, rôle, réseaux sociaux. */
+function EditProfile({ a, pending, onSave, onCancel }: {
+  a: Account; pending: boolean; onCancel: () => void;
+  onSave: (patch: Record<string, string>, ok: string) => void;
+}) {
+  const initial = Object.fromEntries(PROFILE_KEYS.map((k) => [k, String((a as any)[k] ?? "")])) as Record<string, string>;
+  const [v, setV] = useState<Record<string, string>>(initial);
+  const [direct, setDirect] = useState(!!a.emailIssue);
+  const [photo, setPhoto] = useState<{ busy: boolean; text?: string; ok?: boolean }>({ busy: false });
+  const router = useRouter();
+  const def = accountTypeDef(v.accountType);
+  const f = (k: string, label: string, type = "text", placeholder?: string) => (
     <label className="block text-xs font-semibold text-slate-600">{label}
-      <input type={type} value={v[k]} onChange={(e) => setV({ ...v, [k]: e.target.value })} className="input mt-0.5 text-sm font-normal" />
+      <input type={type} value={v[k]} placeholder={placeholder} onChange={(e) => setV({ ...v, [k]: e.target.value })} className="input mt-0.5 text-sm font-normal" />
     </label>
   );
+  const submit = () => {
+    const patch: Record<string, string> = {};
+    for (const k of PROFILE_KEYS) if (v[k].trim() !== initial[k].trim()) patch[k] = v[k].trim();
+    if (!Object.keys(patch).length) return onSave({}, "Rien à modifier.");
+    const email = patch.email;
+    if (email && direct) patch.emailMode = "direct";
+    onSave(patch, email ? (direct ? `Profil enregistré. E-mail remplacé par ${email} (la personne est prévenue sur l’ancienne et la nouvelle adresse).` : `Profil enregistré. Un lien a été envoyé à ${email} : l’adresse changera quand la personne aura confirmé.`) : "Profil enregistré.");
+  };
   return (
-    <form className="space-y-2 rounded-md bg-slate-50 p-3 ring-1 ring-slate-200" onSubmit={(e) => { e.preventDefault(); onSave(v); }}>
+    <form className="space-y-2 rounded-md bg-slate-50 p-3 ring-1 ring-slate-200" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+      <div className="flex items-center gap-3">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {a.avatarUrl ? <img src={a.avatarUrl} alt="" className="h-12 w-12 rounded-full object-cover" /> : <span className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-200 text-lg">👤</span>}
+        <label className="cursor-pointer rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+          {photo.busy ? "Envoi…" : "Changer la photo"}
+          <input type="file" accept="image/*" className="hidden" disabled={photo.busy} onChange={async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            setPhoto({ busy: true });
+            try {
+              const r = await uploadAvatarAction(a.id, await readImage(file));
+              setPhoto({ busy: false, ok: r.ok, text: r.ok ? "Photo enregistrée." : r.error });
+              if (r.ok) router.refresh();
+            } catch (err: any) { setPhoto({ busy: false, ok: false, text: err?.message ?? "Photo non enregistrée." }); }
+          }} />
+        </label>
+        {photo.text ? <span className={"text-xs " + (photo.ok ? "text-emerald-700" : "text-red-600")}>{photo.text}</span> : null}
+      </div>
       <div className="grid grid-cols-2 gap-2">{f("firstName", "Prénom")}{f("lastName", "Nom")}</div>
+      {f("phone", "Téléphone (sert à se connecter)", "tel", "07 00 00 00 00")}
+      {a.isAdmin ? <p className="text-xs text-slate-500">Le numéro d’un administrateur ne se change pas ici.</p> : null}
       {f("email", "E-mail", "email")}
-      <p className="text-xs text-slate-500">Une nouvelle adresse ne s’applique qu’après confirmation par la personne, depuis cette boîte mail.</p>
+      {a.emailIssue ? <p className="rounded bg-amber-50 px-2 py-1 text-xs text-amber-800 ring-1 ring-amber-200">Adresse actuelle : {a.emailIssue}.</p> : null}
+      <label className="flex items-start gap-2 text-xs text-slate-600">
+        <input type="checkbox" className="mt-0.5" checked={direct} onChange={(e) => setDirect(e.target.checked)} />
+        <span><strong>Remplacer directement</strong> (le client vous a donné la bonne adresse) — sinon la nouvelle adresse ne s’applique qu’après confirmation depuis cette boîte. Le changement est inscrit au journal.</span>
+      </label>
       <div className="grid grid-cols-2 gap-2">{f("username", "Identifiant")}{f("whatsapp", "WhatsApp")}</div>
       {f("companyName", "Société / établissement")}
       <div className="grid grid-cols-2 gap-2">{f("city", "Ville")}{f("commune", "Commune")}</div>
       <label className="block text-xs font-semibold text-slate-600">Type de compte
-        <select value={v.accountType} onChange={(e) => setV({ ...v, accountType: e.target.value })} className="input mt-0.5 text-sm font-normal">
+        <select value={v.accountType} onChange={(e) => setV({ ...v, accountType: e.target.value, accountSubtype: "", accountRole: "" })} className="input mt-0.5 text-sm font-normal">
           {Object.entries(TYPE_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
       </label>
+      <div className="grid grid-cols-2 gap-2">
+        {def.subtypes.length ? (
+          <label className="block text-xs font-semibold text-slate-600">Activité
+            <select value={v.accountSubtype} onChange={(e) => setV({ ...v, accountSubtype: e.target.value })} className="input mt-0.5 text-sm font-normal">
+              <option value="">—</option>
+              {def.subtypes.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+            </select>
+          </label>
+        ) : null}
+        {def.roles ? (
+          <label className="block text-xs font-semibold text-slate-600">Rôle
+            <select value={v.accountRole} onChange={(e) => setV({ ...v, accountRole: e.target.value })} className="input mt-0.5 text-sm font-normal">
+              <option value="">—</option>
+              {def.roles.map((x) => <option key={x.key} value={x.key}>{x.label.replace(/^J'en suis (le )?/, "").replace(/^propriétaire$/, "Propriétaire").replace(/^gérant$/, "Gérant")}</option>)}
+            </select>
+          </label>
+        ) : null}
+      </div>
+      <details className="text-xs">
+        <summary className="cursor-pointer font-semibold text-slate-600">Informations professionnelles (réseaux sociaux)</summary>
+        <div className="mt-2 grid grid-cols-2 gap-2">{SOCIALS.map(([k, l]) => <div key={k}>{f(k, l, "url", "https://")}</div>)}</div>
+      </details>
       <div className="flex gap-2">
         <button disabled={pending} className="rounded-md bg-brand-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-800">Enregistrer</button>
         <button type="button" className="rounded-md px-3 py-1.5 text-sm text-slate-600 hover:bg-white" onClick={onCancel}>Annuler</button>

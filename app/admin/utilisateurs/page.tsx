@@ -57,6 +57,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: S
           <option value="">Plus récents</option><option value="login">Dernière connexion</option><option value="name">Nom</option>
         </select>
         <label className="inline-flex items-center gap-1.5 text-sm"><input type="checkbox" name="admin" value="1" defaultChecked={sp.admin === "1"} /> Administrateurs</label>
+        <label className="inline-flex items-center gap-1.5 text-sm"><input type="checkbox" name="email" value="fake" defaultChecked={sp.email === "fake"} /> E-mail fictif{data?.counts.fakeEmails != null ? ` (${data.counts.fakeEmails})` : ""}</label>
         <button className="h-10 rounded-md border border-brand-700 px-4 text-sm font-semibold text-brand-800 hover:bg-brand-50">Filtrer</button>
         {Object.keys(sp).length ? <Link href="/admin/utilisateurs" className="text-sm text-slate-500 hover:underline">Réinitialiser</Link> : null}
       </form>
@@ -88,6 +89,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: S
                             {u.name || u.phone}
                             {u.verified ? <span title="Compte vérifié" className="text-sky-600">✔</span> : null}
                             {u.isAdmin ? <span className="rounded bg-ink px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">Admin</span> : null}
+                            {u.emailIssue ? <span title={u.emailIssue} className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-800">E-mail fictif</span> : null}
                           </span>
                           <span className="block truncate text-xs text-muted">{u.phone}{u.email ? ` · ${u.email}` : ""}{u.username ? ` · @${u.username}` : ""}</span>
                         </span>

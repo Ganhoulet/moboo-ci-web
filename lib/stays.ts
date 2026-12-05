@@ -68,6 +68,8 @@ export const getResidenceCheck = (id: string) => get<StayCheck | null>(`/residen
 export interface Arrival {
   ready: boolean; state: "pending" | "confirmed" | "arrived" | "cancelled" | "done" | "no_show"; place: string; checkIn: string; checkOut: string; nights: number;
   name: string; bookedBy: string; code?: string; apartment?: string | null; checkInTime?: string | null; address?: string; lat?: number | null; lng?: number | null; mapsUrl?: string | null; wazeUrl?: string | null; canAnswer?: boolean;
+  /** Contact de l’hôte (gérant, sinon propriétaire), donné après l’acompte. */
+  host?: { name: string; phone: string; role: "gérant" | "propriétaire" } | null;
 }
 export const getArrival = (token: string) => get<Arrival>(`/arrival/${encodeURIComponent(token)}`, 0);
 export const getReviewForm = (token: string) => get<ReviewForm>(`/review/${encodeURIComponent(token)}`, 0);
