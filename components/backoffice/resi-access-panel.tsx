@@ -90,7 +90,8 @@ export function PasswordPanel({ id, hasPassword, emailFake, resiLinked, canManag
         <form className="space-y-2 rounded-md bg-slate-50 p-3 ring-1 ring-slate-200" onSubmit={(e) => {
           e.preventDefault();
           start(async () => {
-            const r = await setPasswordAction(id, pwd);
+            const r = await setPasswordAction(id, pwd).catch(() => null);
+            if (!r) return setMsg({ ok: false, text: "Pas de réponse du serveur (délai dépassé). L’action a peut-être abouti : rechargez la page, puis cliquez sur « Vérifier »." });
             setMsg(r.ok ? { ok: true, text: "Mot de passe enregistré. Communiquez-le au client de vive voix, puis invitez-le à le changer." } : { ok: false, text: r.error ?? "Erreur." });
             if (r.ok) { setPwd(""); setMode(null); router.refresh(); }
           });
@@ -104,7 +105,8 @@ export function PasswordPanel({ id, hasPassword, emailFake, resiLinked, canManag
           <p className="text-xs text-slate-600">Le client reçoit son identifiant et un lien (7 jours) pour choisir lui-même son mot de passe.</p>
           <ChannelSelect value={channel} onChange={setChannel} emailFake={emailFake} />
           <button type="button" disabled={pending} className={`${btn} bg-brand-700 text-white hover:bg-brand-800`} onClick={() => start(async () => {
-            const r = await sendAccessAction(id, channel, resiLinked);
+            const r = await sendAccessAction(id, channel, resiLinked).catch(() => null);
+            if (!r) return setMsg({ ok: false, text: "Pas de réponse du serveur (délai dépassé). L’action a peut-être abouti : rechargez la page, puis cliquez sur « Vérifier »." });
             if (r.ok && r.data) { setSent(r.data); setMode(null); setMsg(null); } else setMsg({ ok: false, text: r.error ?? "Envoi impossible." });
           })}>Envoyer</button>
         </div>
@@ -129,7 +131,7 @@ export function ResiPanel({ id, resi, emailFake, canManage, phone }: { id: strin
 
   const load = () => start(async () => {
     setError(null); setDone(null); setCheck(null);
-    const p = await getResiPreview(id);
+    const p = await getResiPreview(id).catch(() => null);
     if (!p) return setError("Aperçu impossible.");
     setPreview(p);
     setSelected(new Set(p.items.filter((i) => i.action === "create" || i.action === "move").map((i) => i.listingId)));
@@ -144,7 +146,8 @@ export function ResiPanel({ id, resi, emailFake, canManage, phone }: { id: strin
     if (!window.confirm(text)) return;
     start(async () => {
       const ids = preview.items.filter((i) => i.action === "already" || selected.has(i.listingId)).map((i) => i.listingId);
-      const r = await activateResiAction(id, channel, ids, !preview.organization.payoutNumber && payout.number.trim() ? payout : null);
+      const r = await activateResiAction(id, channel, ids, !preview.organization.payoutNumber && payout.number.trim() ? payout : null).catch(() => null);
+      if (!r) { setPreview(null); return setError("Pas de réponse du serveur (délai dépassé). L’action a peut-être abouti : rechargez la page, puis cliquez sur « Vérifier »."); }
       if (!r.ok || !r.data) return setError(r.error ?? "Activation impossible.");
       const d = r.data.result;
       setDone({
@@ -175,7 +178,8 @@ export function ResiPanel({ id, resi, emailFake, canManage, phone }: { id: strin
           </button>
           {resi ? (
             <button type="button" disabled={pending} className={`${btn} border border-slate-300 text-slate-700 hover:bg-slate-50`} onClick={() => start(async () => {
-              const r = await verifyResiAction(id);
+              const r = await verifyResiAction(id).catch(() => null);
+              if (!r) return setError("Pas de réponse du serveur (délai dépassé). L’action a peut-être abouti : rechargez la page, puis cliquez sur « Vérifier ».");
               if (r.ok && r.data) setCheck(r.data); else setError(r.error ?? "Vérification impossible.");
             })}>Vérifier</button>
           ) : null}

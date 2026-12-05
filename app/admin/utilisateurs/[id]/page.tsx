@@ -18,6 +18,11 @@ const METHOD: Record<string, string> = {
   "2fa:totp": "2FA (application)", "2fa:email": "2FA (e-mail)", "2fa:backup": "2FA (code de secours)",
 };
 
+// L’activation Moboo Resi (résidences, photos, WhatsApp, vérification) peut durer
+// plus que le délai par défaut de Vercel : sans cette marge, la réponse arrive
+// coupée et tout l’écran du back-office plante.
+export const maxDuration = 60;
+
 /** Back-office → Utilisateurs → fiche 360° (façon Airbnb « User profile » interne). */
 export default async function AdminUserPage({ params }: { params: { id: string } }) {
   const [d, meRes] = await Promise.all([getUser(params.id), authedFetch("/site/auth/me", { method: "GET" })]);
