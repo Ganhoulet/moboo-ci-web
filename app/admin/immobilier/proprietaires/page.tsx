@@ -16,8 +16,8 @@ export default async function ReservableOwners({ searchParams }: { searchParams:
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="font-display text-2xl font-extrabold text-ink">Propriétaires des résidences et espaces</h1>
-        <p className="max-w-3xl text-sm text-muted">Rattachez une résidence ou un espace au bon compte. Un bien qui a déjà des réservations, des paiements ou des dépenses reste chez son propriétaire. Pour une annonce, ouvrez-la depuis <Link href="/admin/immobilier" className="font-semibold text-brand-800 hover:underline">Annonces</Link>. Chaque changement est noté dans le journal d’activité.</p>
+        <h1 className="font-display text-2xl font-extrabold text-ink">Propriétaires et gérants des résidences et espaces</h1>
+        <p className="max-w-3xl text-sm text-muted">Rattachez une résidence ou un espace au bon compte. Une résidence change de propriétaire avec ses réservations et ses reversements à venir (après confirmation) ; vous pouvez aussi lui désigner un gérant. Un espace événementiel qui a déjà des réservations ou des paiements reste chez son propriétaire. Pour une annonce, ouvrez-la depuis <Link href="/admin/immobilier" className="font-semibold text-brand-800 hover:underline">Annonces</Link>. Chaque changement est noté dans le journal d’activité.</p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {TABS.map(([k, label]) => (

@@ -103,6 +103,7 @@ export default async function BookingDetail({ params }: { params: { key: string 
             </div>
           ) : null}
           <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+            {b.access.hostPhone && b.kind === "stay" ? <div className="sm:col-span-2"><dt className="text-muted">Votre hôte</dt><dd className="font-semibold text-ink">{b.access.hostName ? `${b.access.hostName}${b.access.hostRole ? ` (${b.access.hostRole})` : ""} · ` : ""}{b.access.hostPhone}</dd></div> : null}
             {b.access.address ? <div className="sm:col-span-2"><dt className="text-muted">Adresse exacte</dt><dd className="font-semibold text-ink">{b.access.address}</dd></div> : null}
             {b.access.checkInTime ? <div><dt className="text-muted">{b.kind === "stay" ? "Arrivée à partir de" : "Ouverture"}</dt><dd className="font-semibold text-ink">{b.access.checkInTime}</dd></div> : null}
             {b.access.checkOutTime ? <div><dt className="text-muted">{b.kind === "stay" ? "Départ avant" : "Fermeture"}</dt><dd className="font-semibold text-ink">{b.access.checkOutTime}</dd></div> : null}

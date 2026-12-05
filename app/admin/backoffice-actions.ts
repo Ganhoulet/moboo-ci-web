@@ -30,9 +30,9 @@ async function send<T = any>(path: string, method: string, body: unknown, fallba
 export interface AdminUserRow {
   id: string; appId: number; name: string; phone: string; email: string | null; username: string | null; companyName: string | null;
   accountType: string; city: string | null; commune: string | null; avatarUrl: string | null; status: "active" | "suspended" | "banned";
-  verified: boolean; businessVerified?: boolean; isAdmin: boolean; twoFactor: boolean; createdAt: string; lastLoginAt: string | null; listings: number;
+  verified: boolean; businessVerified?: boolean; isAdmin: boolean; twoFactor: boolean; createdAt: string; lastLoginAt: string | null; listings: number; emailIssue?: string | null;
 }
-export interface AdminUserPage { total: number; page: number; perPage: number; counts: { status: Record<string, number>; type: Record<string, number> }; items: AdminUserRow[] }
+export interface AdminUserPage { total: number; page: number; perPage: number; counts: { status: Record<string, number>; type: Record<string, number>; fakeEmails?: number }; items: AdminUserRow[] }
 
 export const listUsers = async (params: Record<string, string | undefined>) => get<AdminUserPage>(`/site/admin/users${qs(params)}`);
 export const getUser = async (id: string) => get<any>(`/site/admin/users/${encodeURIComponent(id)}`);
@@ -52,6 +52,35 @@ export const resetUser2faAction = async (id: string) =>
   send(`/site/admin/users/${encodeURIComponent(id)}/2fa`, "DELETE", undefined, "Réinitialisation impossible.", [userPath(id)]);
 export const setUserVerifiedAction = async (id: string, verified: boolean) =>
   send(`/site/admin/users/${encodeURIComponent(id)}/verified`, "POST", { verified }, "Action impossible.", [userPath(id), "/"]);
+
+/* ─── Moboo Resi, mot de passe, photo ──────────────────────────────────── */
+
+export interface ResiPlanItem { listingId: string; title: string; action: "create" | "already" | "move" | "skip"; reason: string; residenceId?: string; from?: string; bookings?: number; reviews: number; photos: number }
+export interface ResiPreview {
+  account: { id: string; name: string; phone: string; email: string | null; emailIssue: string | null; status: string };
+  resiUser: { status: "existing"; id: string; email: string; via: string; hasPassword: boolean } | { status: "create" };
+  organization: { status: "existing" | "create"; id?: string; name: string };
+  login: { phone: string; email: string | null };
+  items: ResiPlanItem[];
+  counts: { create: number; move: number; already: number; skip: number; reviews: number; bookings: number };
+  warnings: string[]; blocked: boolean;
+}
+export interface ResiCheck { ok: boolean; checks: { label: string; ok: boolean; detail: string }[]; residences: { id: string; name: string; photos: number; apartments: number; online: boolean }[] }
+export interface AccessSent { channel: string; sent: boolean; login: string; message: string; waLink: string; expiresInDays: number }
+export type AccessChannel = "whatsapp" | "sms" | "email" | "none";
+
+const u = (id: string) => `/site/admin/users/${encodeURIComponent(id)}`;
+export const getResiPreview = async (id: string) => get<ResiPreview>(`${u(id)}/resi`);
+export const verifyResiAction = async (id: string) => send<ResiCheck>(`${u(id)}/resi/verify`, "GET", undefined, "Vérification impossible.");
+export const activateResiAction = async (id: string, channel: AccessChannel, listingIds?: string[]) =>
+  send<{ result: { created: number; moved: number; already: number; skipped: number; reviews: number }; access: AccessSent | null; verification: ResiCheck }>(
+    `${u(id)}/resi/activate`, "POST", { channel, listingIds }, "Activation impossible.", [userPath(id)]);
+export const sendAccessAction = async (id: string, channel: AccessChannel, resi: boolean) =>
+  send<AccessSent>(`${u(id)}/access`, "POST", { channel, resi }, "Envoi impossible.", [userPath(id)]);
+export const setPasswordAction = async (id: string, password: string) =>
+  send(`${u(id)}/password`, "POST", { password }, "Mot de passe non enregistré.", [userPath(id)]);
+export const uploadAvatarAction = async (id: string, image: string) =>
+  send<{ avatarUrl: string }>(`${u(id)}/avatar`, "POST", { image }, "Photo non enregistrée.", [userPath(id)]);
 
 /* ─── Notes internes ───────────────────────────────────────────────────── */
 
