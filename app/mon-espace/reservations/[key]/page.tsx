@@ -9,6 +9,7 @@ import { ArrivalAnswer } from "@/components/arrival-answer";
 import { cancellationPolicy } from "@/lib/booking-policy";
 import { ArrivalGuide } from "@/components/arrival-guide";
 import { RestePanel } from "@/components/reste-panel";
+import { PayModeChoice } from "@/components/pay-mode-choice";
 
 export const dynamic = "force-dynamic";
 
@@ -49,7 +50,8 @@ export default async function BookingDetail({ params }: { params: { key: string 
           <div><dt className="text-muted">{b.kind === "stay" ? "Départ" : "Fin"}</dt><dd className="font-semibold text-ink">{frDay(b.end)}</dd></div>
           <div><dt className="text-muted">{b.kind === "stay" ? "Voyageurs" : "Invités"}</dt><dd className="font-semibold text-ink">{b.guests}{b.nights ? ` · ${b.nights} nuit${b.nights > 1 ? "s" : ""}` : ""}</dd></div>
           {b.amount ? <div><dt className="text-muted">Montant total</dt><dd className="font-semibold text-ink">{fcfa(b.amount)}</dd></div> : <div><dt className="text-muted">Montant</dt><dd className="text-ink">Devis envoyé par le propriétaire</dd></div>}
-          {b.deposit ? <div><dt className="text-muted">Acompte</dt><dd className="font-semibold text-ink">{fcfa(b.deposit)}</dd></div> : null}
+          {b.expectedArrivalTime ? <div><dt className="text-muted">Arrivée prévue</dt><dd className="font-semibold text-ink">vers {b.expectedArrivalTime}</dd></div> : null}
+          {b.deposit ? <div><dt className="text-muted">{b.payMode === "full" ? "Payé en ligne (totalité)" : "Acompte"}</dt><dd className="font-semibold text-ink">{fcfa(b.deposit)}</dd></div> : null}
           {b.escrow ? <div><dt className="text-muted">Acompte en ligne</dt><dd className="font-semibold text-ink">{ESCROW[b.escrow.status] ?? b.escrow.status}{b.escrow.refunded ? ` (${fcfa(b.escrow.refunded)} remboursés)` : ""}</dd></div> : null}
           {b.host.name ? <div><dt className="text-muted">Hôte</dt><dd className="font-semibold text-ink">{b.host.name}</dd></div> : null}
           {b.cancellationReason ? <div className="sm:col-span-2"><dt className="text-muted">Motif d’annulation</dt><dd className="text-ink">{b.cancellationReason}</dd></div> : null}
@@ -57,8 +59,12 @@ export default async function BookingDetail({ params }: { params: { key: string 
         {b.payBefore ? <p className="rounded-lg bg-amber-50 p-3 text-sm font-semibold text-amber-900">{b.payLabel === "Payer le solde"
           ? `Payez le solde avant le ${new Date(b.payBefore).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Africa/Abidjan" })} : tout sera réglé avant l’événement.`
           : `Payez l’acompte avant le ${new Date(b.payBefore).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Abidjan" })} : passé ce délai, la demande est annulée et les dates sont libérées.`}</p> : null}
+        {b.kind === "stay" && b.payUrl && settings.disputes.payFullOnline ? (
+          <PayModeChoice bookingKey={b.key} mode={b.payMode ?? "deposit"} total={b.amount} label={settings.disputes.payFullOnlineLabel}
+            depositDefault={b.payMode === "full" ? null : b.deposit} />
+        ) : null}
         <div className="flex flex-wrap gap-2">
-          {b.payUrl ? <a href={b.payUrl} className="btn-primary bg-brand-800 hover:bg-brand-900" rel="noopener noreferrer">{b.payLabel === "Payer le solde" ? `Payer le solde (${fcfa(Math.max(0, b.amount - b.paid))})` : `Payer l’acompte (${fcfa(b.deposit)})`}</a> : null}
+          {b.payUrl ? <a href={b.payUrl} className="btn-primary bg-brand-800 hover:bg-brand-900" rel="noopener noreferrer">{b.payLabel === "Payer le solde" ? `Payer le solde (${fcfa(Math.max(0, b.amount - b.paid))})` : b.payMode === "full" ? `Payer la totalité (${fcfa(b.deposit)})` : `Payer l’acompte (${fcfa(b.deposit)})`}</a> : null}
           {b.href ? <Link href={b.href} className="rounded-full px-4 py-2 text-sm font-semibold text-brand-800 ring-1 ring-brand-200 hover:bg-brand-50">Voir l’annonce</Link> : null}
           {b.kind === "event" && b.paid > 0 ? <Link href={`/mon-espace/reservations/${encodeURIComponent(b.key)}/recu`} className="rounded-full px-4 py-2 text-sm font-semibold text-brand-800 ring-1 ring-brand-200 hover:bg-brand-50">Reçu de paiement</Link> : null}
           {b.canCancel ? <CancelBookingButton bookingKey={b.key} refund={b.cancelPolicy?.refund} amount={b.cancelPolicy?.amount} /> : null}

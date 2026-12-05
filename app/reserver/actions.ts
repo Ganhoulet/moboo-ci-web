@@ -32,6 +32,8 @@ export async function submitReservation(
     // Réserver pour un proche (facultatif) : vérifié par le moteur.
     beneficiaryName: String(formData.get("beneficiaryName") || "").trim().slice(0, 80) || undefined,
     beneficiaryPhone: String(formData.get("beneficiaryPhone") || "").trim().slice(0, 30) || undefined,
+    // Heure d'arrivée prévue (facultative) : montrée à l'hôte et au gardien.
+    expectedArrivalTime: String(formData.get("expectedArrivalTime") || "").trim().slice(0, 5) || undefined,
   };
   const forSomeone = payload.beneficiaryName ? ` Dès l'acompte payé, ${payload.beneficiaryName} recevra son code d'arrivée, l'adresse et l'itinéraire sur son téléphone.` : "";
 

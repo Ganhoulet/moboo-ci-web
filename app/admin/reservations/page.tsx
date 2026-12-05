@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ADMIN_DISPUTE_LABEL, DisputePill, StagePill, fcfa } from "@/components/booking-ui";
 import { listAdminBookings } from "../litiges/actions";
+import { getStayStats } from "./stay-actions";
+import { StayStatsPanel } from "@/components/backoffice/stay-stats";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +17,7 @@ export default async function AdminBookings({ searchParams }: { searchParams: Re
   const stage = searchParams.stage ?? "";
   const q = searchParams.q ?? "";
   const page = Math.max(1, Number(searchParams.page) || 1);
-  const data = await listAdminBookings({ kind, stage, q, page: String(page) });
+  const [data, stats] = await Promise.all([listAdminBookings({ kind, stage, q, page: String(page) }), kind !== "event" && page === 1 && !q ? getStayStats(30) : null]);
   const link = (o: Record<string, string>) => `/admin/reservations?${new URLSearchParams({ ...(kind ? { kind } : {}), ...(stage ? { stage } : {}), ...(q ? { q } : {}), ...o }).toString()}`;
 
   return (
@@ -27,6 +29,7 @@ export default async function AdminBookings({ searchParams }: { searchParams: Re
         </div>
         <Link href="/admin/litiges" className="text-sm font-semibold text-brand-800 hover:underline">Litiges →</Link>
       </div>
+      {stats ? <StayStatsPanel stats={stats} /> : null}
       <form className="flex flex-wrap items-center gap-2" action="/admin/reservations">
         {kind ? <input type="hidden" name="kind" value={kind} /> : null}
         {stage ? <input type="hidden" name="stage" value={stage} /> : null}
@@ -54,6 +57,7 @@ export default async function AdminBookings({ searchParams }: { searchParams: Re
                   <td className="px-4 py-2.5">
                     {b.href ? <Link href={b.href} target="_blank" className="font-medium text-ink hover:underline">{b.title}</Link> : <span className="font-medium text-ink">{b.title}</span>}
                     <span className="block text-xs text-muted">{b.kind === "stay" ? "Séjour" : "Espace"} · {b.ref} · {b.place}</span>
+                    {b.kind === "stay" ? <Link href={`/admin/reservations/${b.key.split(":")[1]}`} className="text-xs font-semibold text-brand-800 hover:underline">Ouvrir la fiche →</Link> : null}
                   </td>
                   <td className="px-2 py-2.5">{b.guest.name || "—"}<span className="block text-xs text-muted">{b.guest.phone}</span></td>
                   <td className="px-2 py-2.5">{b.host.name ?? "—"}{b.host.phone ? <span className="block text-xs text-muted">{b.host.phone}</span> : null}</td>

@@ -44,10 +44,22 @@ export default async function ArrivalPage({ params }: { params: { token: string 
               </div>
             </section>
           ) : null}
+          {a.caretaker?.phone ? (
+            <section className="mt-4 rounded-2xl bg-white p-6 ring-1 ring-slate-200">
+              <h2 className="font-display text-lg font-bold text-ink">Gardien sur place</h2>
+              <p className="mt-1 text-ink">{a.caretaker.name ? <strong>{a.caretaker.name}</strong> : "Le gardien"} · {a.caretaker.phone}</p>
+              <p className="mt-1 text-sm text-muted">C’est lui qui vous ouvre à l’arrivée. Prévenez-le quand vous approchez.</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <a href={`tel:${a.caretaker.phone.replace(/[^0-9+]/g, "")}`} className="rounded-full bg-ink px-5 py-2.5 text-sm font-semibold text-white hover:bg-black">Appeler le gardien</a>
+                <a href={`https://wa.me/${a.caretaker.phone.replace(/[^0-9]/g, "")}`} target="_blank" rel="noopener noreferrer" className="rounded-full px-5 py-2.5 text-sm font-semibold text-ink ring-1 ring-slate-300 hover:bg-slate-50">WhatsApp</a>
+              </div>
+            </section>
+          ) : null}
+          {a.caution ? <p className="mt-4 rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">Caution demandée à l’arrivée : <strong>{Math.round(a.caution).toLocaleString("fr-FR")} FCFA</strong>, rendue au départ si rien n’est abîmé.</p> : null}
           <section className="mt-4 rounded-2xl bg-white p-6 ring-1 ring-slate-200">
             <h2 className="font-display text-lg font-bold text-ink">Adresse</h2>
             <p className="mt-1 text-ink">{a.address || "L’hôte vous indiquera l’adresse exacte."}{a.apartment ? ` · logement ${a.apartment}` : ""}</p>
-            {a.checkInTime ? <p className="mt-1 text-sm text-muted">Arrivée à partir de {a.checkInTime}.</p> : null}
+            {a.checkInTime || a.expectedArrivalTime ? <p className="mt-1 text-sm text-muted">{a.checkInTime ? `Arrivée à partir de ${a.checkInTime}.` : ""}{a.expectedArrivalTime ? ` Vous avez prévu d’arriver vers ${a.expectedArrivalTime}.` : ""}</p> : null}
             {a.lat != null && a.lng != null ? (
               <div className="mt-4">
                 <ArrivalGuide settings={settings.maps} lat={a.lat} lng={a.lng} title={a.place} mapsUrl={a.mapsUrl ?? null} wazeUrl={a.wazeUrl ?? null}
