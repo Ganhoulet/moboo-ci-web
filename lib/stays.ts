@@ -70,6 +70,10 @@ export interface Arrival {
   name: string; bookedBy: string; code?: string; apartment?: string | null; checkInTime?: string | null; address?: string; lat?: number | null; lng?: number | null; mapsUrl?: string | null; wazeUrl?: string | null; canAnswer?: boolean;
   /** Contact de l’hôte (gérant, sinon propriétaire), donné après l’acompte. */
   host?: { name: string; phone: string; role: "gérant" | "propriétaire" } | null;
+  /** Gardien sur place et caution demandée à l'arrivée (fiche du logement dans Moboo Resi). */
+  caretaker?: { name: string | null; phone: string | null } | null;
+  caution?: number | null;
+  expectedArrivalTime?: string | null;
 }
 export const getArrival = (token: string) => get<Arrival>(`/arrival/${encodeURIComponent(token)}`, 0);
 export const getReviewForm = (token: string) => get<ReviewForm>(`/review/${encodeURIComponent(token)}`, 0);

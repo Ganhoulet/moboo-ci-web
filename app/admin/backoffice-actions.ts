@@ -59,7 +59,7 @@ export interface ResiPlanItem { listingId: string; title: string; action: "creat
 export interface ResiPreview {
   account: { id: string; name: string; phone: string; email: string | null; emailIssue: string | null; status: string };
   resiUser: { status: "existing"; id: string; email: string; via: string; hasPassword: boolean } | { status: "create" };
-  organization: { status: "existing" | "create"; id?: string; name: string };
+  organization: { status: "existing" | "create"; id?: string; name: string; payoutNumber?: string | null };
   login: { phone: string; email: string | null };
   items: ResiPlanItem[];
   counts: { create: number; move: number; already: number; skip: number; reviews: number; bookings: number };
@@ -72,9 +72,10 @@ export type AccessChannel = "whatsapp" | "sms" | "email" | "none";
 const u = (id: string) => `/site/admin/users/${encodeURIComponent(id)}`;
 export const getResiPreview = async (id: string) => get<ResiPreview>(`${u(id)}/resi`);
 export const verifyResiAction = async (id: string) => send<ResiCheck>(`${u(id)}/resi/verify`, "GET", undefined, "Vérification impossible.");
-export const activateResiAction = async (id: string, channel: AccessChannel, listingIds?: string[]) =>
+export type PayoutInput = { method: string; number: string; name: string };
+export const activateResiAction = async (id: string, channel: AccessChannel, listingIds?: string[], payout?: PayoutInput | null) =>
   send<{ result: { created: number; moved: number; already: number; skipped: number; reviews: number }; access: AccessSent | null; verification: ResiCheck }>(
-    `${u(id)}/resi/activate`, "POST", { channel, listingIds }, "Activation impossible.", [userPath(id)]);
+    `${u(id)}/resi/activate`, "POST", { channel, listingIds, ...(payout ? { payout } : {}) }, "Activation impossible.", [userPath(id)]);
 export const sendAccessAction = async (id: string, channel: AccessChannel, resi: boolean) =>
   send<AccessSent>(`${u(id)}/access`, "POST", { channel, resi }, "Envoi impossible.", [userPath(id)]);
 export const setPasswordAction = async (id: string, password: string) =>

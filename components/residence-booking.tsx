@@ -146,6 +146,9 @@ export function ResidenceBooking({
       <input ref={contact.name} name="guestName" required placeholder="Votre nom" className="input" aria-label="Votre nom" />
       <input ref={contact.phone} name="guestPhone" required inputMode="tel" placeholder="Téléphone (mobile money)" className="input" aria-label="Téléphone" />
       <input name="guestEmail" type="email" inputMode="email" autoComplete="email" placeholder="E-mail (facultatif, pour la confirmation)" className="input" aria-label="E-mail pour recevoir la confirmation" />
+      <label className="block text-sm text-muted">Heure d’arrivée prévue (facultatif)
+        <input name="expectedArrivalTime" type="time" step={900} className="input mt-1" aria-label="Heure d’arrivée prévue" />
+      </label>
       <BeneficiaryFields />
     </div>
   );

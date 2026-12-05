@@ -125,6 +125,7 @@ export function ResiPanel({ id, resi, emailFake, canManage, phone }: { id: strin
   const [done, setDone] = useState<{ text: string; access: AccessSent | null; verification: ResiCheck } | null>(null);
   const [check, setCheck] = useState<ResiCheck | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [payout, setPayout] = useState({ method: "WAVE", number: "", name: "" });
 
   const load = () => start(async () => {
     setError(null); setDone(null); setCheck(null);
@@ -143,7 +144,7 @@ export function ResiPanel({ id, resi, emailFake, canManage, phone }: { id: strin
     if (!window.confirm(text)) return;
     start(async () => {
       const ids = preview.items.filter((i) => i.action === "already" || selected.has(i.listingId)).map((i) => i.listingId);
-      const r = await activateResiAction(id, channel, ids);
+      const r = await activateResiAction(id, channel, ids, !preview.organization.payoutNumber && payout.number.trim() ? payout : null);
       if (!r.ok || !r.data) return setError(r.error ?? "Activation impossible.");
       const d = r.data.result;
       setDone({
@@ -208,6 +209,21 @@ export function ResiPanel({ id, resi, emailFake, canManage, phone }: { id: strin
               })}
             </ul>
           ) : null}
+          {preview.organization.payoutNumber ? (
+            <p className="text-xs text-slate-600">• Numéro de paiement déjà enregistré : <strong>{preview.organization.payoutNumber}</strong> (seul le propriétaire peut le changer)</p>
+          ) : (
+            <fieldset className="space-y-1 rounded bg-white p-2 ring-1 ring-slate-200">
+              <legend className="px-1 text-xs font-semibold text-slate-600">Numéro de paiement (facultatif, nécessaire pour accepter les réservations)</legend>
+              <div className="flex flex-wrap gap-1.5">
+                <select value={payout.method} onChange={(e) => setPayout({ ...payout, method: e.target.value })} className="rounded border-slate-300 py-1 text-xs">
+                  <option value="WAVE">Wave</option><option value="ORANGE_MONEY">Orange Money</option><option value="MTN_MOMO">MTN MoMo</option><option value="MOOV_MONEY">Moov Money</option>
+                </select>
+                <input value={payout.number} onChange={(e) => setPayout({ ...payout, number: e.target.value })} placeholder="07 00 00 00 00" inputMode="tel" className="w-36 rounded border-slate-300 py-1 text-xs" />
+                <input value={payout.name} onChange={(e) => setPayout({ ...payout, name: e.target.value })} placeholder="Nom du titulaire" className="w-44 rounded border-slate-300 py-1 text-xs" />
+              </div>
+              <p className="text-[11px] text-muted">Le compte doit être au nom du propriétaire. Laissez vide si vous ne l’avez pas : il l’ajoutera dans Profil → Paiements.</p>
+            </fieldset>
+          )}
           <label className="block text-xs font-semibold text-slate-600">Envoyer les accès par
             <ChannelSelect value={channel} onChange={setChannel} emailFake={emailFake || !!preview.account.emailIssue} />
           </label>

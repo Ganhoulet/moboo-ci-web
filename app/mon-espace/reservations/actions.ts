@@ -23,6 +23,8 @@ export interface MyBooking {
   key: string; kind: "stay" | "event"; ref: string; title: string; place: string; photo: string | null; href: string | null;
   start: string; end: string; nights: number | null; guests: number; amount: number; deposit: number; paid: number;
   stage: Stage; stageLabel: string; payUrl: string | null;
+  /** Séjour : acompte (solde sur place) ou totalité payée en ligne. */
+  payMode?: "deposit" | "full"; expectedArrivalTime?: string | null;
   /** Demande acceptée : payer l'acompte avant cette date, sinon elle est annulée. */
   payBefore?: string | null;
   escrow: { status: string; amount: number; payoutStatus: string; refunded: number | null } | null;
@@ -124,4 +126,12 @@ export async function answerArrivalAction(key: string, answer: ArrivalAnswer, no
 export async function sharePositionAction(key: string, lat: number, lng: number) {
   await authedFetch(`/site/me/bookings/${encodeURIComponent(key)}/position`, { method: "POST", body: JSON.stringify({ lat, lng }) }).catch(() => null);
   return { ok: true as const };
+}
+
+/** Séjour accepté, pas encore payé : payer l'acompte ou tout en ligne (si l'équipe l'a activé). */
+export async function setPayModeAction(key: string, mode: "deposit" | "full") {
+  const { ok, data } = await authedFetch(`/site/me/bookings/${encodeURIComponent(key)}/pay-mode`, { method: "POST", body: JSON.stringify({ mode }) });
+  revalidatePath(`/mon-espace/reservations/${encodeURIComponent(key)}`);
+  if (!ok) return { ok: false as const, error: (Array.isArray((data as any)?.message) ? (data as any).message[0] : (data as any)?.message) || "Changement impossible." };
+  return { ok: true as const, paymentUrl: (data as any)?.paymentUrl as string | null, amount: Number((data as any)?.amount ?? 0) };
 }
