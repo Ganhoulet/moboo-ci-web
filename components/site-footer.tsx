@@ -18,6 +18,19 @@ export function SiteFooter({ chrome, settings }: { chrome: ChromeContent; settin
   const { footer } = chrome;
   const { branding, header } = settings;
   const support = supportContact(settings.legal);
+  // « Besoin d’aide ? » se place sous la colonne « L’univers Moboo » (à défaut, sous la dernière).
+  const univers = footer.columns.findIndex((c) => /univers/i.test(c.title));
+  const helpAt = univers >= 0 ? univers : footer.columns.length - 1;
+  const help = (
+    <div className="mt-6 text-sm text-slate-600">
+      <p className="font-semibold text-ink">Besoin d’aide ?</p>
+      <ul className="mt-3 space-y-2">
+        <li><Link href="/aide" className="hover:text-ink hover:underline">Aide</Link></li>
+        <li><span className="block">WhatsApp</span><a href={support.whatsappHref} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap font-semibold text-slate-700 hover:text-ink hover:underline">{support.phone}</a></li>
+        <li><span className="block">E-mail</span><a href={support.mailHref} className="whitespace-nowrap font-semibold text-slate-700 hover:text-ink hover:underline">{support.email}</a></li>
+      </ul>
+    </div>
+  );
   const socials = [["Facebook", header.facebookUrl], ["Instagram", header.instagramUrl], ["TikTok", header.tiktokUrl], ["LinkedIn", header.linkedinUrl], ["YouTube", header.youtubeUrl]]
     .filter(([, u]) => u) as [string, string][];
   return (
@@ -31,15 +44,6 @@ export function SiteFooter({ chrome, settings }: { chrome: ChromeContent; settin
               {socials.map(([n, u]) => <a key={n} href={u} target="_blank" rel="noopener noreferrer" className="rounded-full border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-700 hover:border-ink">{n}</a>)}
             </div>
           ) : null}
-          {/* Support client : coordonnées réglées dans Réglages › Pages légales › Support. */}
-          <div className="mt-5 text-sm text-slate-600">
-            <p className="font-semibold text-ink">Besoin d’aide ?</p>
-            <ul className="mt-2 space-y-1.5">
-              <li><Link href="/aide" className="hover:text-ink hover:underline">Aide</Link></li>
-              <li>WhatsApp : <a href={support.whatsappHref} target="_blank" rel="noopener noreferrer" className="font-semibold text-slate-700 hover:text-ink hover:underline">{support.phone}</a></li>
-              <li>E-mail : <a href={support.mailHref} className="font-semibold text-slate-700 hover:text-ink hover:underline">{support.email}</a></li>
-            </ul>
-          </div>
           {footer.showApps ? (
             <AppStoreBadges config={storeConfig(settings.mobile_app, { play: footer.playStoreUrl, apple: footer.appStoreUrl })} source="pied-de-page" size="sm" className="mt-5" />
           ) : null}
@@ -51,8 +55,10 @@ export function SiteFooter({ chrome, settings }: { chrome: ChromeContent; settin
               <ul className="mt-3 space-y-2">
                 {c.links.filter((l) => l.label && l.href).map((l, j) => <li key={j}><A href={safeHref(l.href)} className="text-sm text-slate-600 hover:text-ink hover:underline">{l.label}</A></li>)}
               </ul>
+              {i === helpAt ? help : null}
             </div>
           ))}
+          {helpAt < 0 ? <div>{help}</div> : null}
         </div>
       </div>
       <div className="border-t border-slate-200">
