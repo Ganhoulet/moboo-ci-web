@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { fcfa, since } from "@/lib/am";
+import { ARRIVAL_GUIDE_URL, fcfa, since } from "@/lib/am";
 import { addActivityAction, assignAction, bookingContactAction, changeDatesAction, confirmArrivalAction, confirmBookingAction, declineBookingAction, disputeReplyAction, sendPaymentLinkAction, taskDoneAction } from "@/app/admin/comptes/actions";
 import { Icon } from "@/components/team-icons";
 
@@ -335,5 +335,29 @@ export function ConfirmArrival({ bookingKey, releaseDelayHours }: { bookingKey: 
       )}
       {msg ? <p className={"mt-1 text-sm font-semibold " + (msg.ok ? "text-emerald-700" : "text-red-600")}>{msg.text}</p> : null}
     </div>
+  );
+}
+
+
+/** Envoie à l'hôte, par WhatsApp, le tutoriel pour enregistrer l'arrivée de son client. L'envoi est noté dans le suivi. */
+export function SendArrivalGuide({ bookingKey, hostName, hostPhone, guestName, start }: { bookingKey: string; hostName: string | null; hostPhone: string; guestName: string; start: string }) {
+  const [sent, setSent] = useState(false);
+  const day = new Date(`${start}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Africa/Abidjan" });
+  const text = encodeURIComponent(
+    `Bonjour${hostName ? ` ${hostName}` : ""}, ici l’équipe Moboo.ci. Votre client${guestName ? ` ${guestName}` : ""} arrive le ${day}. ` +
+    `À son arrivée, demandez-lui son code à 6 chiffres et saisissez-le dans Moboo Resi : c’est ce qui débloque votre argent. ` +
+    `Voici comment faire, en images (2 minutes) : ${ARRIVAL_GUIDE_URL}`,
+  );
+  return (
+    <a
+      href={`https://wa.me/${digits(hostPhone)}?text=${text}`}
+      target="_blank"
+      rel="noreferrer"
+      onClick={() => { setSent(true); void bookingContactAction(bookingKey, "whatsapp", "", "Tutoriel d’arrivée envoyé à l’hôte"); }}
+      title="Pas à pas en images : saisir le code d’arrivée du client, puis retirer son argent"
+      className="rounded-full bg-[#25D366] px-3 py-1 font-bold text-white"
+    >
+      {sent ? "✓ Tutoriel envoyé" : "Envoyer le tutoriel d’arrivée"}
+    </a>
   );
 }

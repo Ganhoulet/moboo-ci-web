@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { fcfa, since } from "@/lib/am";
+import { ARRIVAL_GUIDE_URL, fcfa, since } from "@/lib/am";
 import { Icon } from "@/components/team-icons";
-import { ConfirmArrival } from "@/components/backoffice/am-ui";
+import { ConfirmArrival, SendArrivalGuide } from "@/components/backoffice/am-ui";
 
 export interface TrackedStep { key: string; label: string; at: string | null; done: boolean; note?: string | null }
 export interface TrackedStay {
@@ -80,6 +80,8 @@ export function TrackedStayCard({ s, releaseDelayHours = 48 }: { s: TrackedStay;
         {s.guest.phone ? <a href={`tel:${s.guest.phone}`} className="rounded-full bg-brand-800 px-3 py-1 font-bold text-white"><Icon name="phone" size={15} className="mr-1 inline-block -mt-0.5" />Client {s.guest.name ? `(${s.guest.name})` : ""}</a> : null}
         {s.guest.phone ? <a href={`https://wa.me/${digits(s.guest.phone)}`} target="_blank" rel="noreferrer" className="rounded-full px-3 py-1 font-semibold text-emerald-700 ring-1 ring-slate-300">WhatsApp client</a> : null}
         {s.host.phone ? <a href={`tel:${s.host.phone}`} className="rounded-full px-3 py-1 font-semibold text-brand-800 ring-1 ring-slate-300"><Icon name="phone" size={15} className="mr-1 inline-block -mt-0.5" />Hôte {s.host.name ? `(${s.host.name})` : ""}</a> : null}
+        {s.status === "CONFIRMED" && s.host.phone ? <SendArrivalGuide bookingKey={s.key} hostName={s.host.name} hostPhone={s.host.phone} guestName={s.guest.name} start={s.start} /> : null}
+        {s.status === "CONFIRMED" ? <a href={ARRIVAL_GUIDE_URL} target="_blank" rel="noreferrer" className="rounded-full px-3 py-1 font-semibold text-slate-700 ring-1 ring-slate-300">Voir le tutoriel</a> : null}
         {canConfirmArrival ? <ConfirmArrival bookingKey={s.key} releaseDelayHours={releaseDelayHours} /> : null}
       </div>
     </article>
