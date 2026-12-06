@@ -39,6 +39,7 @@ export function SiteFooter({ chrome, settings }: { chrome: ChromeContent; settin
         <div>
           <MobooLogo src={branding.logoUrl} height={branding.logoHeight} alt={branding.siteName} />
           <p className="mt-3 max-w-sm text-sm text-muted">{footer.about || branding.footerTagline}</p>
+          {footer.description ? <p className="mt-3 max-w-sm text-sm text-muted">{footer.description}</p> : null}
           {socials.length ? (
             <div className="mt-4 flex flex-wrap gap-2">
               {socials.map(([n, u]) => <a key={n} href={u} target="_blank" rel="noopener noreferrer" className="rounded-full border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-700 hover:border-ink">{n}</a>)}

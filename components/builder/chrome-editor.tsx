@@ -360,6 +360,7 @@ export function ChromeEditor({ initial, types = [], cities = [] }: { initial: Ch
       {tab === "footer" ? (
         <section className="space-y-4 rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-200">
           <div><p className="mb-1 text-sm font-semibold">Présentation</p><FieldEditor f={{ key: "about", label: "", type: "textarea" }} value={c.footer.about} onChange={(v) => f({ about: v })} types={[]} /></div>
+          <div><p className="mb-1 text-sm font-semibold">Paragraphe de présentation (sous la phrase d’accroche)</p><FieldEditor f={{ key: "description", label: "", type: "textarea" }} value={c.footer.description} onChange={(v) => f({ description: v })} types={[]} /></div>
           <div><p className="mb-1 text-sm font-semibold">{COLUMNS.label}</p><FieldEditor f={COLUMNS} value={c.footer.columns} onChange={(v) => f({ columns: v })} types={[]} /></div>
           <FieldEditor f={{ key: "showApps", label: "Boutons de l’application mobile", type: "bool" }} value={c.footer.showApps} onChange={(v) => f({ showApps: v })} types={[]} />
           <div className="grid gap-4 sm:grid-cols-2">

@@ -43,6 +43,8 @@ export interface ChromeContent {
   menuStyle: MenuStyle;
   footer: {
     about: string;
+    /** Petit paragraphe de présentation de la plateforme, sous la phrase d’accroche. */
+    description: string;
     columns: { title: string; links: { label: string; href: string }[] }[];
     showApps: boolean;
     playStoreUrl: string;
@@ -431,6 +433,7 @@ export const DEFAULT_CHROME: ChromeContent = {
   menuStyle: DEFAULT_MENU_STYLE,
   footer: {
     about: "Louer, acheter, réserver — l’immobilier en Côte d’Ivoire, en contact direct.",
+    description: "Moboo.ci est la plateforme immobilière de Côte d’Ivoire : des annonces de location et de vente, des résidences meublées et des espaces événementiels à réserver en ligne, et des outils pour les propriétaires, les agents et les agences.",
     columns: [
       { title: "Rechercher", links: [
         { label: "Appartements à louer", href: "/annonces?transaction=rent&propertyType=appartement" },
