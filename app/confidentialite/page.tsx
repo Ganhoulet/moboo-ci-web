@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getSiteSettings } from "@/lib/settings";
+import { supportContact } from "@/lib/support";
 import { trackingIds, trackingOn } from "@/lib/tracking-config";
 
 export const metadata: Metadata = {
@@ -38,7 +39,7 @@ export default async function PrivacyPage() {
             </p>
 
             <H>1. Responsable du traitement</H>
-            <p>{legal.companyName}, {legal.companyAddress}. Contact pour vos données personnelles : {mail}{legal.contactPhone ? <>, {legal.contactPhone}</> : null}.</p>
+            <p>{legal.companyName}, {legal.companyAddress}. Contact pour vos données personnelles : {mail}, {supportContact(legal).phone}.</p>
 
             <H>2. Données que nous collectons</H>
             <ul>
