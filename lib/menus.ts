@@ -158,6 +158,12 @@ export function menuAt(menus: SiteMenu[], locations: Partial<Record<MenuLocation
   return menus.find((m) => m.id === id)?.items ?? [];
 }
 
+/** Lien « Aide » toujours présent dans le menu : ajouté en dernier si le menu du back-office ne mène pas déjà à /aide. */
+export function withHelpLink(items: MenuItem[]): MenuItem[] {
+  const has = (list: MenuItem[]): boolean => list.some((i) => /^\/aide\/?$/.test(String(i.href || "").trim()) || has(i.children ?? []));
+  return has(items) ? items : [...items, { id: "aide", label: "Aide", href: "/aide" }];
+}
+
 /* ─── Arbre ⇄ liste à plat (éditeur façon WordPress : glisser + décaler) ─── */
 export type FlatItem = Omit<MenuItem, "children"> & { depth: number };
 export const MAX_DEPTH = 2;
