@@ -44,7 +44,7 @@ export default async function AmStays({ searchParams }: { searchParams: { scope?
         ))}
       </dl>
       <div className="space-y-3">
-        {[...alerts, ...d.items.filter((s) => !s.alert)].map((s) => <TrackedStayCard key={s.key} s={s} />)}
+        {[...alerts, ...d.items.filter((s) => !s.alert)].map((s) => <TrackedStayCard key={s.key} s={s} releaseDelayHours={d.releaseDelayHours} />)}
         {!d.items.length ? <p className="rounded-lg bg-slate-50 p-4 text-sm text-muted">Aucun séjour payé en cours.</p> : null}
       </div>
     </div>

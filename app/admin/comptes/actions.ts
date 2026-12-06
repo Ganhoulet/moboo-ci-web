@@ -33,6 +33,10 @@ export async function sendPaymentLinkAction(key: string): Promise<R> {
 export async function declineBookingAction(key: string, reason: string): Promise<R> {
   return send(`/bookings/${encodeURIComponent(key)}/decline`, "POST", { reason });
 }
+/** Confirmer l'arrivée du client à la place de l'hôte (motif obligatoire, tracé). */
+export async function confirmArrivalAction(key: string, reason: string): Promise<R> {
+  return send(`/bookings/${encodeURIComponent(key)}/arrival`, "POST", { reason });
+}
 export async function bookingContactAction(key: string, type: "call" | "whatsapp", outcome: string, body = ""): Promise<R> {
   return send(`/bookings/${encodeURIComponent(key)}/contact`, "POST", { type, outcome, body });
 }

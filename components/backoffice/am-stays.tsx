@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { fcfa, since } from "@/lib/am";
 import { Icon } from "@/components/team-icons";
+import { ConfirmArrival } from "@/components/backoffice/am-ui";
 
 export interface TrackedStep { key: string; label: string; at: string | null; done: boolean; note?: string | null }
 export interface TrackedStay {
@@ -41,8 +42,11 @@ function Progress({ steps }: { steps: TrackedStep[] }) {
 }
 
 /** Séjour payé suivi par l'account manager : argent, progression, distance du client en route. */
-export function TrackedStayCard({ s }: { s: TrackedStay }) {
+export function TrackedStayCard({ s, releaseDelayHours = 48 }: { s: TrackedStay; releaseDelayHours?: number }) {
   const m = s.money;
+  // Arrivée à confirmer : acompte payé, jour d’arrivée atteint, pas de problème signalé par le client.
+  const today = new Date().toISOString().slice(0, 10);
+  const canConfirmArrival = s.status === "CONFIRMED" && s.start <= today && s.escrow.status === "HELD" && s.alert !== "Problème signalé à l’arrivée" && !s.dispute;
   return (
     <article className={"space-y-3 rounded-xl bg-white p-4 ring-1 " + (s.alert ? "ring-amber-300" : "ring-slate-200")}>
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -76,6 +80,7 @@ export function TrackedStayCard({ s }: { s: TrackedStay }) {
         {s.guest.phone ? <a href={`tel:${s.guest.phone}`} className="rounded-full bg-brand-800 px-3 py-1 font-bold text-white"><Icon name="phone" size={15} className="mr-1 inline-block -mt-0.5" />Client {s.guest.name ? `(${s.guest.name})` : ""}</a> : null}
         {s.guest.phone ? <a href={`https://wa.me/${digits(s.guest.phone)}`} target="_blank" rel="noreferrer" className="rounded-full px-3 py-1 font-semibold text-emerald-700 ring-1 ring-slate-300">WhatsApp client</a> : null}
         {s.host.phone ? <a href={`tel:${s.host.phone}`} className="rounded-full px-3 py-1 font-semibold text-brand-800 ring-1 ring-slate-300"><Icon name="phone" size={15} className="mr-1 inline-block -mt-0.5" />Hôte {s.host.name ? `(${s.host.name})` : ""}</a> : null}
+        {canConfirmArrival ? <ConfirmArrival bookingKey={s.key} releaseDelayHours={releaseDelayHours} /> : null}
       </div>
     </article>
   );
