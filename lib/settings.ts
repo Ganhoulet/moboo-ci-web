@@ -84,6 +84,8 @@ export interface SiteSettings {
   disputes: { enabled: boolean; windowDays: number; hostReplyHours: number; guestCancel: boolean; intro: string; freeCancelDays: number; noShowRefundPercent: number; arrivalReplyHours: number; payFullOnline: boolean; payFullOnlineLabel: string };
   legal: {
     companyName: string; companyAddress: string; contactEmail: string; contactPhone: string;
+    /** Support client (/aide, pied de page) : voir lib/support.ts. */
+    supportEmail: string;
     privacyUpdated: string; privacyHtml: string; deletionGraceDays: number; deletionIntro: string;
   };
 }
@@ -191,7 +193,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
     intro: "Décrivez précisément le problème et joignez des photos : l’équipe Moboo contacte l’hôte et vous répond sous 48 h ouvrées. Pendant l’examen, l’acompte versé n’est pas reversé à l’hôte.",
   },
   legal: {
-    companyName: "Moboo", companyAddress: "Abidjan, Côte d’Ivoire", contactEmail: "contact@moboo.ci", contactPhone: "",
+    companyName: "Moboo", companyAddress: "Abidjan, Côte d’Ivoire", contactEmail: "contact@moboo.ci", contactPhone: "07 89 31 13 23", supportEmail: "service@moboo.ci",
     privacyUpdated: "3 octobre 2026", privacyHtml: "", deletionGraceDays: 30,
     deletionIntro: "Vous pouvez demander la suppression de votre compte Moboo.ci (site et application) et des données qui y sont liées, à tout moment, sans avoir à installer l’application.",
   },

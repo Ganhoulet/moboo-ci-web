@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getSiteSettings } from "@/lib/settings";
+import { supportContact } from "@/lib/support";
 import { getSession, displayName } from "@/lib/session";
 import { DeletionTabs } from "@/components/deletion-flow";
 
@@ -15,6 +16,7 @@ export const dynamic = "force-dynamic";
 export default async function DeletionPage() {
   const { legal } = await getSiteSettings();
   const session = getSession();
+  const support = supportContact(legal);
   const days = legal.deletionGraceDays;
   return (
     <div className="bg-slate-50 py-10 sm:py-14">
@@ -58,8 +60,8 @@ export default async function DeletionPage() {
           </section>
 
           <p className="text-sm">
-            Une question ? Écrivez à <a href={`mailto:${legal.contactEmail}`} className="font-semibold text-brand-800 hover:underline">{legal.contactEmail}</a>
-            {legal.contactPhone ? <> ou au {legal.contactPhone}</> : null}. Voir aussi notre <Link href="/confidentialite" className="font-semibold text-brand-800 hover:underline">politique de confidentialité</Link>.
+            Une question ? Écrivez à <a href={support.mailHref} className="font-semibold text-brand-800 hover:underline">{support.email}</a>{" "}
+            ou au {support.phone}. Voir aussi notre <Link href="/confidentialite" className="font-semibold text-brand-800 hover:underline">politique de confidentialité</Link>.
           </p>
         </div>
 

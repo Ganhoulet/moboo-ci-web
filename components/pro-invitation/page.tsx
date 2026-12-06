@@ -3,6 +3,8 @@ import { getInvitation } from "./actions";
 import { ActivateForm } from "./activate-form";
 import { ProStoreButtons } from "./store-buttons";
 import { SiteIcon } from "@/components/site-icon";
+import { getSiteSettings } from "@/lib/settings";
+import { supportContact } from "@/lib/support";
 
 const LABELS: Record<string, [string, string]> = {
   locataire: ["Espace locataire", "votre bail, vos loyers et vos états des lieux"],
@@ -12,7 +14,8 @@ const LABELS: Record<string, [string, string]> = {
 
 /** Page d'invitation Moboo Pro (ex-page WordPress) : le destinataire crée son mot de passe. */
 export async function InvitationPage({ token }: { token: string }) {
-  const inv = await getInvitation(token);
+  const [inv, { legal }] = await Promise.all([getInvitation(token), getSiteSettings()]);
+  const support = supportContact(legal);
   return (
     <div className="flex min-h-[70vh] items-center justify-center bg-slate-50 px-4 py-10">
       <div className="w-full max-w-md rounded-2xl bg-white p-7 shadow-card ring-1 ring-slate-200">
@@ -38,7 +41,7 @@ export async function InvitationPage({ token }: { token: string }) {
           </>
         )}
         <ProStoreButtons />
-        <p className="mt-6 text-center text-xs text-muted">Besoin d’aide ? WhatsApp : +225 07 89 31 13 23</p>
+        <p className="mt-6 text-center text-xs text-muted">Besoin d’aide ? WhatsApp : <a href={support.whatsappHref} target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline">{support.phone}</a></p>
       </div>
     </div>
   );

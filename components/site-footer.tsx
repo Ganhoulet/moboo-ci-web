@@ -7,6 +7,7 @@ import { trackingIds, trackingOn } from "@/lib/tracking-config";
 import { CookiePreferences } from "./tracking";
 import { AppStoreBadges } from "./app-store-badges";
 import { storeConfig } from "@/lib/app-stores";
+import { supportContact } from "@/lib/support";
 
 const isExternal = (h: string) => /^https?:\/\//.test(h);
 const A = ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) =>
@@ -16,6 +17,7 @@ const A = ({ href, children, className }: { href: string; children: React.ReactN
 export function SiteFooter({ chrome, settings }: { chrome: ChromeContent; settings: SiteSettings }) {
   const { footer } = chrome;
   const { branding, header } = settings;
+  const support = supportContact(settings.legal);
   const socials = [["Facebook", header.facebookUrl], ["Instagram", header.instagramUrl], ["TikTok", header.tiktokUrl], ["LinkedIn", header.linkedinUrl], ["YouTube", header.youtubeUrl]]
     .filter(([, u]) => u) as [string, string][];
   return (
@@ -29,6 +31,15 @@ export function SiteFooter({ chrome, settings }: { chrome: ChromeContent; settin
               {socials.map(([n, u]) => <a key={n} href={u} target="_blank" rel="noopener noreferrer" className="rounded-full border border-slate-300 px-3 py-1 text-xs font-semibold text-slate-700 hover:border-ink">{n}</a>)}
             </div>
           ) : null}
+          {/* Support client : coordonnées réglées dans Réglages › Pages légales › Support. */}
+          <div className="mt-5 text-sm text-slate-600">
+            <p className="font-semibold text-ink">Besoin d’aide ?</p>
+            <ul className="mt-2 space-y-1.5">
+              <li><Link href="/aide" className="hover:text-ink hover:underline">Aide</Link></li>
+              <li>WhatsApp : <a href={support.whatsappHref} target="_blank" rel="noopener noreferrer" className="font-semibold text-slate-700 hover:text-ink hover:underline">{support.phone}</a></li>
+              <li>E-mail : <a href={support.mailHref} className="font-semibold text-slate-700 hover:text-ink hover:underline">{support.email}</a></li>
+            </ul>
+          </div>
           {footer.showApps ? (
             <AppStoreBadges config={storeConfig(settings.mobile_app, { play: footer.playStoreUrl, apple: footer.appStoreUrl })} source="pied-de-page" size="sm" className="mt-5" />
           ) : null}
@@ -54,7 +65,7 @@ export function SiteFooter({ chrome, settings }: { chrome: ChromeContent; settin
             {/* Pages exigées par Google Play / l'App Store : toujours accessibles. */}
             <Link href="/agents-immobiliers" className="hover:text-ink hover:underline">Agents immobiliers</Link>
             <Link href="/professionnels" className="hover:text-ink hover:underline">Professionnels</Link>
-            <Link href="/aide" className="hover:text-ink hover:underline">Centre d’aide</Link>
+            <Link href="/aide" className="hover:text-ink hover:underline">Aide</Link>
             <Link href="/confidentialite" className="hover:text-ink hover:underline">Confidentialité</Link>
             <Link href="/suppression-compte" className="hover:text-ink hover:underline">Supprimer mon compte</Link>
             {trackingOn(trackingIds(settings.tracking)) ? <CookiePreferences className="hover:text-ink hover:underline" /> : null}
