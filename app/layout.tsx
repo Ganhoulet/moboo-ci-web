@@ -20,7 +20,7 @@ import { AdvertiserFooter, AdvertiserHeader } from "@/components/advertiser/chro
 import { MobileTabBar } from "@/components/mobile-tab-bar";
 import { RouteProgress } from "@/components/route-progress";
 import { zonesFrom } from "@/lib/mobile-zones";
-import { menuAt } from "@/lib/menus";
+import { menuAt, withHelpLink } from "@/lib/menus";
 import { getCampaigns } from "@/lib/marketing";
 import { SitePopup } from "@/components/marketing/site-popup";
 import { NoticeBar, NoticePopup } from "@/components/notices/site-notices";
@@ -88,7 +88,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {header.topBarEnabled && (header.topBarText || header.topBarPhone || header.topBarEmail) ? <TopBar h={header} /> : null}
         <AssistBanner />
         <Suspense fallback={null}><VerificationDeadline /></Suspense>
-        {advertiser ? <AdvertiserHeader settings={settings} loggedIn={!!getSession()} /> : <SiteHeader settings={settings} nav={{ items: menuAt(chrome.menus, chrome.locations, "header"), mobile: menuAt(chrome.menus, chrome.locations, "mobile"), style: chrome.menuStyle }} />}
+        {advertiser ? <AdvertiserHeader settings={settings} loggedIn={!!getSession()} /> : <SiteHeader settings={settings} nav={{ items: withHelpLink(menuAt(chrome.menus, chrome.locations, "header")), mobile: withHelpLink(menuAt(chrome.menus, chrome.locations, "mobile")), style: chrome.menuStyle }} />}
         {!advertiser && settings.search.headerSearch !== "none" ? <SearchStrip phoneHidden={header.mobileHeaderStyle !== "classic"} variant={settings.search.headerSearch} pages={settings.search.headerSearchPages} types={(await getTaxonomies()).type} /> : null}
         <main>{children}</main>
         {advertiser ? null : <SeoBottom />}

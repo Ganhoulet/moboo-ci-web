@@ -25,7 +25,6 @@ export function SiteFooter({ chrome, settings }: { chrome: ChromeContent; settin
     <div className="mt-6 text-sm text-slate-600">
       <p className="font-semibold text-ink">Besoin d’aide ?</p>
       <ul className="mt-3 space-y-2">
-        <li><Link href="/aide" className="hover:text-ink hover:underline">Aide</Link></li>
         <li><span className="block">WhatsApp</span><a href={support.whatsappHref} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap font-semibold text-slate-700 hover:text-ink hover:underline">{support.phone}</a></li>
         <li><span className="block">E-mail</span><a href={support.mailHref} className="whitespace-nowrap font-semibold text-slate-700 hover:text-ink hover:underline">{support.email}</a></li>
       </ul>
