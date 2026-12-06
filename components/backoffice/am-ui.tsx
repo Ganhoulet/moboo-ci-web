@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { fcfa, since } from "@/lib/am";
-import { addActivityAction, assignAction, bookingContactAction, changeDatesAction, confirmBookingAction, declineBookingAction, disputeReplyAction, sendPaymentLinkAction, taskDoneAction } from "@/app/admin/comptes/actions";
+import { addActivityAction, assignAction, bookingContactAction, changeDatesAction, confirmArrivalAction, confirmBookingAction, declineBookingAction, disputeReplyAction, sendPaymentLinkAction, taskDoneAction } from "@/app/admin/comptes/actions";
 import { Icon } from "@/components/team-icons";
 
 const input = "w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm focus:border-brand-600 focus:outline-none";
@@ -291,6 +291,49 @@ export function DisputeReply({ kind, id, disputeId }: { kind: string; id: string
         if (r.ok) { setBody(""); setAgreed(false); router.refresh(); }
       })} className="rounded-md bg-brand-800 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50">{pending ? "…" : "Répondre pour l’hôte"}</button>
       {msg ? <p className={"text-sm font-semibold " + (msg.ok ? "text-emerald-700" : "text-red-600")}>{msg.text}</p> : null}
+    </div>
+  );
+}
+
+const ARRIVAL_REASONS = ["Hôte joint par téléphone", "Client joint par téléphone", "L’hôte ne maîtrise pas l’application"];
+
+/** Confirmer l'arrivée du client pour l'hôte : démarre le délai avant le reversement de sa part. */
+export function ConfirmArrival({ bookingKey, releaseDelayHours }: { bookingKey: string; releaseDelayHours: number }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [open, setOpen] = useState(false);
+  const [checked, setChecked] = useState(false);
+  const [reason, setReason] = useState("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const submit = () => start(async () => {
+    const r = await confirmArrivalAction(bookingKey, reason);
+    setMsg(r.ok ? { ok: true, text: `Arrivée confirmée. La part de l’hôte sera disponible dans ${releaseDelayHours} h.` } : { ok: false, text: r.error ?? "Erreur." });
+    if (r.ok) { setOpen(false); router.refresh(); }
+  });
+  return (
+    <div className="w-full">
+      {!open ? (
+        <button type="button" onClick={() => setOpen(true)} className="rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white hover:bg-emerald-700">✓ Confirmer l’arrivée</button>
+      ) : (
+        <div className="mt-1 space-y-2 rounded-lg bg-emerald-50 p-3 text-sm">
+          <label className="flex items-start gap-2 font-semibold text-emerald-900">
+            <input type="checkbox" className="mt-0.5 h-4 w-4" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
+            J’ai vérifié que le client est bien arrivé dans le logement.
+          </label>
+          <div className="flex flex-wrap gap-2">
+            {ARRIVAL_REASONS.map((r) => (
+              <button key={r} type="button" onClick={() => setReason(r)} className={"rounded-full px-3 py-1 text-xs font-semibold ring-1 " + (reason === r ? "bg-emerald-700 text-white ring-emerald-700" : "bg-white text-emerald-900 ring-emerald-200")}>{r}</button>
+            ))}
+          </div>
+          <input className={input} placeholder="Comment l’arrivée a été vérifiée (obligatoire)" value={reason} onChange={(e) => setReason(e.target.value)} />
+          <div className="flex gap-2">
+            <button type="button" disabled={!checked || reason.trim().length < 3 || pending} onClick={submit} className="rounded-md bg-emerald-700 px-4 py-1.5 font-semibold text-white disabled:opacity-50">{pending ? "…" : "Confirmer l’arrivée"}</button>
+            <button type="button" onClick={() => setOpen(false)} className="rounded-md px-3 py-1.5 font-semibold text-slate-700 ring-1 ring-slate-300">Annuler</button>
+          </div>
+          <p className="text-xs text-emerald-900">Même effet que le code d’arrivée saisi par l’hôte : le séjour passe « en cours » et la part de l’hôte devient disponible au retrait {releaseDelayHours} h plus tard. L’action est enregistrée à votre nom avec le motif.</p>
+        </div>
+      )}
+      {msg ? <p className={"mt-1 text-sm font-semibold " + (msg.ok ? "text-emerald-700" : "text-red-600")}>{msg.text}</p> : null}
     </div>
   );
 }
