@@ -78,9 +78,12 @@ export default function Developpeurs() {
             <ul className="list-disc space-y-1 pl-5 text-slate-700">
               <li>Thèmes reconnus automatiquement : <strong>Houzez</strong>, <strong>RealHomes</strong>, <strong>WP Residence</strong>.</li>
               <li>Tout autre thème ou extension : écran de correspondance (champ personnalisé, ACF, catégorie, galerie) avec aperçu avant envoi.</li>
-              <li>Shortcode <code>[moboo_annonces]</code> : affiche vos annonces Moboo.ci sur une page de votre site.</li>
+              <li><strong>Pas de thème immobilier ?</strong> Activez le catalogue intégré : menu « Biens » pour saisir vos biens, fiche de chaque bien et page de recherche <code>[moboo_catalogue]</code>, dans le thème WordPress que vous avez déjà.</li>
+              <li>Les annonces que vous publiez sur Moboo.ci (site ou application) sont recopiées sur votre site toutes les 15 minutes, tenues à jour et retirées quand elles disparaissent.</li>
+              <li>Onglet Forfait : votre forfait en cours, vos annonces restantes et un lien pour changer de forfait sur Moboo.ci.</li>
+              <li>Shortcode <code>[moboo_annonces]</code> : affiche vos annonces Moboo.ci sur une page de votre site, avec un lien vers Moboo.ci.</li>
             </ul>
-            <a href="/downloads/moboo-connect.zip" className="inline-flex items-center gap-2 rounded-xl bg-brand-700 px-5 py-3 font-semibold text-white hover:bg-brand-800">Télécharger l’extension (moboo-connect.zip)</a>
+            <a href="/downloads/moboo-connect.zip" className="inline-flex items-center gap-2 rounded-xl bg-brand-700 px-5 py-3 font-semibold text-white hover:bg-brand-800">Télécharger l’extension, version 1.1 (moboo-connect.zip)</a>
             <p className="text-sm text-slate-600">WordPress → Extensions → Ajouter → Téléverser, activer, puis Réglages → Moboo.ci. Site en <strong>https</strong> pour recevoir les demandes en temps réel.</p>
             <p className="text-sm text-slate-600">Autre technologie (PHP, Laravel, Node, Python, site sur mesure…) : votre développeur appelle l’API ci-dessous depuis votre logiciel, dans n’importe quel langage.</p>
           </Section>
