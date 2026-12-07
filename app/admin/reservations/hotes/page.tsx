@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { fcfa } from "@/components/booking-ui";
 import { HostLinkActions } from "@/components/backoffice/host-link-actions";
+import { HostTutorialsPanel, SendHostTutorial } from "@/components/backoffice/host-tutorials";
 import { SITE_URL } from "@/lib/structured-data";
 import { getHostDirectory, type HostContact } from "../stay-actions";
 
@@ -36,6 +37,8 @@ export default async function HostDirectoryPage({ searchParams }: { searchParams
         <p className="text-sm text-muted">Un client appelle pour une disponibilité ? Cherchez la résidence ou l’espace, appelez l’hôte, puis envoyez au client le lien du bien : il réserve en ligne.</p>
       </div>
 
+      <HostTutorialsPanel />
+
       <form className="flex flex-wrap items-center gap-2" action="/admin/reservations/hotes">
         {kind ? <input type="hidden" name="kind" value={kind} /> : null}
         <input name="q" defaultValue={q} placeholder="Nom de l’hôte, résidence, espace, commune ou numéro" className="w-96 max-w-full rounded-md border-slate-300 text-sm" />
@@ -59,7 +62,10 @@ export default async function HostDirectoryPage({ searchParams }: { searchParams
                 <h2 className="font-display text-lg font-bold text-ink">{h.name}</h2>
                 <p className="text-xs text-muted">{h.kind === "stay" ? "Hôte Moboo Resi (résidences meublées)" : "Propriétaire Moboo Event (espaces)"}{h.email ? ` · ${h.email}` : ""}</p>
               </div>
-              {h.accountHref ? <Link href={h.accountHref} className="text-sm font-semibold text-brand-800 hover:underline">Fiche du compte →</Link> : null}
+              <span className="flex flex-wrap items-center gap-3">
+                {h.kind === "stay" && h.contacts[0]?.phone ? <SendHostTutorial phone={h.contacts[0].phone} name={h.contacts[0].name || h.name} /> : null}
+                {h.accountHref ? <Link href={h.accountHref} className="text-sm font-semibold text-brand-800 hover:underline">Fiche du compte →</Link> : null}
+              </span>
             </div>
             {h.contacts.length ? <ul className="mt-3 space-y-1.5">{h.contacts.map((c) => <Contact key={c.role + c.phone} c={c} />)}</ul> : <p className="mt-3 text-sm font-semibold text-rose-700">Aucun numéro enregistré pour ce compte.</p>}
 
