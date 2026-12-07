@@ -20,8 +20,16 @@ export interface StayDetail {
   steps: StayStep[]; payoutDue: string | null;
   messages: { id: string; channel: string; status: string; createdAt: string; label: string }[];
   journal: { id: string; at: string; by: string | null; summary: string }[];
+  history?: HistoryLine[];
   dispute: { id: string; number: string; status: string } | null;
   actions: { remindHost: boolean; cancel: boolean; arrival: boolean };
+}
+export type HistoryActor = "client" | "hote" | "equipe" | "systeme";
+export interface HistoryLine { id: string; type: string; actor: HistoryActor; actorLabel: string; at: string; label: string; detail: string | null; amount: number | null }
+export interface HistoryFeed {
+  days: number; total: number; page: number; perPage: number;
+  types: { key: string; label: string; count: number }[];
+  items: (HistoryLine & { key: string; kind: "stay" | "event"; typeLabel: string; actorName?: string | null; booking: { ref: string; title: string; guest: string; guestPhone: string | null; host: string | null; href: string | null } | null })[];
 }
 export interface StayStats {
   days: number; requests: number; accepted: number; refused: number; expired: number; paid: number; noShow: number;
@@ -38,6 +46,25 @@ export async function getStayDetail(id: string) {
 export async function getStayStats(days = 30) {
   const { ok, data } = await authedFetch(`/site/admin/stay-bookings/stats?days=${days}`, { method: "GET" });
   return ok ? (data as StayStats) : null;
+}
+
+/** Historique de toutes les réservations : qui a fait quoi, sur la période choisie. */
+export async function getBookingHistory(q: { days?: string; kind?: string; type?: string; actor?: string; page?: string }) {
+  const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v) as [string, string][]).toString();
+  const { ok, data } = await authedFetch(`/site/admin/stay-bookings/history?${qs}`, { method: "GET" });
+  return ok && Array.isArray((data as any)?.items) ? (data as HistoryFeed) : null;
+}
+
+export interface HostContact { role: string; name: string; phone: string }
+export interface HostPlace { id: string; kind: "stay" | "event"; name: string; where: string; path: string; units: number; priceFrom: number | null; capacity: number | null; contacts: HostContact[] }
+export interface HostEntry { key: string; kind: "stay" | "event"; name: string; phone: string | null; whatsapp: string | null; email: string | null; contacts: HostContact[]; places: HostPlace[]; accountHref: string | null }
+export interface HostDirectory { total: number; places: number; page: number; perPage: number; items: HostEntry[]; counts: { stay: number; event: number } }
+
+/** Annuaire des hôtes : numéros, résidences et espaces publiés, lien de chaque bien. */
+export async function getHostDirectory(q: { kind?: string; q?: string; page?: string }) {
+  const qs = new URLSearchParams(Object.entries(q).filter(([, v]) => v) as [string, string][]).toString();
+  const { ok, data } = await authedFetch(`/site/admin/stay-bookings/hosts?${qs}`, { method: "GET" });
+  return ok && Array.isArray((data as any)?.items) ? (data as HostDirectory) : null;
 }
 
 type Result = { ok: true; info?: string } | { ok: false; error: string };

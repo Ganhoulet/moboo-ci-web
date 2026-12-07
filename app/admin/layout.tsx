@@ -299,6 +299,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/formulaires/espace-membre", label: "Espace membre", icon: "layout", child: true, group: "formulaires" },
     // Réservations faites sur Moboo.ci et litiges (médiation, gel du reversement).
     { href: "/admin/reservations", label: "Réservations", icon: "calendar", group: "reservations", badge: disputes?.open ?? 0 },
+    { href: "/admin/reservations/hotes", label: "Annuaire des hôtes", icon: "calendar", child: true, group: "reservations" },
+    { href: "/admin/reservations/historique", label: "Historique", icon: "calendar", child: true, group: "reservations" },
     { href: "/admin/litiges", label: "Litiges", icon: "scale", child: true, group: "reservations", badge: disputes?.open ?? 0 },
     { href: "/admin/litiges/reglages", label: "Réglages", icon: "scale", child: true, group: "reservations" },
     // Séjours : visites « Vérifié sur place » (badge + confort réel) et kits Google Business.

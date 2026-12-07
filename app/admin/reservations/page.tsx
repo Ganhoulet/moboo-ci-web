@@ -27,7 +27,11 @@ export default async function AdminBookings({ searchParams }: { searchParams: Re
           <h1 className="font-display text-2xl font-extrabold text-ink">Réservations</h1>
           <p className="text-sm text-muted">Demandes faites sur le site : l’hôte les accepte dans Moboo Resi ou Moboo Event. L’acompte payé en ligne est conservé par Moboo jusqu’à l’arrivée du client.</p>
         </div>
-        <Link href="/admin/litiges" className="text-sm font-semibold text-brand-800 hover:underline">Litiges →</Link>
+        <div className="flex gap-4">
+          <Link href="/admin/reservations/hotes" className="text-sm font-semibold text-brand-800 hover:underline">Annuaire des hôtes →</Link>
+          <Link href="/admin/reservations/historique" className="text-sm font-semibold text-brand-800 hover:underline">Historique →</Link>
+          <Link href="/admin/litiges" className="text-sm font-semibold text-brand-800 hover:underline">Litiges →</Link>
+        </div>
       </div>
       {stats ? <StayStatsPanel stats={stats} /> : null}
       <form className="flex flex-wrap items-center gap-2" action="/admin/reservations">

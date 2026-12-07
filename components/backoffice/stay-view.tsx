@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { fcfa } from "@/components/booking-ui";
+import { ActorPill } from "@/components/backoffice/booking-history";
 import { StayActionsPanel } from "@/components/backoffice/stay-actions-panel";
 import type { StayDetail } from "@/app/admin/reservations/stay-actions";
 
@@ -78,8 +79,18 @@ export function StayView({ s }: { s: StayDetail }) {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card title="Actions de l’équipe"><StayActionsPanel id={s.id} actions={s.actions} /></Card>
-        <Card title="Journal">
-          {s.journal.length ? <ul className="space-y-1.5 text-sm">{s.journal.map((j) => <li key={j.id}><span className="text-xs text-muted">{when(j.at)}{j.by ? ` · ${j.by}` : ""}</span><span className="block text-ink">{j.summary}</span></li>)}</ul> : <p className="text-sm text-muted">Aucune action de l’équipe.</p>}
+        <Card title="Historique">
+          {s.history?.length ? (
+            <ol className="space-y-2.5 text-sm">
+              {s.history.map((h) => (
+                <li key={h.id} className="border-l-2 border-slate-200 pl-3">
+                  <span className="flex flex-wrap items-center gap-2 text-xs text-muted">{when(h.at)} <ActorPill actor={h.actor} label={h.actorLabel} /></span>
+                  <span className="block font-medium text-ink">{h.label}{h.amount ? ` · ${fcfa(h.amount)}` : ""}</span>
+                  {h.detail ? <span className="block text-xs text-slate-600">Motif : {h.detail}</span> : null}
+                </li>
+              ))}
+            </ol>
+          ) : s.journal.length ? <ul className="space-y-1.5 text-sm">{s.journal.map((j) => <li key={j.id}><span className="text-xs text-muted">{when(j.at)}{j.by ? ` · ${j.by}` : ""}</span><span className="block text-ink">{j.summary}</span></li>)}</ul> : <p className="text-sm text-muted">Rien à afficher pour l’instant.</p>}
         </Card>
       </div>
 
