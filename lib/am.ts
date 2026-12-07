@@ -21,6 +21,9 @@ export const HOST_TUTORIALS: HostTutorial[] = [
   { key: "depart", label: "Faire le départ du client", when: "Un séjour se termine.",
     page: `${RESI}/guides/faire-le-depart-du-client`, video: `${RESI}/tuto-arrivee/video-arrivee-depart.mp4`,
     intro: "voici comment faire le départ de votre client : état des lieux, caution et facture." },
+  { key: "qr", label: "Fiche QR code du logement", when: "Il vient d’ajouter un logement : à coller dans l’appartement avant le premier client.",
+    page: `${RESI}/guides/fiche-qr-code-du-logement`, video: `${RESI}/tuto-arrivee/video-qr-code.mp4`,
+    intro: "voici comment imprimer la fiche QR code de votre logement et la coller dans l’appartement : le client la scanne et trouve le WiFi, les règles et vos services." },
 ];
 /** Message WhatsApp prêt à envoyer : la vidéo d'abord, puis le pas-à-pas en images. */
 export const hostTutorialMessage = (t: HostTutorial, hostName?: string | null) =>
