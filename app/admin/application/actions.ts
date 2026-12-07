@@ -150,3 +150,15 @@ export async function earlyAccessWhatsappAction(whatsapp: string): Promise<{ ok:
   revalidatePath("/admin/application/acces-anticipe");
   return ok ? { ok: true } : { ok: false, error: errMsg(data, "Enregistrement impossible.") };
 }
+
+// ─── Version de l'application Moboo.ci (invite de mise à jour) ───────────────
+export interface AppVersion { latestCode: number; latestName: string; minCode: number; notes: string; androidUrl: string; iosUrl: string }
+export async function getAppVersion(): Promise<AppVersion | null> {
+  const { ok, data } = await authedFetch(`${BASE}/version`, { method: "GET" });
+  return ok ? data : null;
+}
+export async function saveAppVersionAction(v: AppVersion): Promise<{ ok: boolean; error?: string }> {
+  const { ok, data } = await authedFetch(`${BASE}/version`, { method: "PUT", body: JSON.stringify(v) });
+  if (ok) revalidatePath("/admin/application/reglages");
+  return ok ? { ok: true } : { ok: false, error: errMsg(data, "Enregistrement impossible.") };
+}
