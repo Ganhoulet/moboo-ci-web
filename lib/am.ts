@@ -7,7 +7,7 @@ export const ARRIVAL_GUIDE_URL = "https://resi.moboo.ci/guides/accueillir-un-cli
 
 /** Tutoriels Moboo Resi pour les hôtes : la page pas à pas (captures) et sa vidéo, à envoyer par WhatsApp. */
 const RESI = "https://resi.moboo.ci";
-export type HostTutorial = { key: string; label: string; when: string; page: string; video: string; intro: string };
+export type HostTutorial = { key: string; label: string; when: string; page: string; video?: string; intro: string };
 export const HOST_TUTORIALS: HostTutorial[] = [
   { key: "publier", label: "Publier son logement", when: "L’hôte vient de s’inscrire et n’a pas encore d’annonce.",
     page: `${RESI}/guides/publier-son-logement`, video: `${RESI}/tuto-arrivee/video-publier.mp4`,
@@ -24,7 +24,13 @@ export const HOST_TUTORIALS: HostTutorial[] = [
   { key: "qr", label: "Fiche QR code du logement", when: "Il vient d’ajouter un logement : à coller dans l’appartement avant le premier client.",
     page: `${RESI}/guides/fiche-qr-code-du-logement`, video: `${RESI}/tuto-arrivee/video-qr-code.mp4`,
     intro: "voici comment imprimer la fiche QR code de votre logement et la coller dans l’appartement : le client la scanne et trouve le WiFi, les règles et vos services." },
+  { key: "lien", label: "Lien de réservation personnel", when: "Il a ses propres clients et un forfait : il peut les faire réserver et payer leur avance.",
+    page: `${RESI}/guides/encaisser-avec-votre-lien-de-reservation`,
+    intro: "voici comment créer votre lien de réservation, faire payer l’avance à vos propres clients et suivre votre solde." },
+  { key: "apporteurs", label: "Apporteurs d’affaires", when: "Des démarcheurs lui envoient des clients.",
+    page: `${RESI}/guides/apporteurs-d-affaires`,
+    intro: "voici comment donner un code et un lien à vos apporteurs d’affaires, suivre leurs clients et payer leurs commissions." },
 ];
 /** Message WhatsApp prêt à envoyer : la vidéo d'abord, puis le pas-à-pas en images. */
 export const hostTutorialMessage = (t: HostTutorial, hostName?: string | null) =>
-  `Bonjour${hostName ? ` ${hostName}` : ""}, ici l’équipe Moboo.ci : ${t.intro}\n\nEn vidéo : ${t.video}\nEn images, étape par étape : ${t.page}`;
+  `Bonjour${hostName ? ` ${hostName}` : ""}, ici l’équipe Moboo.ci : ${t.intro}\n\n${t.video ? `En vidéo : ${t.video}\n` : ""}En images, étape par étape : ${t.page}`;

@@ -41,7 +41,7 @@ export function HostTutorialsPanel() {
               <p className="text-xs text-muted">{t.when}</p>
             </div>
             <span className="flex flex-wrap gap-2 text-xs font-semibold">
-              <a href={t.video} target="_blank" rel="noreferrer" className="rounded-md bg-white px-2.5 py-1 text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">▶ Vidéo</a>
+              {t.video ? <a href={t.video} target="_blank" rel="noreferrer" className="rounded-md bg-white px-2.5 py-1 text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">▶ Vidéo</a> : null}
               <a href={t.page} target="_blank" rel="noreferrer" className="rounded-md bg-white px-2.5 py-1 text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">Pas-à-pas</a>
               <button type="button" onClick={() => copy(t)} className="rounded-md bg-white px-2.5 py-1 text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50">{copied === t.key ? "Message copié ✓" : "Copier le message"}</button>
               <a href={waLink(t)} target="_blank" rel="noreferrer" className="rounded-md bg-[#25D366] px-2.5 py-1 font-bold text-white">Envoyer par WhatsApp</a>
