@@ -62,6 +62,15 @@ export async function saveAdminListingAction(id: string | null, payload: Record<
   return { ok: true, id: data?.id ?? id ?? undefined };
 }
 
+/** Bien repris : recopie toute l'annonce sur sa fiche publique (espace Moboo Event / résidence Moboo Resi). */
+export async function syncTwinAction(id: string): Promise<{ ok: boolean; info?: string; error?: string }> {
+  const { ok, data } = await authedFetch(`${BASE}/listings/${encodeURIComponent(id)}/sync-twin`, { method: "POST", body: "{}" });
+  if (!ok) return { ok: false, error: errMsg(data, "Recopie impossible.") };
+  refresh();
+  const fields: string[] = Array.isArray(data?.fields) ? data.fields : [];
+  return { ok: true, info: fields.length ? `Fiche ${data?.app ?? ""} mise à jour : ${fields.join(", ")}.` : "La fiche publique était déjà à jour." };
+}
+
 /* ─── Listes ───────────────────────────────────────────────────────────── */
 
 export interface AdminTaxItem { id: string; kind: string; slug: string; label: string; parent: string | null; color: string | null; sort: number; count: number }
