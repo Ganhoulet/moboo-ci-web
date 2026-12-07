@@ -101,8 +101,10 @@ export function ListingEditor({
   id, initial, maxPhotos: MAX_PHOTOS = 12,
   saveAction = saveListingAction, createdHref = "/mon-espace/annonces?publiee={id}",
   types = PROPERTY_TYPES, features: FEATURES = LISTING_FEATURES, communes: AREAS = COMMUNES, labels: LABELS = [],
-  form = NO_FORM, accountType, team = false, video = null, simple = false, awaiting = false,
+  form = NO_FORM, accountType, team = false, video = null, simple = false, awaiting = false, viewHref,
 }: {
+  /** Adresse publique à ouvrir après modification (défaut : la page de l'annonce) ; null = pas visible sur le site. */
+  viewHref?: string | null;
   /** Annonce en attente de validation (masquée du site) : pas de lien « Voir l'annonce », message clair. */
   awaiting?: boolean;
   /** Publication simple : seulement les champs marqués « Publication simple » (Formulaires), sur une seule page. */
@@ -697,9 +699,9 @@ export function ListingEditor({
           </button>
         )}
       </div>
-      {edit && !inReview ? (
+      {edit && !inReview && viewHref !== null ? (
         <p className="mt-4 text-center text-xs text-muted">
-          <Link href={`/annonce/${id}`} target="_blank" className="font-semibold text-brand-800 hover:underline">Voir l'annonce sur le site ↗</Link>
+          <Link href={viewHref ?? `/annonce/${id}`} target="_blank" className="font-semibold text-brand-800 hover:underline">Voir l'annonce sur le site ↗</Link>
         </p>
       ) : null}
     </div>
