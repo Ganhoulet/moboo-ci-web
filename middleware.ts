@@ -100,7 +100,33 @@ function advertiserRedirect(req: NextRequest): URL | null {
   return url;
 }
 
+/**
+ * Ancienne adresse provisoire (moboo-ci.vercel.app) : les pages partent vers l'adresse
+ * officielle, en 308, chemin et paramètres gardés. Ne sont PAS redirigés :
+ * - les appels des applications déjà installées (/wp-json, /api/v1/wp-json, photos
+ *   /wp-content/uploads) : hors du champ de ce middleware (cf. matcher), ils restent relayés ;
+ * - les envois (POST…) et les routes techniques /api/* : une redirection les casserait ;
+ * - les adresses d'aperçu de Vercel (moboo-ci-git-….vercel.app), absentes de la liste.
+ */
+const OFFICIAL_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://moboo.ci").replace(/\/+$/, "");
+const LEGACY_HOSTS = (process.env.LEGACY_HOSTS ?? "moboo-ci.vercel.app,moboo-ci-web.vercel.app")
+  .split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
+
+function legacyHostRedirect(method: string, host: string, pathname: string, search: string): string | null {
+  const h = host.split(":")[0].toLowerCase();
+  if (!LEGACY_HOSTS.includes(h)) return null;
+  let official: URL;
+  try { official = new URL(OFFICIAL_URL); } catch { return null; }
+  // Garde-fou : jamais de boucle si l'adresse officielle est elle-même dans la liste.
+  if (LEGACY_HOSTS.includes(official.host.toLowerCase())) return null;
+  if (method !== "GET" && method !== "HEAD") return null;
+  if (pathname === "/api" || pathname.startsWith("/api/")) return null;
+  return `${official.origin}${pathname}${search}`;
+}
+
 export async function middleware(req: NextRequest) {
+  const official = legacyHostRedirect(req.method, req.headers.get("host") || "", req.nextUrl.pathname, req.nextUrl.search);
+  if (official) return NextResponse.redirect(official, 308);
   const toAdvertiser = advertiserRedirect(req);
   if (toAdvertiser) return NextResponse.redirect(toAdvertiser, 307);
   const known = req.cookies.get(DID)?.value;
