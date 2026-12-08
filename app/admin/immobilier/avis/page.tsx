@@ -3,6 +3,8 @@ import { ReviewActions } from "@/components/admin-row-actions";
 import { Stars } from "@/components/reviews";
 import { listReviews } from "../actions";
 import { REVIEW_CRITERIA, ratingWord } from "@/lib/stay-reviews";
+import { InviteClientForm } from "@/components/pro-reviews/invite-client-form";
+import { getProInvites } from "@/app/pro-reviews-actions";
 
 const TABS = [
   { key: "", label: "Tous" },
@@ -28,6 +30,7 @@ export default async function AdminReviews({ searchParams }: { searchParams: Rec
   const status = searchParams.status ?? "";
   const page = Number(searchParams.page) || 1;
   const data = await listReviews({ status, type: searchParams.type, page: String(page) });
+  const invites = await getProInvites("admin");
   const counts = data?.counts ?? {};
   const all = Object.values(counts).reduce((s, n) => s + n, 0);
   const href = (p: Record<string, string | number | undefined>) => {
@@ -43,6 +46,20 @@ export default async function AdminReviews({ searchParams }: { searchParams: Rec
           <p className="text-sm text-muted">Avis laissés sur les meublés, les espaces, les annonces et les pages des professionnels. Réglages : <Link href="/admin/reglages/reviews" className="font-semibold text-brand-800 hover:underline">Avis</Link>.</p>
         </div>
       </div>
+      {invites ? (
+        <details className="rounded-lg bg-white shadow-sm ring-1 ring-slate-200">
+          <summary className="cursor-pointer list-none px-4 py-3 text-sm">
+            <span className="font-bold text-ink">★ Inviter un client à noter un agent ou une agence</span>{" "}
+            <span className={"ml-1 rounded-full px-2.5 py-0.5 text-xs font-bold " + (invites.auto ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-700")}>{invites.auto ? `Envoi automatique · ${invites.delayDays} j après la prise de contact` : "Envoi automatique éteint"}</span>
+            <span className="ml-2 text-xs text-muted">30 derniers jours : {invites.last30.sent} envoyée{invites.last30.sent > 1 ? "s" : ""}, {invites.last30.reviewed} avis reçu{invites.last30.reviewed > 1 ? "s" : ""} par ce lien</span>
+          </summary>
+          <div className="space-y-3 border-t border-slate-100 px-4 py-3">
+            <p className="text-sm text-slate-700">Le client reçoit un lien personnel qui ouvre le formulaire d’avis du professionnel, sans connexion, pendant {invites.tokenDays} jours. L’avis est « certifié » seulement si ce client a réellement contacté le professionnel sur Moboo ; sinon il passe par la modération.</p>
+            <p className="text-xs text-muted">Marche/arrêt de l’envoi automatique et délai : <Link href="/admin/reglages/disputes" className="font-semibold text-brand-800 underline">Réglages › Réservations et litiges</Link>. WhatsApp demande un modèle approuvé chez Meta (Réglages › Messages aux clients).</p>
+            <InviteClientForm scope="admin" initial={invites} />
+          </div>
+        </details>
+      ) : null}
       <div className="flex flex-wrap gap-2 text-sm">
         {TABS.map((t) => (
           <Link key={t.key} href={href({ status: t.key, page: undefined })}
