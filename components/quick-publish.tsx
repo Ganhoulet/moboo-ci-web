@@ -7,12 +7,17 @@ import { quickExtractAction, quickPublishAction, quickUploadAction } from "@/app
 import { sendSignupCodeAction, verifySignupAction } from "@/app/inscription/actions";
 import { uploadListingVideo } from "@/components/listing-video-card";
 import { VideoUploadCard, type VideoUploadState } from "@/components/video-upload-card";
+import { demandLine, extractVideoFrames, type Demand } from "@/lib/video-frames";
 import { quickMemberExtractAction, quickMemberPublishAction, quickMemberUploadAction } from "@/app/mon-espace/quick-actions";
 
 type Page = {
   slug: string; title: string; manager: string; accountTypes: string[]; minPhotos: number; location: "optional" | "required" | "hidden";
   video: boolean; aiFill: boolean; pageTitle: string; pageIntro: string; successText: string; types: { slug: string; label: string }[];
   videoUpload?: { enabled: boolean; maxMb: number; maxSeconds: number };
+  /** Photos tirées automatiquement de la vidéo choisie (0 = désactivé). */
+  videoFrames?: number;
+  /** Accroche : personnes qui ont cherché un bien par commune (chiffres réels). */
+  demand?: Demand | null;
 };
 type Account = { firstName: string | null; accountType: string; onboarded: boolean } | null;
 
@@ -61,6 +66,8 @@ export function QuickPublish({ page, account, mode = "link", fullFormHref }: { p
       publish: (input: { listing: Record<string, unknown>; photos: string[] }) => quickPublishAction(page.slug, input),
     };
   const videoUpload = page.videoUpload ?? { enabled: page.video, maxMb: 1024, maxSeconds: 0 };
+  const hook = demandLine(page.demand);
+  const more = (page.demand?.items ?? []).slice(1, 4).map((i) => i.commune);
   const router = useRouter();
   const [step, setStep] = useState(0);
   const [d, setD] = useState({
@@ -68,9 +75,11 @@ export function QuickPublish({ page, account, mode = "link", fullFormHref }: { p
     price: "", priceUnit: "month", bedrooms: "", surface: "", commune: "", quartier: "", latitude: null as number | null, longitude: null as number | null,
     title: "", description: "", videoUrl: "",
   });
+  const zoneHook = d.commune.trim().length >= 3 ? demandLine(page.demand, d.commune) : null;
   const [photos, setPhotos] = useState<string[]>([]);
   const [uploading, setUploading] = useState(0);
   const [videoFile, setVideoFile] = useState<File | null>(null);
+  const [fromVideo, setFromVideo] = useState<string[]>([]);
   const [paste, setPaste] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [geo, setGeo] = useState<"idle" | "busy" | "ok" | "err">("idle");
@@ -101,6 +110,25 @@ export function QuickPublish({ page, account, mode = "link", fullFormHref }: { p
     !!d.commune.trim() && (page.location !== "required" || d.latitude != null),
     true,
   ][step];
+
+  /** Vidéo choisie : quelques captures deviennent des photos (l'agent peut les retirer). */
+  async function pickVideo(file: File | null) {
+    setVideoFile(file);
+    setVideoState({ stage: "ready" });
+    const wanted = Math.min(page.videoFrames ?? 0, 15 - photos.length);
+    if (!file || wanted <= 0) return;
+    setUploading((n) => n + wanted);
+    let left = wanted;
+    try {
+      for (const frame of await extractVideoFrames(file, wanted)) {
+        const r = await api.upload(frame).catch(() => null);
+        if (r?.ok && r.url) { setPhotos((p) => [...p, r.url!]); setFromVideo((v) => [...v, r.url!]); }
+        left--; setUploading((n) => n - 1);
+      }
+    } finally {
+      if (left > 0) setUploading((n) => n - left); // captures impossibles ou écartées (images noires)
+    }
+  }
 
   async function addPhotos(files: FileList | null) {
     const list = Array.from(files ?? []).filter((f) => f.type.startsWith("image/")).slice(0, 15 - photos.length);
@@ -215,7 +243,7 @@ export function QuickPublish({ page, account, mode = "link", fullFormHref }: { p
         {done.payUrl ? <a href={done.payUrl} className="block rounded-xl bg-accent-600 py-3 font-bold text-white">Régler la publication</a> : null}
         <a href={done.url} className="block rounded-xl bg-brand-800 py-3 font-bold text-white">Voir mon annonce</a>
         <a href={`https://wa.me/?text=${encodeURIComponent(done.url)}`} className="block rounded-xl bg-[#25D366] py-3 font-bold text-white">Partager sur WhatsApp</a>
-        <button type="button" onClick={() => { setDone(null); setStep(0); setPhotos([]); setVideoFile(null); setVideoState({ stage: "ready" }); setD((x) => ({ ...x, price: "", surface: "", title: "", description: "", videoUrl: "", quartier: "" })); }}
+        <button type="button" onClick={() => { setDone(null); setStep(0); setPhotos([]); setFromVideo([]); setVideoFile(null); setVideoState({ stage: "ready" }); setD((x) => ({ ...x, price: "", surface: "", title: "", description: "", videoUrl: "", quartier: "" })); }}
           className="block w-full rounded-xl py-3 font-semibold text-brand-800 ring-1 ring-slate-300">Publier un autre bien</button>
         <a href={member ? "/mon-espace/annonces" : "/mon-espace"} className="block text-sm text-muted underline">{member ? "Mes annonces" : "Mon espace"}</a>
       </div>
@@ -226,6 +254,7 @@ export function QuickPublish({ page, account, mode = "link", fullFormHref }: { p
     <div className={member ? "max-w-md px-4" : "mx-auto max-w-md px-4 pb-28 pt-5"}>
       {member ? null : <h1 className="font-display text-2xl font-extrabold text-ink">{page.pageTitle}</h1>}
       {step === 0 && page.pageIntro ? <p className="mt-1 text-sm text-muted">{page.pageIntro}</p> : null}
+      {step === 0 && hook ? <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2.5 text-sm font-semibold text-amber-900 ring-1 ring-amber-200">🔎 {hook}.{more.length ? <span className="mt-0.5 block text-xs font-normal">Aussi très demandés : {more.join(", ")}.</span> : null}</p> : null}
       {member && fullFormHref && step === 0 ? (
         <p className="text-sm text-muted">Publication rapide en 5 écrans, comme dans l’application. Besoin de plus de détails (salles de bain, équipements, visite 360°…) ? <a href={fullFormHref} className="font-semibold text-brand-800 underline">Formulaire complet</a></p>
       ) : null}
@@ -285,7 +314,8 @@ export function QuickPublish({ page, account, mode = "link", fullFormHref }: { p
                 <span key={p} className="relative">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={p} alt="" className="aspect-square w-full rounded-xl object-cover" />
-                  {i === 0 ? <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1.5 text-[10px] text-white">Couverture</span> : null}
+                  {i === 0 ? <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1.5 text-[10px] text-white">Couverture</span>
+                    : fromVideo.includes(p) ? <span className="absolute bottom-1 left-1 rounded bg-black/60 px-1.5 text-[10px] text-white">Tirée de la vidéo</span> : null}
                   <button type="button" aria-label="Retirer" onClick={() => setPhotos((ps) => ps.filter((_, j) => j !== i))} className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/70 text-white">×</button>
                 </span>
               ))}
@@ -305,9 +335,10 @@ export function QuickPublish({ page, account, mode = "link", fullFormHref }: { p
                   <label className="flex cursor-pointer items-center gap-3 rounded-lg border-2 border-dashed border-slate-300 bg-slate-50 p-3 text-sm font-semibold text-brand-800">
                     <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="6" width="13" height="12" rx="2" /><path d="M16 10l5-3v10l-5-3z" /></svg>
                     <span>Choisir une vidéo du téléphone<span className="block text-xs font-normal text-muted">{videoUpload.maxMb} Mo{videoUpload.maxSeconds ? ` et ${Math.round(videoUpload.maxSeconds / 60) >= 1 ? `${Math.round(videoUpload.maxSeconds / 60)} min` : `${videoUpload.maxSeconds} s`}` : ""} au maximum</span></span>
-                    <input type="file" accept="video/*" className="hidden" onChange={(e) => { setVideoFile(e.target.files?.[0] ?? null); setVideoState({ stage: "ready" }); e.target.value = ""; }} />
+                    <input type="file" accept="video/*" className="hidden" onChange={(e) => { void pickVideo(e.target.files?.[0] ?? null); e.target.value = ""; }} />
                   </label>
                 ) : null}
+                {(page.videoFrames ?? 0) > 0 && videoUpload.enabled ? <p className="text-xs text-muted">{fromVideo.length ? `${fromVideo.length} photo${fromVideo.length > 1 ? "s ont été tirées" : " a été tirée"} de votre vidéo : retirez celles qui ne vous plaisent pas.` : `Jusqu’à ${page.videoFrames} photos sont tirées automatiquement de votre vidéo.`}</p> : null}
                 <input value={d.videoUrl} onChange={(e) => set("videoUrl", e.target.value.trim())} placeholder="ou lien TikTok, YouTube, Facebook…" className={field} inputMode="url" />
               </div>
             ) : null}
@@ -348,6 +379,7 @@ export function QuickPublish({ page, account, mode = "link", fullFormHref }: { p
               <input autoFocus list="quick-communes" value={d.commune} onChange={(e) => set("commune", e.target.value)} placeholder="ex. Cocody" className={field + " mt-1"} />
             </label>
             <datalist id="quick-communes">{COMMUNES.map((c) => <option key={c} value={c} />)}</datalist>
+            {zoneHook ? <p className="rounded-xl bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-900 ring-1 ring-amber-200">🔎 {zoneHook} : votre annonce est attendue.</p> : null}
             <label className="block"><span className="text-sm font-semibold text-ink">Quartier <span className="font-normal text-muted">(facultatif)</span></span>
               <input value={d.quartier} onChange={(e) => set("quartier", e.target.value)} placeholder="ex. Angré 8e tranche" className={field + " mt-1"} />
             </label>
