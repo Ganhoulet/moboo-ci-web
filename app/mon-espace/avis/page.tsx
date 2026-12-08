@@ -9,6 +9,8 @@ import { Stars } from "@/components/reviews";
 import { ReviewReply } from "@/components/pro-reviews/review-reply";
 import { CATEGORIES, type Aggregates, type AvisItem } from "@/lib/pro-reviews";
 import { SiteIcon } from "@/components/site-icon";
+import { InviteClientForm } from "@/components/pro-reviews/invite-client-form";
+import { getProInvites } from "@/app/pro-reviews-actions";
 
 export const metadata: Metadata = { title: "Avis clients", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -22,6 +24,7 @@ export default async function Avis() {
   const r = await authedFetch("/site/me/reviews/received", { method: "GET" });
   const agg: Aggregates | null = r.ok ? r.data.aggregates : null;
   const items: AvisItem[] = r.ok ? r.data.items : [];
+  const invites = await getProInvites("me");
   const unanswered = items.filter((i) => !i.reponse && i.status === "approved").length;
 
   return (
@@ -57,6 +60,16 @@ export default async function Avis() {
       ) : null}
       {agg?.badges.length ? (
         <ul className="mb-6 flex flex-wrap gap-2">{agg.badges.map((b) => <li key={b.libelle} className="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-900">{b.icone} {b.libelle}</li>)}</ul>
+      ) : null}
+
+      {invites?.enabled ? (
+        <details className="mb-6 rounded-2xl bg-white shadow-card" open={!items.length}>
+          <summary className="cursor-pointer list-none px-5 py-4">
+            <span className="font-display text-base font-bold text-ink">★ Inviter un client à me noter</span>
+            <span className="mt-0.5 block text-sm text-muted">Il reçoit un lien qui ouvre directement le formulaire, sans compte à créer. {invites.dailyLimit} invitations par jour au plus.</span>
+          </summary>
+          <div className="border-t border-slate-100 px-5 py-4"><InviteClientForm scope="me" initial={invites} /></div>
+        </details>
       ) : null}
 
       {items.length ? (

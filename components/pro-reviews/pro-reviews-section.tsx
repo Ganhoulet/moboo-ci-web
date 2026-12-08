@@ -8,6 +8,7 @@ import { ProReviewForm } from "./pro-review-form";
 import { SiteIcon } from "@/components/site-icon";
 import { ReportButton } from "@/components/report-button";
 import { ReviewText } from "./review-text";
+import { ProInvite } from "./pro-invite";
 
 const fmt = (n: number) => n.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const month = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
@@ -120,7 +121,9 @@ export async function ProReviewsSection({ refId, path, name }: { refId: string; 
         </ul>
       ) : null}
 
-      <div className="mt-5">
+      <div className="mt-5" id="donner-mon-avis">
+        {/* Lien d'invitation (?avis=1&t=…) : le formulaire s'ouvre sans connexion, à la place du bloc habituel. */}
+        <ProInvite refId={refId} path={path}>
         {!account ? (
           <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600"><Link href={`/compte?next=${encodeURIComponent(path + "#avis")}`} className="font-semibold text-brand-800 hover:underline">Connectez-vous</Link> pour noter ce professionnel (réservé aux clients qui l’ont contacté via Moboo).</p>
         ) : can?.eligible ? (
@@ -130,6 +133,7 @@ export async function ProReviewsSection({ refId, path, name }: { refId: string; 
         ) : can?.reason ? (
           <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">{can.reason}</p>
         ) : null}
+        </ProInvite>
       </div>
     </section>
   );

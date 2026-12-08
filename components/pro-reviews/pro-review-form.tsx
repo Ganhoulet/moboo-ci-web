@@ -19,7 +19,7 @@ function StarInput({ value, onChange, label }: { value: number; onChange: (n: nu
 }
 
 /** Formulaire d'avis (identique à l'application) : 4 critères, recommandation, qualités, commentaire. */
-export function ProReviewForm({ refId, path, qualities, projects = [], initial, certified }: { refId: string; path: string; qualities: Quality[]; projects?: Project[]; initial: AvisItem | null; certified: boolean }) {
+export function ProReviewForm({ refId, path, qualities, projects = [], initial, certified, token }: { refId: string; path: string; qualities: Quality[]; projects?: Project[]; initial: AvisItem | null; certified: boolean; token?: string }) {
   const labelToKey = new Map(qualities.map((q) => [q.libelle, q.cle]));
   const [scores, setScores] = useState<Record<CategoryKey, number>>({
     fiabilite: initial?.categories.fiabilite ?? 0, reactivite: initial?.categories.reactivite ?? 0,
@@ -43,7 +43,7 @@ export function ProReviewForm({ refId, path, qualities, projects = [], initial, 
         if (recommend === null) { setErr("Dites-nous si vous recommandez ce professionnel."); return; }
         start(async () => {
           setErr(null);
-          const r = await submitProReviewAction(refId, { ...scores, recommande: recommend ? 1 : 0, qualites: picked, commentaire: comment, ...(project ? { projet: project } : {}) }, path);
+          const r = await submitProReviewAction(refId, { ...scores, recommande: recommend ? 1 : 0, qualites: picked, commentaire: comment, ...(project ? { projet: project } : {}), ...(token ? { token } : {}) }, path);
           if (r.ok) setDone(r.message ?? "Merci pour votre avis !");
           else setErr(r.error ?? "Envoi impossible.");
         });
@@ -51,6 +51,7 @@ export function ProReviewForm({ refId, path, qualities, projects = [], initial, 
       <div>
         <p className="font-display text-lg font-bold text-ink">{initial ? "Modifier mon avis" : "Noter ce professionnel"}</p>
         {certified ? <p className="mt-1 text-sm text-emerald-700">✓ Vous l’avez contacté via Moboo : votre avis sera marqué « certifié ».</p> : null}
+        {token ? <p className="mt-1 text-sm text-slate-600">Pas besoin de compte : ce lien est personnel et sert une seule fois.</p> : null}
       </div>
       {projects.length ? (
         <div>
