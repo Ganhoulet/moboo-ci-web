@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Property } from "@/lib/property";
 import { getSiteSettings } from "@/lib/settings";
 import { MobileGallery, PhotoGrid, type BannerStyle } from "@/components/photo-grid";
@@ -5,9 +6,16 @@ import { DetailActions } from "@/components/detail-actions";
 import { Breadcrumbs, PinIcon } from "@/components/detail";
 
 export type HeroPerson = {
-  /** « Hôte », « Agent », « Agence », « Annonceur » */
+  /** « Hôte », « Agent », « Agence »… Affiché devant le nom seulement si `showRole`. */
   role: string;
+  /** Fiche annonce : le nom seul, sans « Annonceur : » ni « Agence : » devant. */
+  showRole?: boolean;
   name: string;
+  /** Profil public de l'agent ou de l'agence sur Moboo.ci : le nom devient cliquable. */
+  href?: string | null;
+  /** Avis du profil : note moyenne et nombre d'avis, affichés sous le nom. */
+  rating?: number | null;
+  reviews?: number | null;
   photoUrl?: string | null;
   sub?: string | null;
   /** Compte vérifié (badge). */
@@ -105,24 +113,46 @@ export async function DetailHero({
   );
 }
 
-/** Hôte / agent : photo (ou initiale) + nom + ligne secondaire. */
+/** Hôte / agent : photo (ou initiale) + nom (cliquable vers le profil) + avis + ligne secondaire. */
 export function PersonRow({ person, className = "" }: { person: HeroPerson; className?: string }) {
+  const badge = person.businessVerified
+    ? <span className="ml-1.5 inline-flex rounded-full bg-violet-50 px-1.5 py-0.5 align-middle text-[10px] font-bold text-violet-800 ring-1 ring-violet-200">✓ Pro vérifié</span>
+    : person.verified
+      ? <span className="ml-1.5 inline-flex rounded-full bg-emerald-50 px-1.5 py-0.5 align-middle text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">✓ Identité vérifiée</span>
+      : null;
+  const label = person.showRole === false ? person.name : `${person.role} : ${person.name}`;
+  const n = Number(person.reviews) || 0;
+  const avatar = person.photoUrl ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={person.photoUrl} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" />
+  ) : (
+    <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand-800 font-display text-lg font-bold text-white">
+      {person.name.charAt(0).toUpperCase()}
+    </span>
+  );
   return (
     <div className={"flex items-center gap-3 " + className}>
-      {person.photoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={person.photoUrl} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" />
-      ) : (
-        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand-800 font-display text-lg font-bold text-white">
-          {person.name.charAt(0).toUpperCase()}
-        </span>
-      )}
-      <div className="min-w-0">
+      {person.href ? <Link href={person.href} aria-label={`Voir le profil de ${person.name}`} className="shrink-0">{avatar}</Link> : avatar}
+      <div className="min-w-0 flex-1">
         <p className="truncate font-semibold text-ink">
-          {person.role} : {person.name}{person.businessVerified ? <span className="ml-1.5 inline-flex rounded-full bg-violet-50 px-1.5 py-0.5 align-middle text-[10px] font-bold text-violet-800 ring-1 ring-violet-200">✓ Pro vérifié</span> : person.verified ? <span className="ml-1.5 inline-flex rounded-full bg-emerald-50 px-1.5 py-0.5 align-middle text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">✓ Identité vérifiée</span> : null}
+          {person.href ? <Link href={person.href} className="hover:text-brand-800 hover:underline">{label}</Link> : label}{badge}
         </p>
+        {person.href && person.reviews != null ? (
+          <p className="truncate text-sm">
+            <Link href={`${person.href}#avis`} className="text-ink hover:underline">
+              {n > 0 && person.rating ? (
+                <><span className="text-amber-500" aria-hidden="true">★</span> <span className="font-semibold">{Number(person.rating).toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</span> <span className="text-muted">({n} avis)</span></>
+              ) : n > 0 ? (
+                <><span className="text-amber-500" aria-hidden="true">★</span> <span className="text-muted">{n} avis</span></>
+              ) : <span className="text-muted">Pas encore d’avis</span>}
+            </Link>
+          </p>
+        ) : null}
         {person.sub ? <p className="truncate text-sm text-muted">{person.sub}</p> : null}
       </div>
+      {person.href ? (
+        <Link href={person.href} className="hidden shrink-0 text-sm font-semibold text-brand-800 hover:underline sm:block lg:hidden 2xl:block" aria-hidden="true" tabIndex={-1}>Voir le profil ›</Link>
+      ) : null}
     </div>
   );
 }
