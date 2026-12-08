@@ -6,6 +6,8 @@ import { CATEGORIES, getProReviews, getQualities, type AvisItem } from "@/lib/pr
 import { Stars } from "@/components/reviews";
 import { ProReviewForm } from "./pro-review-form";
 import { SiteIcon } from "@/components/site-icon";
+import { ReportButton } from "@/components/report-button";
+import { ReviewText } from "./review-text";
 
 const fmt = (n: number) => n.toLocaleString("fr-FR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const month = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
@@ -14,7 +16,9 @@ const month = (iso: string) => new Date(iso).toLocaleDateString("fr-FR", { month
  * Avis certifiés d'un agent / d'une agence — les mêmes que dans l'application
  * Moboo.ci : note globale, 4 critères, « % recommandent », qualités citées,
  * badges, avis avec la réponse de l'agent, et formulaire réservé aux clients
- * qui l'ont contacté via Moboo.
+ * qui l'ont contacté via Moboo. Façon Zillow, avec les mots d'ici : titre de contexte
+ * (« J’ai loué un 2 pièces à Cocody en 2026 »), critères en étoiles, « Avis pour : <agent> »
+ * sur la page d'une agence, texte replié et drapeau « Signaler ».
  */
 export async function ProReviewsSection({ refId, path, name }: { refId: string; path: string; name: string }) {
   const settings = await getSiteSettings();
@@ -35,8 +39,8 @@ export async function ProReviewsSection({ refId, path, name }: { refId: string; 
     <section id="avis" className="scroll-mt-24">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-display text-xl font-bold text-ink">Avis clients {a.nb_avis ? <span className="text-muted">({a.nb_avis})</span> : null}</h2>
-          <p className="mt-1 text-sm text-muted">Avis certifiés : seuls les clients qui ont contacté {name} via Moboo peuvent le noter. Les mêmes avis sont affichés dans l’application Moboo.ci.</p>
+          <h2 className="font-display text-xl font-bold text-ink">{data.equipe ? "Avis de l’équipe" : "Avis clients"} {a.nb_avis ? <span className="text-muted">({a.nb_avis})</span> : null}</h2>
+          <p className="mt-1 text-sm text-muted">Avis certifiés : seuls les clients qui ont contacté {name} via Moboo peuvent le noter. Les mêmes avis sont affichés dans l’application Moboo.ci.{data.equipe ? " Cette page réunit les avis de l’agence et ceux de ses agents." : ""}</p>
         </div>
         {a.badges.length ? (
           <ul className="flex flex-wrap gap-2">
@@ -89,21 +93,28 @@ export async function ProReviewsSection({ refId, path, name }: { refId: string; 
                 {r.legacy ? <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">moboo.ci</span> : null}
                 <span className="text-xs text-muted">{month(r.created_at)}</span>
               </div>
-              {Object.keys(r.categories).length ? (
-                <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
-                  {CATEGORIES.filter((c) => r.categories[c.key]).map((c) => <span key={c.key}>{c.label} <strong className="text-ink">{r.categories[c.key]}/5</strong></span>)}
-                  {r.recommande !== null ? <span className={r.recommande ? "font-semibold text-emerald-700" : "font-semibold text-slate-500"}>{r.recommande ? <><SiteIcon value="👍" size={14} className="mr-1 inline-block align-[-3px]" />Recommande</> : "Ne recommande pas"}</span> : null}
-                </p>
-              ) : null}
               {r.titre ? <p className="mt-2 font-semibold text-ink">{r.titre}</p> : null}
-              {r.commentaire ? <p className="mt-1 whitespace-pre-line text-sm text-slate-700">{r.commentaire}</p> : null}
+              {r.pour ? <p className="mt-1 text-sm text-slate-600">Avis pour : <Link href={`/pro/${encodeURIComponent(r.pour.ref)}`} className="font-semibold text-brand-800 hover:underline">{r.pour.nom}</Link></p> : null}
+              {Object.keys(r.categories).length ? (
+                <dl className="mt-2 grid max-w-xl grid-cols-1 gap-x-8 gap-y-1 text-xs text-slate-600 sm:grid-cols-2">
+                  {CATEGORIES.filter((c) => r.categories[c.key]).map((c) => (
+                    <div key={c.key} className="flex items-center justify-between gap-3">
+                      <dt>{c.label}</dt>
+                      <dd className="flex items-center gap-1.5"><Stars value={r.categories[c.key] ?? 0} size={12} /><span className="sr-only">{r.categories[c.key]} sur 5</span></dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
+              {r.recommande !== null ? <p className={"mt-2 text-xs font-semibold " + (r.recommande ? "text-emerald-700" : "text-slate-500")}>{r.recommande ? <><SiteIcon value="👍" size={14} className="mr-1 inline-block align-[-3px]" />Recommande ce professionnel</> : "Ne recommande pas"}</p> : null}
+              {r.commentaire ? <ReviewText text={r.commentaire} /> : null}
               {r.qualites.length ? <p className="mt-2 flex flex-wrap gap-1.5">{r.qualites.map((q) => <span key={q} className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-900">{q}</span>)}</p> : null}
               {r.reponse ? (
                 <div className="mt-3 rounded-xl border-l-4 border-brand-700 bg-brand-50/60 px-4 py-3 text-sm">
-                  <p className="font-semibold text-brand-900">Réponse de {name}</p>
+                  <p className="font-semibold text-brand-900">Réponse de {r.pour?.nom ?? name}</p>
                   <p className="mt-1 whitespace-pre-line text-slate-700">{r.reponse}</p>
                 </div>
               ) : null}
+              <p className="mt-3"><ReportButton targetType="review" targetId={r.id} label="Signaler" loggedIn={!!account} small /></p>
             </li>
           ))}
         </ul>
@@ -113,7 +124,7 @@ export async function ProReviewsSection({ refId, path, name }: { refId: string; 
         {!account ? (
           <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600"><Link href={`/compte?next=${encodeURIComponent(path + "#avis")}`} className="font-semibold text-brand-800 hover:underline">Connectez-vous</Link> pour noter ce professionnel (réservé aux clients qui l’ont contacté via Moboo).</p>
         ) : can?.eligible ? (
-          <ProReviewForm refId={refId} path={path} qualities={qualities} initial={can.mon_avis} certified={can.certified} />
+          <ProReviewForm refId={refId} path={path} qualities={qualities} projects={data.projets ?? []} initial={can.mon_avis} certified={can.certified} />
         ) : can?.mon_avis ? (
           <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">Merci, votre avis est enregistré.</p>
         ) : can?.reason ? (

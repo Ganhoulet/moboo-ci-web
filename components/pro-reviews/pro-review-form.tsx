@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { submitProReviewAction } from "@/app/pro-reviews-actions";
-import { CATEGORIES, type AvisItem, type CategoryKey, type Quality } from "@/lib/pro-reviews";
+import { CATEGORIES, type AvisItem, type CategoryKey, type Project, type Quality } from "@/lib/pro-reviews";
 
 function StarInput({ value, onChange, label }: { value: number; onChange: (n: number) => void; label: string }) {
   const [hover, setHover] = useState(0);
@@ -19,7 +19,7 @@ function StarInput({ value, onChange, label }: { value: number; onChange: (n: nu
 }
 
 /** Formulaire d'avis (identique à l'application) : 4 critères, recommandation, qualités, commentaire. */
-export function ProReviewForm({ refId, path, qualities, initial, certified }: { refId: string; path: string; qualities: Quality[]; initial: AvisItem | null; certified: boolean }) {
+export function ProReviewForm({ refId, path, qualities, projects = [], initial, certified }: { refId: string; path: string; qualities: Quality[]; projects?: Project[]; initial: AvisItem | null; certified: boolean }) {
   const labelToKey = new Map(qualities.map((q) => [q.libelle, q.cle]));
   const [scores, setScores] = useState<Record<CategoryKey, number>>({
     fiabilite: initial?.categories.fiabilite ?? 0, reactivite: initial?.categories.reactivite ?? 0,
@@ -27,6 +27,8 @@ export function ProReviewForm({ refId, path, qualities, initial, certified }: { 
   });
   const [recommend, setRecommend] = useState<boolean | null>(initial?.recommande ?? null);
   const [picked, setPicked] = useState<string[]>((initial?.qualites ?? []).map((l) => labelToKey.get(l) ?? l));
+  // Projet déjà choisi : retrouvé au début du titre enregistré (« J’ai loué … »).
+  const [project, setProject] = useState(projects.find((p) => initial?.titre?.startsWith(p.libelle))?.cle ?? "");
   const [comment, setComment] = useState(initial?.commentaire ?? "");
   const [done, setDone] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -41,7 +43,7 @@ export function ProReviewForm({ refId, path, qualities, initial, certified }: { 
         if (recommend === null) { setErr("Dites-nous si vous recommandez ce professionnel."); return; }
         start(async () => {
           setErr(null);
-          const r = await submitProReviewAction(refId, { ...scores, recommande: recommend ? 1 : 0, qualites: picked, commentaire: comment }, path);
+          const r = await submitProReviewAction(refId, { ...scores, recommande: recommend ? 1 : 0, qualites: picked, commentaire: comment, ...(project ? { projet: project } : {}) }, path);
           if (r.ok) setDone(r.message ?? "Merci pour votre avis !");
           else setErr(r.error ?? "Envoi impossible.");
         });
@@ -50,6 +52,18 @@ export function ProReviewForm({ refId, path, qualities, initial, certified }: { 
         <p className="font-display text-lg font-bold text-ink">{initial ? "Modifier mon avis" : "Noter ce professionnel"}</p>
         {certified ? <p className="mt-1 text-sm text-emerald-700">✓ Vous l’avez contacté via Moboo : votre avis sera marqué « certifié ».</p> : null}
       </div>
+      {projects.length ? (
+        <div>
+          <p className="text-sm font-semibold text-ink">Qu’avez-vous fait avec ce professionnel ? <span className="font-normal text-muted">(facultatif)</span></p>
+          <p className="text-xs text-muted">Affiché en titre de votre avis, avec le type de bien et le quartier.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {projects.map((p) => (
+              <button key={p.cle} type="button" aria-pressed={project === p.cle} onClick={() => setProject(project === p.cle ? "" : p.cle)}
+                className={`rounded-full border px-3 py-1.5 text-sm font-medium ${project === p.cle ? "border-brand-800 bg-brand-800 text-white" : "border-slate-300 text-slate-700 hover:border-brand-700"}`}>{p.libelle}</button>
+            ))}
+          </div>
+        </div>
+      ) : null}
       <div className="grid gap-4 sm:grid-cols-2">
         {CATEGORIES.map((c) => (
           <div key={c.key}>
