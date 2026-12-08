@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ReviewActions } from "@/components/admin-row-actions";
 import { Stars } from "@/components/reviews";
 import { listReviews } from "../actions";
+import { REVIEW_CRITERIA, ratingWord } from "@/lib/stay-reviews";
 
 const TABS = [
   { key: "", label: "Tous" },
@@ -9,6 +10,14 @@ const TABS = [
   { key: "approved", label: "Approuvés" },
   { key: "rejected", label: "Refusés" },
 ];
+const TYPES = [
+  { key: "", label: "Tout" },
+  { key: "residence", label: "Meublés" },
+  { key: "espace", label: "Espaces" },
+  { key: "listing", label: "Annonces" },
+  { key: "pro", label: "Professionnels" },
+];
+const TYPE_LABEL: Record<string, string> = { listing: "Annonce", pro: "Profil", residence: "Meublé", espace: "Espace" };
 const STATUS: Record<string, { label: string; cls: string }> = {
   pending: { label: "À modérer", cls: "bg-amber-100 text-amber-800" },
   approved: { label: "Approuvé", cls: "bg-emerald-100 text-emerald-800" },
@@ -31,7 +40,7 @@ export default async function AdminReviews({ searchParams }: { searchParams: Rec
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-extrabold text-ink">Avis</h1>
-          <p className="text-sm text-muted">Avis laissés sur les annonces et les pages des professionnels. Réglages : <Link href="/admin/reglages/reviews" className="font-semibold text-brand-800 hover:underline">Avis</Link>.</p>
+          <p className="text-sm text-muted">Avis laissés sur les meublés, les espaces, les annonces et les pages des professionnels. Réglages : <Link href="/admin/reglages/reviews" className="font-semibold text-brand-800 hover:underline">Avis</Link>.</p>
         </div>
       </div>
       <div className="flex flex-wrap gap-2 text-sm">
@@ -39,6 +48,14 @@ export default async function AdminReviews({ searchParams }: { searchParams: Rec
           <Link key={t.key} href={href({ status: t.key, page: undefined })}
             className={"rounded-full px-3.5 py-1.5 font-semibold " + (status === t.key ? "bg-brand-700 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50")}>
             {t.label} <span className="opacity-70">({t.key ? counts[t.key] ?? 0 : all})</span>
+          </Link>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2 text-xs">
+        {TYPES.map((t) => (
+          <Link key={t.key} href={href({ type: t.key, page: undefined })}
+            className={"rounded-full px-3 py-1 font-semibold " + ((searchParams.type ?? "") === t.key ? "bg-slate-800 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50")}>
+            {t.label}
           </Link>
         ))}
       </div>
@@ -52,13 +69,30 @@ export default async function AdminReviews({ searchParams }: { searchParams: Rec
               {data.items.map((r) => (
                 <tr key={r.id}>
                   <td className="max-w-md px-4 py-3">
-                    <Stars value={r.rating} />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Stars value={r.rating} />
+                      {r.targetType === "residence" || r.targetType === "espace" ? <span className="text-xs font-semibold text-ink">{ratingWord(r.rating)}</span> : null}
+                      {r.context ? <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700">{r.context}</span> : null}
+                      {r.certified ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700" title={r.bookingRef ?? undefined}>✓ Séjour vérifié</span> : null}
+                    </div>
                     {r.title ? <p className="mt-1 font-semibold text-ink">{r.title}</p> : null}
-                    <p className="mt-0.5 whitespace-pre-line text-slate-600">{r.comment}</p>
+                    {r.liked ? (
+                      <div className="mt-1 space-y-1 text-slate-600">
+                        <p className="whitespace-pre-line"><span className="font-semibold text-emerald-700">A aimé : </span>{r.liked}</p>
+                        {r.improve ? <p className="whitespace-pre-line"><span className="font-semibold text-amber-700">À améliorer : </span>{r.improve}</p> : null}
+                      </div>
+                    ) : <p className="mt-0.5 whitespace-pre-line text-slate-600">{r.comment}</p>}
+                    {(r.targetType === "residence" || r.targetType === "espace") && r.criteria && Object.keys(r.criteria).length ? (
+                      <p className="mt-2 flex flex-wrap gap-1.5">
+                        {REVIEW_CRITERIA[r.targetType].filter((c) => r.criteria?.[c.key]).map((c) => (
+                          <span key={c.key} className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{c.short} <strong>{r.criteria![c.key]}/5</strong></span>
+                        ))}
+                      </p>
+                    ) : null}
                     <p className="mt-1 text-xs text-muted">{new Date(r.createdAt).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })}</p>
                   </td>
                   <td className="px-4 py-3">
-                    <p className="text-xs font-semibold uppercase text-muted">{r.targetType === "listing" ? "Annonce" : "Profil"}</p>
+                    <p className="text-xs font-semibold uppercase text-muted">{TYPE_LABEL[r.targetType] ?? "Profil"}</p>
                     {r.target.href ? <a href={r.target.href} target="_blank" rel="noopener noreferrer" className="font-semibold text-brand-800 hover:underline">{r.target.title}</a> : <span>{r.target.title}</span>}
                   </td>
                   <td className="px-4 py-3">

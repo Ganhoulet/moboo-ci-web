@@ -4,6 +4,8 @@ import { getSignals } from "@/lib/signals";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatXOF, getEspace, getEspaceConditions, getEspaceOccupied } from "@/lib/api";
+import { getStayReviews } from "@/lib/stay-reviews";
+import { StayReviewsSection } from "@/components/stay-reviews/section";
 import { mapEspace, similarEspaces } from "@/lib/property";
 import type { Tarif } from "@/lib/types";
 import { EspaceBooking } from "@/components/espace-booking";
@@ -71,11 +73,14 @@ export default async function EspacePage({ params }: { params: { slug: string } 
   const tarifs = (e.tarifs ?? []).filter((t) => (t.prix ?? 0) > 0);
   const aPartir = tarifs.length ? Math.min(...tarifs.map((t) => t.prix!)) : null;
   const photos = [e.photoPrincipaleUrl, ...(e.photos ?? [])].filter(Boolean) as string[];
-  const [occupied, similar, cond] = await Promise.all([
+  const [occupied, similar, cond, reviews, settings] = await Promise.all([
     getEspaceOccupied(e.id),
     similarEspaces({ commune: e.commune, excludeId: e.id }).catch(() => []),
     getEspaceConditions(e.id),
+    getStayReviews("espace", e.id),
+    getSiteSettings(),
   ]);
+  const path = `/espace/${e.slug || e.id}`;
   const typeLabel = TYPE_LABEL[e.type] ?? "Espace";
 
   const facts: Fact[] = [
@@ -127,6 +132,14 @@ export default async function EspacePage({ params }: { params: { slug: string } 
           image: photos.slice(0, 5),
           maximumAttendeeCapacity: e.capaciteMax,
           address: { "@type": "PostalAddress", addressLocality: e.commune, addressCountry: "CI" },
+          // Avis approuvés : étoiles dans Google.
+          ...(reviews.count && reviews.average ? {
+            aggregateRating: { "@type": "AggregateRating", ratingValue: reviews.average, reviewCount: reviews.count, bestRating: 5, worstRating: 1 },
+            review: reviews.items.slice(0, 5).map((v) => ({
+              "@type": "Review", author: { "@type": "Person", name: v.authorName }, datePublished: v.createdAt.slice(0, 10),
+              reviewRating: { "@type": "Rating", ratingValue: v.rating, bestRating: 5 }, reviewBody: v.comment,
+            })),
+          } : {}),
         }}
       />
       {(() => {
@@ -241,6 +254,8 @@ export default async function EspacePage({ params }: { params: { slug: string } 
               Si le propriétaire ou Moboo annule, vous êtes remboursé à 100 %.
             </p>
           </Section>
+
+          <StayReviewsSection type="espace" id={e.id} path={path} data={reviews} moderation={settings.reviews.moderation !== false} />
 
           {e.host ? <HostCard host={e.host} noun="espace" /> : null}
         </div>
