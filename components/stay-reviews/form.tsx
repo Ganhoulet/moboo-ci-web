@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
-import { myStayReviewAction, submitStayReviewAction } from "@/app/reviews-actions";
+import { myStayReviewAction, stayInviteAction, submitStayReviewAction } from "@/app/reviews-actions";
 import { REVIEW_CONTEXTS, REVIEW_CRITERIA, ratingWord, type StayReviewType } from "@/lib/stay-reviews";
 
 const STAR = "m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9Z";
@@ -26,29 +26,72 @@ function StarInput({ value, onChange, label, size = 30, clearable = false }: { v
  * « Donner mon avis » sur un meublé ou un espace : état du compte chargé par le navigateur
  * (la fiche est en cache), puis formulaire à critères.
  */
+type Invite = { token: string; valid: boolean; reviewed: boolean; expired: boolean; status: string | null; firstName: string };
+
+const THANKS_PENDING = "Merci ! Votre avis sera publié après validation par notre équipe.";
+const THANKS_LIVE = "Merci, votre avis est publié !";
+
 export function StayReviewBox({ type, id, path, moderation }: { type: StayReviewType; id: string; path: string; moderation: boolean }) {
   const [state, setState] = useState<{ logged: boolean; status: string | null } | null>(null);
+  const [invite, setInvite] = useState<Invite | null>(null);
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
-    myStayReviewAction(type, id).then((s) => { if (alive) setState(s); }).catch(() => { if (alive) setState({ logged: false, status: null }); });
-    return () => { alive = false; };
+    // Lien reçu après le séjour : …?avis=1 ouvre le formulaire, &t=<jeton> dispense de se connecter.
+    const q = new URLSearchParams(window.location.search);
+    const wanted = q.get("avis") === "1";
+    const token = (q.get("t") || "").trim();
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const stop = () => { timers.forEach(clearTimeout); timers.length = 0; };
+    if (wanted) {
+      setOpen(true);
+      // Descendre jusqu'aux avis, et y revenir tant que la page bouge (photos, formulaire qui s'ouvre) ;
+      // on arrête dès que la personne touche l'écran.
+      // Les derniers essais se font sans animation : un onglet ouvert en arrière-plan n'anime pas.
+      const go = (smooth: boolean) => {
+        // Droit au formulaire (sous les avis déjà publiés), sinon au titre de la rubrique.
+        const el = document.getElementById("donner-mon-avis") ?? document.getElementById("avis");
+        if (!el) return;
+        const top = el.getBoundingClientRect().top;
+        if (top < 40 || top > 160) el.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+      };
+      [0, 500, 1200, 2200, 3500].forEach((ms) => timers.push(setTimeout(() => go(ms < 1200), ms)));
+      ["touchstart", "wheel", "keydown", "mousedown"].forEach((ev) => window.addEventListener(ev, stop, { once: true, passive: true }));
+    }
+    (async () => {
+      const [mine, inv] = await Promise.all([
+        myStayReviewAction(type, id).catch(() => ({ logged: false, status: null })),
+        token ? stayInviteAction(token).catch(() => null) : Promise.resolve(null),
+      ]);
+      if (!alive) return;
+      // Jeton d'un autre lieu : ignoré (le lien doit correspondre à cette fiche).
+      if (inv && (!inv.targetId || inv.targetId === id) && (!inv.type || inv.type === type)) setInvite({ token, ...inv });
+      setState(mine);
+    })();
+    return () => { alive = false; stop(); };
   }, [type, id]);
 
-  if (done) return <p className="rounded-xl bg-emerald-50 p-4 text-sm font-medium text-emerald-800">{done}</p>;
+  const thanks = (status?: string | null) => (status === "pending" || (status == null && moderation) ? THANKS_PENDING : THANKS_LIVE);
+
+  if (done) return <p className="rounded-xl bg-emerald-50 p-4 text-sm font-medium text-emerald-800" role="status">{done}</p>;
   if (!state) return <div className="h-11 animate-pulse rounded-xl bg-slate-100" aria-hidden="true" />;
-  if (state.status) {
+  const given = state.status ?? (invite?.reviewed ? invite.status ?? "approved" : null);
+  if (given) {
     return (
       <p className="rounded-xl bg-slate-50 p-4 text-sm text-ink">
-        {state.status === "pending" ? "Merci ! Votre avis sera publié après validation par notre équipe." : state.status === "rejected" ? "Votre avis n’a pas été retenu." : "Merci, votre avis est publié !"}
+        {given === "pending" ? THANKS_PENDING : given === "rejected" ? "Votre avis n’a pas été retenu." : THANKS_LIVE}
       </p>
     );
+  }
+  if (invite?.valid) {
+    return <StayReviewForm type={type} id={id} path={path} token={invite.token} firstName={invite.firstName} onDone={(status) => setDone(thanks(status))} />;
   }
   if (!state.logged) {
     return (
       <p className="rounded-xl bg-slate-50 p-4 text-sm text-ink">
+        {invite?.expired ? "Ce lien d’avis a expiré. " : ""}
         {type === "residence" ? "Vous avez séjourné ici ?" : "Vous avez loué cet espace ?"}{" "}
         <Link href={`/compte?next=${encodeURIComponent(`${path}?avis=1`)}`} className="font-semibold text-brand-800 underline">Connectez-vous pour donner votre avis</Link>.
       </p>
@@ -57,10 +100,10 @@ export function StayReviewBox({ type, id, path, moderation }: { type: StayReview
   if (!open) {
     return <button type="button" onClick={() => setOpen(true)} className="btn-primary w-full bg-brand-800 hover:bg-brand-900 sm:w-auto">Donner mon avis</button>;
   }
-  return <StayReviewForm type={type} id={id} path={path} onDone={(status) => setDone(status === "pending" || (status == null && moderation) ? "Merci ! Votre avis sera publié après validation par notre équipe." : "Merci, votre avis est publié !")} />;
+  return <StayReviewForm type={type} id={id} path={path} onDone={(status) => setDone(thanks(status))} />;
 }
 
-export function StayReviewForm({ type, id, path, onDone }: { type: StayReviewType; id: string; path: string; onDone: (status?: string) => void }) {
+export function StayReviewForm({ type, id, path, onDone, token, firstName }: { type: StayReviewType; id: string; path: string; onDone: (status?: string) => void; token?: string; firstName?: string }) {
   const [rating, setRating] = useState(0);
   const [criteria, setCriteria] = useState<Record<string, number>>({});
   const [context, setContext] = useState("");
@@ -79,13 +122,13 @@ export function StayReviewForm({ type, id, path, onDone }: { type: StayReviewTyp
         start(async () => {
           setErr(null);
           const noted = Object.fromEntries(Object.entries(criteria).filter(([, v]) => v > 0));
-          const r = await submitStayReviewAction({ type, id, rating, liked: liked.trim(), improve: improve.trim() || undefined, criteria: Object.keys(noted).length ? noted : undefined, context: context || undefined, path });
+          const r = await submitStayReviewAction({ type, id, rating, liked: liked.trim(), improve: improve.trim() || undefined, criteria: Object.keys(noted).length ? noted : undefined, context: context || undefined, path, token });
           if (r.ok) onDone(r.status);
           else setErr(r.error ?? "Envoi impossible.");
         });
       }}>
       <div>
-        <p className="font-display text-lg font-bold text-ink">{stay ? "Comment s’est passé votre séjour ?" : "Comment s’est passé votre événement ?"}</p>
+        <p className="font-display text-lg font-bold text-ink">{firstName ? `${firstName}, ` : ""}{firstName ? (stay ? "comment s’est passé votre séjour ?" : "comment s’est passé votre événement ?") : (stay ? "Comment s’est passé votre séjour ?" : "Comment s’est passé votre événement ?")}</p>
         <p className="mt-1 text-sm text-muted">Votre avis aide les prochains clients à choisir. Votre prénom et l’initiale de votre nom apparaissent avec l’avis.</p>
       </div>
 

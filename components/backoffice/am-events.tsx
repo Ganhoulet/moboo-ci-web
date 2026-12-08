@@ -23,7 +23,7 @@ const digits = (p: string) => p.replace(/\D/g, "");
 const STATUT: Record<string, string> = { OPTION: "Acompte attendu", CONFIRME: "Confirmé", TERMINE: "Terminé", ANNULE: "Annulé" };
 
 /** Événement réservé en ligne : argent (acompte, solde, commission, part de l'hôte), étapes jusqu'au reversement. */
-export function TrackedEventCard({ e, actions }: { e: TrackedEvent; actions?: React.ReactNode }) {
+export function TrackedEventCard({ e, actions, review }: { e: TrackedEvent; actions?: React.ReactNode; review?: React.ReactNode }) {
   const m = e.money;
   const steps = e.progress.steps;
   const doneCount = steps.filter((s) => s.done).length;
@@ -88,6 +88,7 @@ export function TrackedEventCard({ e, actions }: { e: TrackedEvent; actions?: Re
         {e.host?.whatsapp ? <a href={`https://wa.me/${digits(e.host.whatsapp)}`} target="_blank" rel="noreferrer" className="rounded-full px-3 py-1 font-semibold text-emerald-700 ring-1 ring-slate-300">WhatsApp hôte</a> : null}
         {actions}
       </div>
+      {review ? <div className="border-t border-slate-100 pt-2">{review}</div> : null}
     </article>
   );
 }

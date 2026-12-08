@@ -42,7 +42,7 @@ function Progress({ steps }: { steps: TrackedStep[] }) {
 }
 
 /** Séjour payé suivi par l'account manager : argent, progression, distance du client en route. */
-export function TrackedStayCard({ s, releaseDelayHours = 48 }: { s: TrackedStay; releaseDelayHours?: number }) {
+export function TrackedStayCard({ s, releaseDelayHours = 48, review }: { s: TrackedStay; releaseDelayHours?: number; review?: React.ReactNode }) {
   const m = s.money;
   // Arrivée à confirmer : acompte payé, jour d’arrivée atteint, pas de problème signalé par le client.
   const today = new Date().toISOString().slice(0, 10);
@@ -84,6 +84,7 @@ export function TrackedStayCard({ s, releaseDelayHours = 48 }: { s: TrackedStay;
         {s.status === "CONFIRMED" ? <a href={ARRIVAL_GUIDE_URL} target="_blank" rel="noreferrer" className="rounded-full px-3 py-1 font-semibold text-slate-700 ring-1 ring-slate-300">Voir le tutoriel</a> : null}
         {canConfirmArrival ? <ConfirmArrival bookingKey={s.key} releaseDelayHours={releaseDelayHours} /> : null}
       </div>
+      {review ? <div className="border-t border-slate-100 pt-2">{review}</div> : null}
     </article>
   );
 }

@@ -51,7 +51,7 @@ export function StayReviewsSection({ type, id, path, data, moderation }: { type:
 
       {data.items.length ? <StayReviewList type={type} items={data.items} /> : null}
 
-      <div className="mt-5">
+      <div id="donner-mon-avis" className="mt-5 scroll-mt-24">
         <StayReviewBox type={type} id={id} path={path} moderation={moderation} />
       </div>
     </section>

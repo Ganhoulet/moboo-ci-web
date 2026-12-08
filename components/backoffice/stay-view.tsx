@@ -20,7 +20,7 @@ function Row({ k, v }: { k: string; v: React.ReactNode }) {
 }
 
 /** Fiche d'un séjour Moboo.ci dans le back-office. */
-export function StayView({ s }: { s: StayDetail }) {
+export function StayView({ s, review }: { s: StayDetail; review?: React.ReactNode }) {
   const m = s.money;
 
   return (
@@ -78,7 +78,10 @@ export function StayView({ s }: { s: StayDetail }) {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card title="Actions de l’équipe"><StayActionsPanel id={s.id} actions={s.actions} /></Card>
+        <Card title="Actions de l’équipe">
+          <StayActionsPanel id={s.id} actions={s.actions} />
+          {review ? <div className="mt-4 border-t border-slate-100 pt-3"><p className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">Avis du client</p>{review}</div> : null}
+        </Card>
         <Card title="Historique">
           {s.history?.length ? (
             <ol className="space-y-2.5 text-sm">

@@ -3,6 +3,8 @@ import { ADMIN_DISPUTE_LABEL, DisputePill, StagePill, fcfa } from "@/components/
 import { listAdminBookings } from "../litiges/actions";
 import { getStayStats } from "./stay-actions";
 import { StayStatsPanel } from "@/components/backoffice/stay-stats";
+import { ReviewRequestButton, ReviewRequestPanel } from "@/components/backoffice/review-request";
+import { getReviewRequestOverview, getReviewRequestStatus } from "./review-request-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +20,11 @@ export default async function AdminBookings({ searchParams }: { searchParams: Re
   const q = searchParams.q ?? "";
   const page = Math.max(1, Number(searchParams.page) || 1);
   const [data, stats] = await Promise.all([listAdminBookings({ kind, stage, q, page: String(page) }), kind !== "event" && page === 1 && !q ? getStayStats(30) : null]);
+  // Demande d'avis : réservations terminées (payées, non annulées) de la page, en un seul appel.
+  const today = new Date().toISOString().slice(0, 10);
+  const ended = (data?.items ?? []).filter((b) => (b.stage === "completed" || b.stage === "ongoing" || b.stage === "confirmed") && b.end <= today);
+  const [reviewStatus, reviewOverview] = await Promise.all([getReviewRequestStatus(ended.map((b) => b.key)), page === 1 && !q ? getReviewRequestOverview() : null]);
+  const endedKeys = new Set(ended.map((b) => b.key));
   const link = (o: Record<string, string>) => `/admin/reservations?${new URLSearchParams({ ...(kind ? { kind } : {}), ...(stage ? { stage } : {}), ...(q ? { q } : {}), ...o }).toString()}`;
 
   return (
@@ -34,6 +41,7 @@ export default async function AdminBookings({ searchParams }: { searchParams: Re
         </div>
       </div>
       {stats ? <StayStatsPanel stats={stats} /> : null}
+      {reviewOverview ? <ReviewRequestPanel overview={reviewOverview} /> : null}
       <form className="flex flex-wrap items-center gap-2" action="/admin/reservations">
         {kind ? <input type="hidden" name="kind" value={kind} /> : null}
         {stage ? <input type="hidden" name="stage" value={stage} /> : null}
@@ -66,7 +74,7 @@ export default async function AdminBookings({ searchParams }: { searchParams: Re
                   <td className="px-2 py-2.5">{b.guest.name || "—"}<span className="block text-xs text-muted">{b.guest.phone}</span></td>
                   <td className="px-2 py-2.5">{b.host.name ?? "—"}{b.host.phone ? <span className="block text-xs text-muted">{b.host.phone}</span> : null}</td>
                   <td className="px-2 py-2.5 whitespace-nowrap">{short(b.start)}{b.end !== b.start ? ` → ${short(b.end)}` : ""}<span className="block text-xs text-muted">{b.nights ? `${b.nights} nuit(s) · ` : ""}{b.guests} pers.</span></td>
-                  <td className="px-2 py-2.5"><StagePill stage={b.stage} label={b.stageLabel} />{b.dispute ? <Link href={`/admin/litiges/${b.dispute.id}`} className="mt-1 block"><DisputePill status={b.dispute.status} label={`${b.dispute.number} · ${ADMIN_DISPUTE_LABEL[b.dispute.status] ?? ""}`} /></Link> : null}</td>
+                  <td className="px-2 py-2.5"><StagePill stage={b.stage} label={b.stageLabel} />{b.dispute ? <Link href={`/admin/litiges/${b.dispute.id}`} className="mt-1 block"><DisputePill status={b.dispute.status} label={`${b.dispute.number} · ${ADMIN_DISPUTE_LABEL[b.dispute.status] ?? ""}`} /></Link> : null}{endedKeys.has(b.key) ? <div className="mt-1.5 max-w-[15rem]"><ReviewRequestButton bookingKey={b.key} initial={reviewStatus[b.key] ?? null} compact /></div> : null}</td>
                   <td className="px-2 py-2.5 text-right tabular-nums">{b.amount ? fcfa(b.amount) : "—"}</td>
                   <td className="px-4 py-2.5 text-xs">
                     {b.escrow ? <>
