@@ -3,6 +3,8 @@ import { AutoRefresh } from "@/components/backoffice/am-ui";
 import { TrackedStayCard, type TrackedStay } from "@/components/backoffice/am-stays";
 import { fcfa } from "@/lib/am";
 import { getAm } from "../actions";
+import { ReviewRequestButton } from "@/components/backoffice/review-request";
+import { getReviewRequestStatus } from "@/app/admin/reservations/review-request-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +13,11 @@ export default async function AmStays({ searchParams }: { searchParams: { scope?
   const scope = searchParams.scope === "all" ? "all" : "mine";
   const [d, o] = await Promise.all([getAm<{ releaseDelayHours: number; items: TrackedStay[] }>(`/stays?scope=${scope}`), getAm<any>("/overview")]);
   if (!d) return <p className="rounded-lg bg-white p-6 text-sm text-red-600 ring-1 ring-slate-200">Séjours indisponibles.</p>;
+  // Demande d'avis : séjours dont le départ est passé (payés, non annulés).
+  const today = new Date().toISOString().slice(0, 10);
+  const ended = d.items.filter((s) => ["CONFIRMED", "CHECKED_IN", "CHECKED_OUT"].includes(s.status) && s.end.slice(0, 10) <= today);
+  const reviewStatus = await getReviewRequestStatus(ended.map((s) => s.key), "am");
+  const endedKeys = new Set(ended.map((s) => s.key));
   const sum = (f: (s: TrackedStay) => number) => d.items.reduce((a, s) => a + f(s), 0);
   const enRoute = d.items.filter((s) => s.status === "CONFIRMED");
   const arrived = d.items.filter((s) => s.status === "CHECKED_IN");
@@ -44,7 +51,7 @@ export default async function AmStays({ searchParams }: { searchParams: { scope?
         ))}
       </dl>
       <div className="space-y-3">
-        {[...alerts, ...d.items.filter((s) => !s.alert)].map((s) => <TrackedStayCard key={s.key} s={s} releaseDelayHours={d.releaseDelayHours} />)}
+        {[...alerts, ...d.items.filter((s) => !s.alert)].map((s) => <TrackedStayCard key={s.key} s={s} releaseDelayHours={d.releaseDelayHours} review={endedKeys.has(s.key) ? <ReviewRequestButton bookingKey={s.key} scope="am" initial={reviewStatus[s.key] ?? null} compact /> : null} />)}
         {!d.items.length ? <p className="rounded-lg bg-slate-50 p-4 text-sm text-muted">Aucun séjour payé en cours.</p> : null}
       </div>
     </div>

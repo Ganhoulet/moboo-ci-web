@@ -50,13 +50,13 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
 
 const num = (v: unknown) => (v == null || v === "" ? 0 : Number(v) || 0);
 
-export default async function ResidencePage({ params, searchParams }: { params: { id: string }; searchParams: { checkIn?: string; checkOut?: string } }) {
+export default async function ResidencePage({ params, searchParams }: { params: { id: string }; searchParams: { checkIn?: string; checkOut?: string; avis?: string; t?: string } }) {
   const r = await getResidence(residenceIdFrom(params.id));
   if (!r) notFound();
   // Ancienne adresse (identifiant seul) ou nom modifié : redirection 301 vers l'adresse descriptive.
   const path = residencePath(r);
   if (`/residence/${decodeURIComponent(params.id)}` !== path) {
-    const q = new URLSearchParams(Object.entries({ checkIn: searchParams?.checkIn, checkOut: searchParams?.checkOut }).filter(([, v]) => typeof v === "string" && v) as [string, string][]).toString();
+    const q = new URLSearchParams(Object.entries({ checkIn: searchParams?.checkIn, checkOut: searchParams?.checkOut, avis: searchParams?.avis, t: searchParams?.t }).filter(([, v]) => typeof v === "string" && v) as [string, string][]).toString();
     permanentRedirect(q ? `${path}?${q}` : path);
   }
   // Centre marketing : signaux de conversion (données réelles), selon les dates cherchées.

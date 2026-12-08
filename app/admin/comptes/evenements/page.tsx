@@ -4,6 +4,8 @@ import { TrackedEventCard, type TrackedEvent } from "@/components/backoffice/am-
 import { EventTeamActions } from "@/components/backoffice/am-event-actions";
 import { fcfa } from "@/lib/am";
 import { getAm } from "../actions";
+import { ReviewRequestButton } from "@/components/backoffice/review-request";
+import { getReviewRequestStatus } from "@/app/admin/reservations/review-request-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +18,11 @@ export default async function AmEvents({ searchParams }: { searchParams: { scope
     getAm<any>("/overview"),
   ]);
   if (!d) return <p className="rounded-lg bg-white p-6 text-sm text-red-600 ring-1 ring-slate-200">Événements indisponibles.</p>;
+  // Demande d'avis : événements passés, payés et non annulés.
+  const now = Date.now();
+  const ended = d.items.filter((e) => (e.statut === "CONFIRME" || e.statut === "TERMINE") && new Date(e.dateFin).getTime() <= now);
+  const reviewStatus = await getReviewRequestStatus(ended.map((e) => `event:${e.id}`), "am");
+  const endedIds = new Set(ended.map((e) => e.id));
   const tab = (k: string, l: string, key: "scope" | "status") => {
     const p = new URLSearchParams({ scope, status, [key]: k });
     const on = (key === "scope" ? scope : status) === k;
@@ -59,7 +66,7 @@ export default async function AmEvents({ searchParams }: { searchParams: { scope
             <EventTeamActions id={e.id}
               canRelease={e.statut === "CONFIRME" && !e.progress.steps.find((s) => s.key === "jourj")?.done && new Date(e.dateDebut) < new Date()}
               canCancel={e.statut === "CONFIRME" || e.statut === "OPTION"} />
-          } />
+          } review={endedIds.has(e.id) ? <ReviewRequestButton bookingKey={`event:${e.id}`} scope="am" initial={reviewStatus[`event:${e.id}`] ?? null} compact /> : null} />
         ))}
         {!d.items.length ? <p className="rounded-lg bg-slate-50 p-4 text-sm text-muted">Aucun événement payé en ligne pour le moment.</p> : null}
       </div>
