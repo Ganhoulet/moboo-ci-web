@@ -74,3 +74,15 @@ export async function getAgencies(q?: string): Promise<AgenciesPage | null> {
   const { ok, data } = await authedFetch(`/site/admin/finance/agences${q ? `?q=${encodeURIComponent(q)}` : ""}`, { method: "GET" });
   return ok ? data : null;
 }
+
+/** Retrait d'un hôte Moboo Resi à suivre (en cours d'envoi, refusé, ou disponible non retiré). */
+export interface HostPayout {
+  depositId: string; reference: string; payoutStatus: "PROCESSING" | "REVIEW" | "PENDING"; guestName: string | null;
+  amount: number; since: string; heldAt: string | null; arrivalConfirmed: boolean; logement: string | null;
+  host: { orgId: string; name: string; method: string | null; number: string | null; payoutName: string | null } | null;
+  provider: { intentId: string; status: string; reason: string | null; amount: number; method: string | null; createdAt: string; acknowledgedByJeko: boolean; jeko: string | null; relayed: boolean } | null;
+}
+export async function getHostPayouts(): Promise<HostPayout[] | null> {
+  const { ok, data } = await authedFetch("/site/admin/finance/retraits", { method: "GET" });
+  return ok ? (data?.items ?? []) : null;
+}
