@@ -24,6 +24,7 @@ import { MobileContactBar } from "@/components/mobile-contact-bar";
 import { ContactLink } from "@/components/contact-link";
 import { getCoContact } from "@/lib/api";
 import { getSiteSettings } from "@/lib/settings";
+import { getProReviews } from "@/lib/pro-reviews";
 import { waMessage, waNumber } from "@/lib/whatsapp";
 import { customDisplay, parseListingForm } from "@/lib/listing-form";
 import { CustomSections } from "@/components/listing-custom-sections";
@@ -79,7 +80,7 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
   // Numéro WhatsApp au format international (premier numéro si le champ en contient deux).
   const phoneDigits = waNumber((co ? co.whatsapp || co.phone : null) || l.agent?.whatsapp || l.agent?.phone || l.contactPhone || l.owner?.whatsapp || l.owner?.phone) ?? "";
   // Sections affichées, extrait, biens similaires : back-office → Détails de la propriété.
-  const { listing: cfg, general, print, moderation, forms } = await getSiteSettings();
+  const { listing: cfg, general, print, moderation, forms, reviews: reviewsCfg } = await getSiteSettings();
   const tax = await getTaxonomies();
   const TYPE = (slug: string) => typeLabel(tax, slug);
   const similar = cfg.showSimilar
@@ -152,20 +153,26 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
     prenom: l.agent?.kind === "agency" ? contactName : contactName.split(" ")[0], nom: contactName,
   }));
 
-  // Agent / agence rattaché (reprise WP), sinon l'annonceur particulier.
+  // Agent / agence rattaché (reprise WP), sinon le compte qui a publié : le nom seul (sans « Annonceur : »),
+  // cliquable vers son profil Moboo.ci, avec la note et le nombre d'avis de ce profil.
+  const proUsername = co ? null : l.agent?.username || l.owner?.username || null;
+  const proHref = proUsername ? `/pro/${proUsername}` : null;
+  const showProReviews = !!proUsername && reviewsCfg.enabled && reviewsCfg.onPros;
+  const proReviews = showProReviews ? await getProReviews(proUsername!) : null;
+  const proStats = proReviews?.enabled ? { rating: proReviews.aggregates.assez_d_avis ? proReviews.aggregates.note_globale : null, reviews: proReviews.aggregates.nb_avis } : {};
   const person: HeroPerson | null = co
     ? { role: co.accountType === "entreprise" ? "Agence partenaire" : "Agent partenaire", name: co.name, photoUrl: co.photo, sub: "Partenaire Moboo pour cette annonce" }
     : l.agent
     ? {
-        role: l.agent.kind === "agency" ? "Agence" : "Agent",
+        role: l.agent.kind === "agency" ? "Agence" : "Agent", showRole: false, href: proHref, ...proStats,
         name: l.agent.name,
         photoUrl: l.agent.photoUrl,
-        sub: [l.agent.position, l.agent.company].filter(Boolean).join(" · ") || l.agent.serviceArea || "Agent immobilier Moboo.ci",
+        sub: [l.agent.position, l.agent.company].filter(Boolean).join(" · ") || l.agent.serviceArea || (l.agent.kind === "agency" ? "Agence immobilière" : "Agent immobilier"),
       }
     : l.owner
-      ? { role: "Annonceur", name: l.owner.name, photoUrl: l.owner.photoUrl, sub: "Contact direct, sans commission", verified: !!l.owner.verified, businessVerified: !!l.owner.businessVerified }
+      ? { role: "", showRole: false, href: proHref, ...proStats, name: l.owner.name, photoUrl: l.owner.photoUrl, sub: "Contact direct, sans commission", verified: !!l.owner.verified, businessVerified: !!l.owner.businessVerified }
       : l.contactName
-        ? { role: "Annonceur", name: displayName(l.contactName), sub: "Contact direct, sans commission" }
+        ? { role: "", showRole: false, name: displayName(l.contactName), sub: "Contact direct, sans commission" }
         : null;
 
   // Phrase de résumé : « À vendre : villa · 3 chambres · 2 salles de bain · 250 m² ».
@@ -444,7 +451,7 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
         person={person ? {
           name: person.name, role: person.role, photoUrl: person.photoUrl, verified: !!(person.verified || person.businessVerified), agency: person.role === "Agence",
           // Toucher le nom : page pro de l'agent, de l'agence ou de l'annonceur.
-          href: l.agent?.username ? `/pro/${l.agent.username}` : l.owner?.username ? `/pro/${l.owner.username}` : null,
+          href: person.href ?? null,
         } : null} />
     </div>
   );

@@ -93,7 +93,7 @@ export function MobileContactBar({
   const name = shorten(rawName, Math.max(8, Number(bar.cbNameMax) || 32));
   const info = bar.cbInfo === "none" ? null
     : bar.cbInfo === "price" && price ? `${formatXOF(price)}${transaction === "rent" ? " / mois" : ""}`
-    : person ? `${person.role}${bar.cbInfo === "role_profile" && person.href ? " · Voir le profil ›" : ""}` : null;
+    : person ? [person.role, bar.cbInfo === "role_profile" && person.href ? "Voir le profil ›" : ""].filter(Boolean).join(" · ") || null : null;
 
   const who = showName ? (
     <span className={"flex min-w-0 items-center gap-2.5" + (right ? " flex-row-reverse" : "")}>

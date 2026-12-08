@@ -36,8 +36,8 @@ export default async function PrintListing({ params }: { params: { id: string } 
   const contact = l.agent
     ? { name: l.agent.name, phone: l.agent.phone, whatsapp: l.agent.whatsapp, email: l.agent.email, photo: l.agent.photoUrl, role: l.agent.kind === "agency" ? "Agence" : "Agent" }
     : l.owner
-      ? { name: l.owner.name, phone: l.owner.phone, whatsapp: l.owner.whatsapp, email: l.owner.email, photo: l.owner.photoUrl, role: "Annonceur" }
-      : { name: l.contactName || "Annonceur", phone: l.contactPhone, whatsapp: null, email: null, photo: null, role: "Annonceur" };
+      ? { name: l.owner.name, phone: l.owner.phone, whatsapp: l.owner.whatsapp, email: l.owner.email, photo: l.owner.photoUrl, role: "Contact" }
+      : { name: l.contactName || "Annonceur", phone: l.contactPhone, whatsapp: null, email: null, photo: null, role: "Contact" };
   const logo = cfg.logoUrl || settings.branding.logoUrl;
   // Adresse publique de la fiche, sur le domaine consulté (moboo.ci, Vercel…).
   const h = headers();
