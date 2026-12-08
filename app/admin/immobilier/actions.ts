@@ -141,7 +141,9 @@ export async function removePartnerAction(id: string): Promise<R> {
 /* ─── Avis ─────────────────────────────────────────────────────────────── */
 
 export interface AdminReview {
-  id: string; targetType: "listing" | "pro"; rating: number; title: string | null; comment: string; status: "pending" | "approved" | "rejected";
+  id: string; targetType: "listing" | "pro" | "residence" | "espace"; rating: number;
+  /** Meublés et espaces : critères notés (1 à 5), contexte, texte en deux parties, réservation réelle liée. */
+  criteria?: Record<string, number> | null; context?: string | null; liked?: string | null; improve?: string | null; certified?: boolean; bookingRef?: string | null; title: string | null; comment: string; status: "pending" | "approved" | "rejected";
   authorName: string; createdAt: string; target: { title: string; href: string | null };
   author: { name: string; phone: string | null; email: string | null } | null;
 }

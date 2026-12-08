@@ -24,7 +24,9 @@ import { cancellationPolicy } from "@/lib/booking-policy";
 import { rulesText } from "@/lib/pricing-rules";
 import { img } from "@/lib/img";
 import { canonicalVideoUrl } from "@/lib/video-resolve";
-import { getResidenceCheck, getResidenceReviews } from "@/lib/stays";
+import { getResidenceCheck } from "@/lib/stays";
+import { getStayReviews } from "@/lib/stay-reviews";
+import { StayReviewsSection } from "@/components/stay-reviews/section";
 
 export const revalidate = 60;
 
@@ -71,7 +73,7 @@ export default async function ResidencePage({ params, searchParams }: { params: 
   const occupiedByApt: Record<string, OccupiedRange[]> = {};
   const [similar, reviews, check] = await Promise.all([
     similarResidences({ commune: r.commune, city: r.city, excludeId: r.id }).catch(() => []),
-    getResidenceReviews(r.id),
+    getStayReviews("residence", r.id),
     getResidenceCheck(r.id),
     ...bookable.map(async (a) => { occupiedByApt[a.id] = await getApartmentOccupied(a.id); }),
   ]);
@@ -131,8 +133,9 @@ export default async function ResidencePage({ params, searchParams }: { params: 
     sub: r.host.listingsCount > 1 ? `${r.host.listingsCount} logements sur Moboo.ci` : "Hôte Moboo.ci",
   } : null;
 
-  const look = (await getSiteSettings()).bookingWidget;
-  const policy = cancellationPolicy((await getSiteSettings()).disputes);
+  const settings = await getSiteSettings();
+  const look = settings.bookingWidget;
+  const policy = cancellationPolicy(settings.disputes);
   return (
     <div className="container-page py-8 pb-28 lg:pb-8">
       <JsonLd
@@ -147,8 +150,8 @@ export default async function ResidencePage({ params, searchParams }: { params: 
           // Confort constaté sur place par un agent Moboo.
           ...(check?.comfort.length ? { amenityFeature: check.comfort.map((c) => ({ "@type": "LocationFeatureSpecification", name: c.label, value: c.good })) } : {}),
           // Avis de séjours vérifiés (check-in réel) : étoiles dans Google.
-          ...(reviews?.count && reviews.rating ? {
-            aggregateRating: { "@type": "AggregateRating", ratingValue: reviews.rating, reviewCount: reviews.count, bestRating: 5, worstRating: 1 },
+          ...(reviews.count && reviews.average ? {
+            aggregateRating: { "@type": "AggregateRating", ratingValue: reviews.average, reviewCount: reviews.count, bestRating: 5, worstRating: 1 },
             review: reviews.items.slice(0, 5).map((v) => ({
               "@type": "Review", author: { "@type": "Person", name: v.authorName }, datePublished: v.createdAt.slice(0, 10),
               reviewRating: { "@type": "Rating", ratingValue: v.rating, bestRating: 5 }, reviewBody: v.comment,
@@ -300,28 +303,7 @@ export default async function ResidencePage({ params, searchParams }: { params: 
             </Section>
           ) : null}
 
-          {reviews?.count ? (
-            <Section title={`Avis des voyageurs · ★ ${String(reviews.rating).replace(".", ",")} (${reviews.count})`} id="avis">
-              <p className="text-sm text-muted">Uniquement des séjours vérifiés : seuls les voyageurs dont l’arrivée a été enregistrée peuvent noter.</p>
-              {reviews.topQualities.length ? (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {reviews.topQualities.map((q) => <span key={q.label} className="rounded-full bg-slate-100 px-3 py-1 text-sm text-ink">{q.label} · {q.count}</span>)}
-                </div>
-              ) : null}
-              <ul className="mt-4 space-y-4">
-                {reviews.items.slice(0, 6).map((v) => (
-                  <li key={v.id} className="rounded-xl bg-white p-4 ring-1 ring-slate-200">
-                    <div className="flex items-center justify-between gap-2 text-sm">
-                      <span className="font-semibold text-ink">{v.authorName} <span className="ml-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">Séjour vérifié</span></span>
-                      <span className="text-amber-500" aria-label={`${v.rating} sur 5`}>{"★".repeat(v.rating)}<span className="text-slate-300">{"★".repeat(5 - v.rating)}</span></span>
-                    </div>
-                    <p className="mt-2 text-ink">{v.comment}</p>
-                    {v.reply ? <p className="mt-2 rounded-lg bg-slate-50 p-3 text-sm text-muted"><strong className="text-ink">Réponse de l’hôte :</strong> {v.reply}</p> : null}
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          ) : null}
+          <StayReviewsSection type="residence" id={r.id} path={path} data={reviews} moderation={settings.reviews.moderation !== false} />
 
           <Section title="Garantie d’arrivée Moboo" id="garantie">
             <p className="text-sm text-ink">Votre acompte reste chez Moboo jusqu’à votre arrivée. Logement non conforme, accès impossible, eau ou électricité en panne : signalez-le depuis « Mes réservations », le versement à l’hôte est gelé et notre équipe tranche (remboursement total ou partiel). <a href="/garantie-arrivee" className="font-semibold underline">Comment ça marche</a></p>
