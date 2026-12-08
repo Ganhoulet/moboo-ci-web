@@ -18,12 +18,20 @@ export interface AvisItem {
   id: string; note_globale: number; categories: Partial<Record<CategoryKey, number>>; recommande: boolean | null;
   qualites: string[]; commentaire: string; titre: string; client_nom: string; created_at: string;
   certifie: boolean; legacy: boolean; reponse: string; reponse_le: string | null; status?: string;
+  /** Page d'une agence : l'agent de l'équipe qui a reçu cet avis. */
+  pour?: { nom: string; ref: string } | null;
 }
 export interface Aggregates {
   nb_avis: number; note_globale: number; categories: Partial<Record<CategoryKey, number>>; pct_recommande: number | null;
   top_qualites: { cle: string; libelle: string; nb: number }[]; assez_d_avis: boolean; badges: { icone: string; libelle: string }[];
 }
-export interface ProReviews { success: boolean; enabled: boolean; agent_nom: string; aggregates: Aggregates; avis: AvisItem[] }
+/** Ce que le client a fait avec le pro (« J’ai loué », « J’ai acheté »…) : début du titre de son avis. */
+export interface Project { cle: string; libelle: string }
+export interface ProReviews {
+  success: boolean; enabled: boolean; agent_nom: string; aggregates: Aggregates; avis: AvisItem[];
+  /** Agence : les avis de ses agents sont réunis sur sa page. */
+  equipe?: boolean; projets?: Project[];
+}
 export interface Quality { cle: string; libelle: string }
 
 async function get<T>(path: string, revalidate = 60): Promise<T | null> {
