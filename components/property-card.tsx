@@ -3,6 +3,7 @@ import { formatXOF } from "@/lib/api";
 import { TRANSACTION_BADGE, type Property } from "@/lib/property";
 import { FavoriteButton } from "./favorite-button";
 import { imgProps } from "@/lib/img";
+import { CardRating } from "./card-rating";
 
 export function PropertyCard({ p }: { p: Property }) {
   return (
@@ -82,7 +83,12 @@ export function PropertyCard({ p }: { p: Property }) {
               </span>
             ) : null}
           </p>
-          {p.meta ? <span className="chip mt-2">{p.meta}</span> : null}
+          {p.meta || p.reviewsCount ? (
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              {p.meta ? <span className="chip">{p.meta}</span> : <span />}
+              <CardRating rating={p.rating} count={p.reviewsCount} />
+            </div>
+          ) : null}
           {p.signal ? (
             <p className={"mt-2 flex items-center gap-1 text-xs font-semibold " + ({ urgent: "text-red-700", social: "text-amber-800", deal: "text-emerald-700", info: "text-sky-700", trust: "text-slate-600" }[p.signal.tone] ?? "text-slate-700")}>
               <span aria-hidden>{p.signal.icon}</span><span className="line-clamp-1">{p.signal.text}</span>

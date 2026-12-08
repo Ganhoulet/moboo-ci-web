@@ -30,6 +30,7 @@ export async function DetailHero({
   badges,
   title,
   zone,
+  rating,
   summary = [],
   price,
   meta,
@@ -49,6 +50,8 @@ export async function DetailHero({
   badges?: React.ReactNode;
   title: string;
   zone: string;
+  /** Étoiles et nombre d'avis sous le titre (lien vers les avis). */
+  rating?: React.ReactNode;
   summary?: (string | null | undefined | false)[];
   price?: React.ReactNode;
   meta?: React.ReactNode;
@@ -88,6 +91,7 @@ export async function DetailHero({
               <span className="hidden lg:inline">{PinIcon}</span>
               {zone}
             </p>
+            {rating ? <p className="mt-1.5 flex justify-center lg:justify-start">{rating}</p> : null}
             {facts.length ? (
               <p className="mt-1 text-sm text-slate-600 lg:hidden">{facts.join(" · ")}</p>
             ) : null}

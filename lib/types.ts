@@ -11,6 +11,9 @@ export interface Residence {
   minNightlyPrice: number | null;
   currency: string;
   apartmentsCount: number;
+  /** Note moyenne (1 décimale) et nombre d'avis approuvés ; 0 et 0 sans avis. */
+  rating?: number;
+  reviewsCount?: number;
 }
 
 export interface Tarif {
@@ -28,6 +31,9 @@ export interface Tarif {
 }
 
 export interface Espace {
+  /** Note moyenne (1 décimale) et nombre d'avis approuvés ; 0 et 0 sans avis. */
+  rating?: number;
+  reviewsCount?: number;
   id: string;
   slug: string;
   nom: string;
