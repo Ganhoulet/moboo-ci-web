@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatXOF, getEspace, getEspaceConditions, getEspaceOccupied } from "@/lib/api";
 import { getStayReviews } from "@/lib/stay-reviews";
+import { CardRating } from "@/components/card-rating";
 import { StayReviewsSection } from "@/components/stay-reviews/section";
 import { mapEspace, similarEspaces } from "@/lib/property";
 import type { Tarif } from "@/lib/types";
@@ -152,6 +153,11 @@ export default async function EspacePage({ params }: { params: { slug: string } 
         photos={photos}
         videoUrl={await canonicalVideoUrl(e.videoUrl)}
         backHref="/annonces?transaction=event"
+        rating={reviews.count ? (
+          <a href="#avis" className="rounded-full px-2 py-0.5 hover:bg-slate-100" title="Voir les avis">
+            <CardRating rating={reviews.average} count={reviews.count} />
+          </a>
+        ) : null}
         breadcrumbs={[
           { label: "Accueil", href: "/" },
           { label: "Espaces", href: "/annonces?transaction=event" },

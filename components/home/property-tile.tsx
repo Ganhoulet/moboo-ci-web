@@ -3,6 +3,7 @@ import { formatXOF } from "@/lib/api";
 import { TRANSACTION_BADGE, type Property } from "@/lib/property";
 import { FavoriteButton } from "../favorite-button";
 import { imgProps } from "@/lib/img";
+import { CardRating } from "@/components/card-rating";
 
 /** Carte d'annonce épurée (style Airbnb) : photo arrondie, cœur, texte dessous. */
 export function PropertyTile({ p, className = "" }: { p: Property; className?: string }) {
@@ -30,6 +31,7 @@ export function PropertyTile({ p, className = "" }: { p: Property; className?: s
           </div>
           <p className="line-clamp-1 text-sm text-muted">{p.title}</p>
           {p.meta ? <p className="text-sm text-muted">{p.meta}</p> : null}
+          <CardRating rating={p.rating} count={p.reviewsCount} />
           <p className="pt-0.5 text-[15px] text-ink"><span className="font-semibold">{formatXOF(p.price)}</span>{p.priceLabel ? <span className="text-muted"> {p.priceLabel}</span> : null}</p>
         </div>
       </Link>

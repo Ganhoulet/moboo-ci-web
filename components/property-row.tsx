@@ -3,6 +3,7 @@ import { formatXOF } from "@/lib/api";
 import { TRANSACTION_BADGE, type Property } from "@/lib/property";
 import { FavoriteButton } from "./favorite-button";
 import { imgProps } from "@/lib/img";
+import { CardRating } from "@/components/card-rating";
 
 /** Annonce en ligne (présentation « Liste » de la page des résultats). */
 export function PropertyRow({ p }: { p: Property }) {
@@ -26,6 +27,7 @@ export function PropertyRow({ p }: { p: Property }) {
           </div>
           <h3 className="mt-1.5 line-clamp-2 font-bold text-ink group-hover:text-brand-800">{p.title}</h3>
           <p className="mt-0.5 truncate text-sm text-muted">{p.zone}</p>
+          <CardRating rating={p.rating} count={p.reviewsCount} className="mt-1 self-start" />
           <div className="mt-auto flex flex-wrap items-end justify-between gap-2 pt-2">
             <p className="text-lg font-extrabold text-brand-800">{formatXOF(p.price)}{p.priceLabel ? <span className="text-sm font-medium text-muted"> {p.priceLabel}</span> : null}</p>
             {p.meta ? <span className="chip">{p.meta}</span> : null}

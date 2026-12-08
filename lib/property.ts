@@ -31,6 +31,9 @@ export interface Property {
   transaction: Transaction;
   reservable: boolean;
   meta?: string;
+  /** Meublés et espaces : note moyenne et nombre d'avis approuvés (absents sans avis). */
+  rating?: number;
+  reviewsCount?: number;
   propertyType?: string; // pour les annonces classiques (filtre)
   bedrooms?: number | null;
   /** Back-office : en vedette, étiquettes (Exclusivité, Nouveau…). */
@@ -96,6 +99,10 @@ export function apartmentLabel(type: string) {
   return APARTMENT_TYPE_LABEL[type] ?? type;
 }
 
+/** Étoiles d'une carte : seulement s'il y a au moins un avis approuvé. */
+const stars = (x: { rating?: number; reviewsCount?: number }) =>
+  x.reviewsCount && x.rating ? { rating: x.rating, reviewsCount: x.reviewsCount } : {};
+
 export function mapResidence(r: import("./types").Residence): Property {
   return {
     id: `res-${r.id}`,
@@ -108,6 +115,7 @@ export function mapResidence(r: import("./types").Residence): Property {
     transaction: "furnished" as const,
     reservable: true,
     meta: r.apartmentsCount ? `${r.apartmentsCount} logement(s)` : undefined,
+    ...stars(r),
   };
 }
 
@@ -124,6 +132,7 @@ export function mapEspace(e: import("./types").Espace): Property {
     transaction: "event" as const,
     reservable: true,
     meta: `${e.capaciteMin}–${e.capaciteMax} pers.`,
+    ...stars(e),
   };
 }
 

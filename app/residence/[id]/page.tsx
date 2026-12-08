@@ -26,6 +26,7 @@ import { img } from "@/lib/img";
 import { canonicalVideoUrl } from "@/lib/video-resolve";
 import { getResidenceCheck } from "@/lib/stays";
 import { getStayReviews } from "@/lib/stay-reviews";
+import { CardRating } from "@/components/card-rating";
 import { StayReviewsSection } from "@/components/stay-reviews/section";
 
 export const revalidate = 60;
@@ -169,6 +170,11 @@ export default async function ResidencePage({ params, searchParams }: { params: 
         photos={photos}
         videoUrl={await canonicalVideoUrl(r.videoUrl)}
         backHref="/annonces?transaction=furnished"
+        rating={reviews.count ? (
+          <a href="#avis" className="rounded-full px-2 py-0.5 hover:bg-slate-100" title="Voir les avis">
+            <CardRating rating={reviews.average} count={reviews.count} />
+          </a>
+        ) : null}
         breadcrumbs={[
           { label: "Accueil", href: "/" },
           { label: "Meublés", href: "/annonces?transaction=furnished" },
