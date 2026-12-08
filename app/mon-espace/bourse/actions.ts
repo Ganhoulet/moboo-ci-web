@@ -23,3 +23,10 @@ export async function reportLeadAction(purchaseId: string, reason: string) {
   revalidatePath("/mon-espace/bourse");
   return ok ? { ok: true, refunded: !!data?.refunded } : { ok: false, error: err(data, "Signalement impossible.") };
 }
+
+/** Acheter un lot de contacts prépayés (payé en Crédits Moboo). */
+export async function buyLeadPackAction(index: number) {
+  const { ok, data } = await authedFetch(`/site/me/lead-market/packs/${index}/buy`, { method: "POST", body: "{}" });
+  revalidatePath("/mon-espace/bourse");
+  return ok ? { ok: true, tokens: Number(data?.tokens ?? 0) } : { ok: false, error: err(data, "Achat du lot impossible.") };
+}
