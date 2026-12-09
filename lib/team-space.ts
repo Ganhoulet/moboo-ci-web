@@ -75,6 +75,7 @@ export const TEAM_GROUPS: TeamGroup[] = [
     tabs: [
       { href: "/equipe/moderation", label: "Modération", icon: "shield", main: true },
       { href: "/equipe/moderation/anti-fraude", label: "Anti-fraude", icon: "flag" },
+      { href: "/equipe/moderation/confirmation", label: "Confirmation des annonceurs", icon: "flag" },
       { href: "/equipe/verifications", label: "Vérifications", icon: "badgeCheck" },
     ],
   },
