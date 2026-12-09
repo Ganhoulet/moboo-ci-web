@@ -12,6 +12,8 @@ import { VerifiedBadge } from "@/components/verified-badge";
 import { mapListing } from "@/lib/property";
 import { PropertyCard } from "@/components/property-card";
 import { ReportButton } from "@/components/report-button";
+import { NotMeButton } from "@/components/not-me-button";
+import { getOwnerConfirmPublic } from "@/lib/owner-confirm";
 import { img } from "@/lib/img";
 import { getSession } from "@/lib/session";
 import { MediaGallery } from "@/components/pro-page/media-gallery";
@@ -97,7 +99,7 @@ export default async function ProPage({ params }: { params: { username: string }
   if (!p) notFound();
   // Agent repris de moboo.ci qui a depuis créé son compte : une seule fiche.
   if (p.canonical && p.canonical !== p.username) permanentRedirect(`/pro/${p.canonical}`);
-  const [reviews, settings] = await Promise.all([getProReviews(p.username), getSiteSettings()]);
+  const [reviews, settings, ownerConfirm] = await Promise.all([getProReviews(p.username), getSiteSettings(), getOwnerConfirmPublic(p.legacy ? null : p.username)]);
   const agg = reviews?.enabled && reviews.aggregates.nb_avis && reviews.aggregates.assez_d_avis ? reviews.aggregates : null;
   const zones = p.serviceAreas ?? [];
   const names = roleNames(settings);
@@ -195,6 +197,7 @@ export default async function ProPage({ params }: { params: { username: string }
                   ) : p.company ? <p className="mt-1 text-sm text-muted">{p.company}</p> : null}
                   <div className="mt-2 flex flex-wrap justify-center gap-1.5">
                     {p.verified ? <VerifiedBadge /> : null}
+                    {ownerConfirm.confirmed ? <VerifiedBadge kind="owner" /> : null}
                     {p.businessVerified ? <VerifiedBadge kind="business" /> : null}
                   </div>
                   {agg ? (
@@ -353,7 +356,12 @@ export default async function ProPage({ params }: { params: { username: string }
                   {socials.map((s) => <a key={s.k} href={s.v!} target="_blank" rel="noopener noreferrer nofollow" className="rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-ink hover:bg-slate-50">{s.l} ↗</a>)}
                 </div>
               ) : null}
-              {settings.moderation.reportsEnabled && !p.legacy ? <div className="mt-8"><ReportButton targetType="account" targetId={p.username} /></div> : null}
+              {(settings.moderation.reportsEnabled && !p.legacy) || ownerConfirm.publicButton ? (
+                <div className="mt-8 flex flex-col items-start gap-1.5">
+                  {settings.moderation.reportsEnabled && !p.legacy ? <ReportButton targetType="account" targetId={p.username} /> : null}
+                  {ownerConfirm.publicButton ? <NotMeButton targetType={p.legacy ? "agent" : "account"} targetId={p.username} small /> : null}
+                </div>
+              ) : null}
             </Section>
           </main>
         </div>

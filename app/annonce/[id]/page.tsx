@@ -9,6 +9,8 @@ import { formatXOF, getListing } from "@/lib/api";
 import { mapListing, similarListings } from "@/lib/property";
 import { ReadMore } from "@/components/detail-actions";
 import { ReportButton } from "@/components/report-button";
+import { NotMeButton } from "@/components/not-me-button";
+import { getOwnerConfirmPublic } from "@/lib/owner-confirm";
 import { AsidePerson, DetailHero, DetailIntro, type HeroPerson } from "@/components/detail-hero";
 import {
   DetailMeta, FeatureList, Icons as I, JsonLd, KeyFacts, Section, displayName, type Fact,
@@ -74,7 +76,7 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
   }
   // Arrivée depuis une annonce sponsorisée : clic compté pour l'annonceur.
   if (searchParams?.sp) trackAdClick("boost", searchParams.sp);
-  const [partners, signals, market] = await Promise.all([getZonePartners(l.id), getSignals("listing", l.id), isOn("prix.repere-fiche").then((on) => (on ? getMarketEstimate(l.id) : null))]);
+  const [partners, signals, market, ownerConfirm] = await Promise.all([getZonePartners(l.id), getSignals("listing", l.id), isOn("prix.repere-fiche").then((on) => (on ? getMarketEstimate(l.id) : null)), getOwnerConfirmPublic()]);
 
   const zone = [l.quartier, l.commune, l.city].filter(Boolean).join(", ") || "Côte d'Ivoire";
   // Numéro WhatsApp au format international (premier numéro si le champ en contient deux).
@@ -427,9 +429,10 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
             zone={[l.commune, l.city].filter(Boolean).map((z) => zoneKey(String(z)))}
             type={l.listingKind === "furnished" ? "furnished" : l.transaction === "sale" ? "sale" : "rent"} />
 
-          {moderation.reportsEnabled ? (
-            <div className="mt-4 text-center">
-              <ReportButton targetType="listing" targetId={l.id} />
+          {moderation.reportsEnabled || ownerConfirm.publicButton ? (
+            <div className="mt-4 flex flex-col items-center gap-1.5 text-center">
+              {moderation.reportsEnabled ? <ReportButton targetType="listing" targetId={l.id} /> : null}
+              {ownerConfirm.publicButton ? <NotMeButton targetType="listing" targetId={l.id} small /> : null}
             </div>
           ) : null}
         </aside>
