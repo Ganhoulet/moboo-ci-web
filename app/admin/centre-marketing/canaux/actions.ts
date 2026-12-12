@@ -56,6 +56,22 @@ export async function listWaTemplatesAction(): Promise<{ ok: boolean; error?: st
   return r.ok ? r.data : { ok: false, error: err(r.data), items: [] };
 }
 
+export interface WaHealthView {
+  ok: boolean; phone: { number: string; name: string; status: string; nameStatus: string } | null;
+  problems: { level: "block" | "warn"; where: string; what: string; fix?: string; meta?: string }[];
+  receipts: { subscribed: boolean | null; lastAt: string | null };
+}
+/** Diagnostic WhatsApp : ce que Meta reproche au numéro, au compte ou à l'entreprise. */
+export async function getWaHealthAction(): Promise<{ ok: boolean; error?: string; health?: WaHealthView }> {
+  const r = await authedFetch("/site/admin/messaging/whatsapp-health", { method: "GET" });
+  return r.ok ? { ok: true, health: r.data } : { ok: false, error: err(r.data) };
+}
+/** Abonne Moboo aux accusés de réception de Meta. */
+export async function subscribeWaReceiptsAction(): Promise<{ ok: boolean; error?: string; health?: WaHealthView }> {
+  const r = await authedFetch("/site/admin/messaging/whatsapp-subscribe", { method: "POST", body: "{}" });
+  return r.ok ? r.data : { ok: false, error: err(r.data) };
+}
+
 /** Nom du modèle Meta utilisé pour un usage. */
 export async function setWaUseTemplateAction(use: string, index: number, name: string): Promise<{ ok: boolean; error?: string; waUses?: WaUseView[] }> {
   const r = await authedFetch("/site/admin/messaging/whatsapp-use-template", { method: "POST", body: JSON.stringify({ use, index, name }) });
