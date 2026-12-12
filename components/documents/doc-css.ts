@@ -285,6 +285,7 @@ const RESI = `
 .check li .box, .dform .tick { border-color: #0a0a0a; } .check .grp { border-bottom-color: #0a0a0a; }
 .offer ul { margin-bottom: 2mm; } .offer li::before { color: #ea580c; }
 .offer .price { font-size: 19pt; white-space: nowrap; }
+.callout + .dform { margin-top: 6mm; } .toc.compact { columns: 2; column-gap: 9mm; } .toc.compact li { break-inside: avoid; } .toc.compact li.l0 { font-size: 9.6pt; line-height: 1.3; margin-top: 3.4mm; padding: 1.6mm 0; border-top: .5mm solid #ea580c; break-after: avoid; } .toc.compact li.l1 { font-size: 8.8pt; line-height: 1.35; padding: 1.15mm 0; color: #3f3f46; } .toc.compact li span { max-width: 88%; }
 .shot { box-shadow: none; }
 .gal .shot.phone { width: fit-content; max-width: 100%; margin: 0 auto; border-color: #0a0a0a; }
 .gal .shot.phone img.fill { width: auto; max-width: 100%; }

@@ -7,27 +7,27 @@ import { uid, type Block, type DocData, type DocPage, type GalleryItem, type Off
  * des forfaits (API : subscriptions/plans.catalog.ts) ; « À la carte » sur 1 an
  * est le montant réellement demandé au paiement (11 mois).
  */
-const IMG = "/documents/moboo-resi/";
-const GUIDES = "https://resi.moboo.ci/guides";
-const WHATSAPP = "07 89 31 13 23";
-const b = (x: Record<string, unknown>) => ({ id: uid(), ...x }) as unknown as Block;
-const page = (section: string, ...blocks: Block[]): DocPage => ({ id: uid(), section, blocks });
+export const IMG = "/documents/moboo-resi/";
+export const GUIDES = "https://resi.moboo.ci/guides";
+export const WHATSAPP = "07 89 31 13 23";
+export const b = (x: Record<string, unknown>) => ({ id: uid(), ...x }) as unknown as Block;
+export const page = (section: string, ...blocks: Block[]): DocPage => ({ id: uid(), section, blocks });
 
-const head = (kicker: string, title: string, lead = "") => b({ type: "heading", kicker, title, lead, toc: "chapter", tocLabel: "" });
-const sub = (text: string) => b({ type: "subheading", text });
-const tip = (title: string, text: string) => b({ type: "callout", tone: "tip", title, text });
-const warn = (title: string, text: string) => b({ type: "callout", tone: "warn", title, text });
-const steps = (...items: [string, string, string][]) => b({ type: "timeline", items: items.map(([when, title, text]) => ({ when, title, text })) });
-const phones = (height: number, ...items: [string, string][]) =>
+export const head = (kicker: string, title: string, lead = "") => b({ type: "heading", kicker, title, lead, toc: "chapter", tocLabel: "" });
+export const sub = (text: string) => b({ type: "subheading", text });
+export const tip = (title: string, text: string) => b({ type: "callout", tone: "tip", title, text });
+export const warn = (title: string, text: string) => b({ type: "callout", tone: "warn", title, text });
+export const steps = (...items: [string, string, string][]) => b({ type: "timeline", items: items.map(([when, title, text]) => ({ when, title, text })) });
+export const phones = (height: number, ...items: [string, string][]) =>
   b({ type: "gallery", cols: Math.min(4, items.length), frame: "phone", height, items: items.map(([src, caption]): GalleryItem => ({ src: `${IMG}${src}.webp`, caption, pos: "top" })) });
-const shot = (src: string, caption: string, width = 100) => b({ type: "image", src: `${IMG}${src}.webp`, caption, width, frame: "shot", crop: null, markers: [], legend: "none" });
-const table = (head_: string[], rows: string[][], small = false) => b({ type: "table", head: head_, rows, small });
-const cards = (...items: [string, string][]) => b({ type: "benefits", items: items.map(([title, text]) => ({ title, text })) });
+export const shot = (src: string, caption: string, width = 100) => b({ type: "image", src: `${IMG}${src}.webp`, caption, width, frame: "shot", crop: null, markers: [], legend: "none" });
+export const table = (head_: string[], rows: string[][], small = false) => b({ type: "table", head: head_, rows, small });
+export const cards = (...items: [string, string][]) => b({ type: "benefits", items: items.map(([title, text]) => ({ title, text })) });
 const story = (label: string, title: string, text: string) => b({ type: "story", label, title, text });
-const two = (ratio: "equal" | "wide" | "anat" | "narrow", left: Block[], right: Block[]) => b({ type: "columns", ratio, left, right });
-const flow = (...items: [string, string, boolean?][]) => b({ type: "flow", items: items.map(([label, s, accent]) => ({ label, sub: s, accent: !!accent })) });
-const checks = (...items: [string, string][]) => b({ type: "checklist", items: items.map(([tag, text]) => (tag === "#" ? { group: true, tag: "", text } : { group: false, tag, text })) });
-const qr = (url: string, caption: string) => b({ type: "qr", url, caption });
+export const two = (ratio: "equal" | "wide" | "anat" | "narrow", left: Block[], right: Block[]) => b({ type: "columns", ratio, left, right });
+export const flow = (...items: [string, string, boolean?][]) => b({ type: "flow", items: items.map(([label, s, accent]) => ({ label, sub: s, accent: !!accent })) });
+export const checks = (...items: [string, string][]) => b({ type: "checklist", items: items.map(([tag, text]) => (tag === "#" ? { group: true, tag: "", text } : { group: false, tag, text })) });
+export const qr = (url: string, caption: string) => b({ type: "qr", url, caption });
 
 /* ───────────── 1. Support de formation (paysage) ───────────── */
 export function resiFormation(): DocData {
@@ -125,7 +125,7 @@ export function resiFormation(): DocData {
           ["Planning", "Onglet **Planning** : tous vos logements, jour par jour. Vert : séjour en cours. Bleu : confirmé. Orange : en attente."],
           ["Réservation prise au téléphone", "Bouton **+**, puis **Nouvelle réservation** : le logement est bloqué et le montant calculé."],
           ["Dépenses", "Bouton **+**, puis **Saisir une charge** : électricité, eau, ménage, réparation, salaires."],
-          ["Rapports", "Onglet **Rapports** : recettes, dépenses et bénéfice du mois, logement par logement. Export en PDF."],
+          ["Rapports", "Onglet **Rapports** : recettes, dépenses, bénéfice et taux d’occupation du mois."],
           ["Gérants et personnel", "**Profil** : invitez un gérant ou un membre du personnel par WhatsApp et choisissez ses droits."],
           ["Tâches", "Ménage à faire, réparation à prévoir : assignez la tâche, la personne coche quand c’est fait."],
           ["Registre des voyageurs", "Bouton **+**, puis **Registre des voyageurs** : la liste du mois, prête à exporter en PDF."],
@@ -181,7 +181,7 @@ const PLANS = [
   { name: "Pro", size: "Jusqu’à 15 logements", six: "85 000", year: "170 000", savSix: "1 mois offert", savYear: "2 mois offerts", users: "Utilisateurs illimités", target: "6 à 15 logements" },
   { name: "Business", size: "Jusqu’à 50 logements", six: "150 000", year: "300 000", savSix: "1 mois offert", savYear: "2 mois offerts", users: "Utilisateurs illimités", target: "16 à 50 logements" },
 ];
-const offers = (d: "six" | "year", full: boolean) => b({ type: "offers", items: PLANS.map((p): OfferItem => ({
+export const offers = (d: "six" | "year", full: boolean) => b({ type: "offers", items: PLANS.map((p): OfferItem => ({
   name: p.name, duration: p.size, price: d === "six" ? p.six : p.year, unit: "F", badge: "", highlight: p.name === "Pro",
   per: d === "six" ? "pour 6 mois" : "pour 1 an",
   features: [`**${d === "six" ? p.savSix : p.savYear}**`, p.users, ...(full && (p.name === "Pro" || p.name === "Business") ? ["Avance en ligne par votre lien"] : [])],
@@ -196,7 +196,7 @@ export function resiProposition(): DocData {
       page("", b({ type: "cover", small: true, tag: "Proposition commerciale", title: "Vos logements\nméritent mieux\nqu’un cahier.", subtitle: "Moboo Resi : remplir, encaisser et piloter vos résidences meublées depuis votre téléphone. Offres 6 mois et 1 an.", image: `${IMG}couverture-portrait.webp`, footLeft: "{date}", footRight: "resi.moboo.ci" })),
       page("En bref",
         head("En bref", "Une application, trois résultats", "Moboo Resi est l’application des propriétaires et gérants de résidences meublées en Côte d’Ivoire. Elle publie vos logements sur Moboo.ci, reçoit les réservations et tient vos comptes."),
-        b({ type: "pillars", items: [{ tag: "Remplir", accent: true, title: "Plus de réservations", text: "Vos logements visibles et réservables sur Moboo.ci, et un lien à partager à vos propres clients." }, { tag: "Encaisser", accent: false, title: "Moins de désistements", text: "Le client paie un acompte avant que la réservation soit confirmée." }, { tag: "Piloter", accent: false, title: "Des comptes clairs", text: "Recettes, dépenses et bénéfice, logement par logement, même à distance." }] }),
+        b({ type: "pillars", items: [{ tag: "Remplir", accent: true, title: "Plus de réservations", text: "Vos logements visibles et réservables sur Moboo.ci, et un lien à partager à vos propres clients." }, { tag: "Encaisser", accent: false, title: "Moins de désistements", text: "Le client paie un acompte avant que la réservation soit confirmée." }, { tag: "Piloter", accent: false, title: "Des comptes clairs", text: "Recettes, dépenses et bénéfice, à jour sur votre téléphone, même à distance." }] }),
         sub("Ce que nous vous proposons"),
         table(["Durée", "À la carte", "Essentiel", "Pro", "Business"], [
           ["Logements", "Par logement", "Jusqu’à 5", "Jusqu’à 15", "Jusqu’à 50"],
@@ -246,13 +246,13 @@ export function resiProposition(): DocData {
       page("Gagner du temps",
         head("Le quotidien", "Moins d’appels, plus de contrôle"),
         two("wide", [phones(98, ["qr-fiche-collee-et-scan", "La fiche, collée dans le logement"], ["qr-page-du-client", "Ce que le client voit"]), phones(98, ["qr-je-suis-arrive", "Il prévient en un geste"], ["qr-mes-appartements", "Vos logements, d’un coup d’œil"])], [
-          b({ type: "benefits", single: true, items: [{ title: "Fiche QR code", text: "Wi-Fi, règles, services, panne à signaler : le client trouve tout seul, sans installer d’application." }, { title: "Équipe", text: "Un gérant, une femme de ménage, un technicien : chacun voit ses tâches, avec les droits que vous lui donnez." }, { title: "Dépenses", text: "Électricité, eau, ménage, réparations : notées sur le moment, déduites du bénéfice." }, { title: "Rapports", text: "Chiffre d’affaires, occupation et rentabilité, logement par logement." }, { title: "Reçus et décharges", text: "Des documents propres, en PDF, envoyés en un geste." }, { title: "Sans réseau", text: "Saisissez une arrivée ou une dépense hors connexion : tout se met à jour au retour d’Internet." }] }),
+          b({ type: "benefits", single: true, items: [{ title: "Fiche QR code", text: "Wi-Fi, règles, services, panne à signaler : le client trouve tout seul, sans installer d’application." }, { title: "Équipe", text: "Un gérant, une femme de ménage, un technicien : chacun voit ses tâches, avec les droits que vous lui donnez." }, { title: "Dépenses", text: "Électricité, eau, ménage, réparations : notées sur le moment, déduites du bénéfice." }, { title: "Rapports", text: "Chiffre d’affaires, dépenses, bénéfice et taux d’occupation du mois." }, { title: "Reçus et décharges", text: "Des documents propres, en PDF, envoyés en un geste." }, { title: "Sans réseau", text: "Saisissez une arrivée ou une dépense hors connexion : tout se met à jour au retour d’Internet." }] }),
         ])),
       page("Exemples précis",
         head("Trois propriétaires, trois calculs", "Combien de nuits pour payer l’application ?", "Les personnes et les prix à la nuit sont des exemples. Les tarifs de Moboo Resi sont les vrais."),
         story("1 logement", "Awa loue un deux-pièces à Cocody, 15 000 F la nuit", "**Son problème :** elle travaille, rate des appels et garde des dates pour des clients qui ne viennent pas.\n**Son offre :** À la carte, 6 mois, **15 000 F**. C’est le prix d’**une nuit**.\n**Ce qui change :** la demande sonne sur son téléphone, le client paie l’acompte, et elle ne bloque plus ses dates pour rien."),
         story("5 logements", "Kouassi a 5 studios à Marcory, 20 000 F la nuit", "**Son problème :** un cahier chez le gardien, des doubles réservations et des comptes refaits chaque fin de mois.\n**Son offre :** Essentiel, 1 an, **100 000 F**. C’est le prix de **5 nuits, soit une par studio et par an**.\n**Ce qui change :** le gardien et lui voient le même planning, et chaque dépense est notée le jour même."),
-        story("15 logements", "Mariam gère une résidence de 15 appartements, 25 000 F la nuit", "**Son problème :** quatre employés, des démarcheurs à commissionner et un propriétaire qui demande des comptes.\n**Son offre :** Pro, 1 an, **170 000 F**. C’est le prix de **7 nuits sur toute la résidence**, ou moins de 950 F par appartement et par mois.\n**Ce qui change :** chacun a son accès, chaque commission est comptée, et le rapport du mois part en PDF."),
+        story("15 logements", "Mariam gère une résidence de 15 appartements, 25 000 F la nuit", "**Son problème :** quatre employés, des démarcheurs à commissionner et un propriétaire qui demande des comptes.\n**Son offre :** Pro, 1 an, **170 000 F**. C’est le prix de **7 nuits sur toute la résidence**, ou moins de 950 F par appartement et par mois.\n**Ce qui change :** chacun a son accès, chaque commission est comptée, et les chiffres du mois se lisent sur un écran."),
         warn("Faites votre propre calcul", "Prix de l’offre ÷ votre prix à la nuit = le nombre de nuits à gagner ou à sauver. Au-delà, tout est pour vous.")),
       page("Sur tous les plans",
         head("Ce que vous y gagnez", "Un propriétaire aidé sur tous les plans"),
@@ -264,7 +264,7 @@ export function resiProposition(): DocData {
           ["**Litiges**", "Parole contre parole", "Photos d’entrée et de sortie, caution calculée"],
           ["**Équipe**", "Des consignes oubliées", "Des tâches attribuées et cochées"],
           ["**Partenaires**", "Des commissions discutées", "Un code par apporteur, une décharge par paiement"],
-          ["**Décisions**", "Une impression en fin de mois", "Le bénéfice réel, logement par logement"],
+          ["**Décisions**", "Une impression en fin de mois", "Le bénéfice réel du mois, dépenses déduites"],
           ["**Image**", "Un reçu écrit à la main", "Annonce soignée, facture et reçus en PDF"],
         ]),
         tip("Votre distance ne compte plus", "Vous habitez une autre ville ou un autre pays ? Vous voyez les mêmes chiffres que votre gérant, au même moment.")),
