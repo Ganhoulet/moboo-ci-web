@@ -151,10 +151,10 @@ export function ChannelsSettings({ initial }: { initial: MessagingView }) {
         <h2 className="font-display text-lg font-bold text-ink">WhatsApp Business</h2>
         <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-600">
           <li>Sur <strong>business.facebook.com</strong>, créez (ou ouvrez) le portefeuille Moboo et faites-le vérifier.</li>
-          <li>Dans <strong>WhatsApp Manager</strong>, ajoutez un numéro dédié (pas celui d’un téléphone WhatsApp déjà utilisé) et le nom affiché « Moboo.ci ».</li>
+          <li>Dans <strong>WhatsApp Manager</strong>, ajoutez un numéro dédié (pas celui d’un téléphone WhatsApp déjà utilisé) et le nom affiché « Moboo » (Meta refuse « Moboo.ci »).</li>
           <li>Dans <strong>developers.facebook.com</strong> → votre appli → WhatsApp → Configuration de l’API, copiez l’<strong>identifiant du numéro</strong> et l’<strong>identifiant du compte WhatsApp Business</strong>, puis créez un <strong>jeton permanent</strong> (utilisateur système).</li>
           <li>Webhook : adresse <code className="rounded bg-slate-100 px-1">{initial.webhookUrl}</code>, jeton de vérification ci-dessous, abonnement « messages » (les réponses « STOP » désinscrivent automatiquement).</li>
-          <li>Créez les <strong>modèles de message</strong> proposés plus bas (catégorie Marketing) et attendez leur approbation (quelques minutes à 24 h).</li>
+          <li>Créez les <strong>modèles de message</strong> proposés plus bas, avec la catégorie indiquée pour chacun, et attendez leur approbation (quelques minutes à 24 h).</li>
         </ol>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <Field l="Identifiant du numéro (Phone number ID)" v={wa.phoneId} on={(v) => setWa({ phoneId: v })} mono />

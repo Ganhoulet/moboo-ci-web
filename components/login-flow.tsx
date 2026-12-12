@@ -151,7 +151,7 @@ export function LoginFlow({ googleTicket, next, firebase, phone: presetPhone }: 
           <p className="mt-1 text-xs text-muted">
             {firebase ? "Vous recevrez un code par SMS"
               : otpChannel === "whatsapp" ? "Le code arrive sur le WhatsApp de ce numéro, sinon par SMS"
-              : "Vous recevrez un code par SMS ou WhatsApp"} (ou par e-mail si votre compte en a un).
+              : otpChannel === "sms" ? "Vous recevrez un code par SMS" : "Vous recevrez un code par SMS ou WhatsApp"} (ou par e-mail si votre compte en a un).
           </p>
         </div>
         {/* En attendant les SMS : nouveau numéro → code envoyé par e-mail. */}
