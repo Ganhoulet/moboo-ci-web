@@ -33,8 +33,15 @@ export default async function CanalVideos({ searchParams }: { searchParams: Reco
 
       {data && (!data.ready.r2 || !data.ready.worker) ? (
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">
-          La copie avec filigrane n’est pas encore disponible : {!data.ready.r2 ? "le stockage Cloudflare R2 n’est pas configuré sur Render" : "le worker vidéo n’est pas branché (VIDEO_WORKER_KEY sur Render, et le worker à lancer)"}.
+          La copie avec filigrane n’est pas encore disponible : {!data.ready.r2 ? "le stockage Cloudflare R2 n’est pas configuré sur Render" : "l’outil vidéo (ffmpeg) n’est pas installé sur le serveur"}.
           Les légendes et les cases « publiée » fonctionnent déjà.
+        </p>
+      ) : null}
+
+      {data?.queue && (data.queue.now || data.queue.night) ? (
+        <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700 ring-1 ring-slate-200">
+          ⏳ Copies en préparation : <b>{data.queue.now}</b> demandée{data.queue.now > 1 ? "s" : ""} aujourd’hui (faites une à une)
+          {" · "}<b>{data.queue.night}</b> prévue{data.queue.night > 1 ? "s" : ""} cette nuit (prêtes au matin).
         </p>
       ) : null}
 

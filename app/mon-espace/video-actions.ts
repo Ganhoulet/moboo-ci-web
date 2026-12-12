@@ -55,7 +55,8 @@ export async function videoRefreshAction(id: string) {
 
 /* ─── Copie pour les réseaux sociaux (filigrane Moboo) ─────────────────── */
 
-export type BrandState = { status: "none" | "queued" | "processing" | "ready" | "failed"; url?: string; error?: string | null };
+/** night : copie prévue la nuit suivante (1 h → 6 h), prête au matin. */
+export type BrandState = { status: "none" | "queued" | "processing" | "ready" | "failed"; url?: string; error?: string | null; night?: boolean };
 export interface OwnerBrand { brand: BrandState; url: string; captions: Record<"tiktok" | "facebook" | "instagram" | "whatsapp", string> }
 
 /** État de la copie + légendes prêtes (sans rien lancer). */
