@@ -566,7 +566,7 @@ const partie7 = (): DocPage[] => [
   strategie(7,
     sub("Quels droits donner ?"),
     table(["Droit", "Gérant de confiance", "Gérant débutant", "Comptable"], [
-      ["Voir les appartements", "Oui", "Oui", "Oui"], ["Modifier les appartements et les prix", "Oui", "Non", "Non"], ["Créer ou modifier une réservation", "Oui", "Oui", "Non"], ["Faire les arrivées et les départs (check-in, check-out)", "Oui", "Oui", "Non"], ["Voir les dépenses", "Oui", "Non", "Oui"], ["Saisir une dépense", "Oui", "Oui", "Oui"], ["Consulter les rapports", "Selon vous", "Non", "Oui"],
+      ["Voir les appartements", "Oui", "Oui", "Oui"], ["Modifier les appartements et les prix", "Oui", "Non", "Non"], ["Créer ou modifier une réservation", "Oui", "Oui", "Non"], ["Effectuer une arrivée ou un départ", "Oui", "Oui", "Non"], ["Voir les dépenses", "Oui", "Non", "Oui"], ["Saisir une dépense", "Oui", "Oui", "Oui"], ["Consulter les rapports", "Selon vous", "Non", "Oui"],
     ], true),
     two("equal", [tip("Commencez petit", "Donnez peu de droits le premier mois. Ajoutez-en quand la confiance est là. Cela se change en un geste.")], [warn("Un départ dans l’équipe ?", "Touchez **Retirer** le jour même. N’utilisez jamais un compte partagé : vous ne sauriez plus qui a fait quoi.")]),
     sub("Le point de dix minutes, chaque lundi"),
