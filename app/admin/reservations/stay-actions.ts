@@ -9,6 +9,8 @@ const errMsg = (data: any, fallback: string) =>
 
 export interface StayStep { key: string; label: string; at: string | null; done: boolean; note?: string | null }
 export interface StayDetail {
+  /** Journée, demi-journée : nom et horaires (null pour un séjour en nuits). */
+  formula?: string | null;
   id: string; ref: string; status: string; payMode: "deposit" | "full";
   checkIn: string; checkOut: string; nights: number; persons: number; expectedArrivalTime: string | null;
   cancellationReason: string | null; replyDeadline: string | null;

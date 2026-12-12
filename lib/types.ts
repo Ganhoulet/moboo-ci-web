@@ -69,6 +69,8 @@ export interface Apartment {
   weeklyPrice: number | string | null;
   /** Tarifs dégressifs (dès N nuits) réglés dans Moboo Resi. */
   pricingRules?: { minNights: number; nightlyPrice: number }[];
+  /** Formules de l'hôte : journée, demi-journée… */
+  tariffs?: unknown;
   monthlyPrice?: number | string | null;
   deposit?: number | string | null;
   photos: string[];

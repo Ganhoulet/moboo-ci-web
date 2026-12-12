@@ -24,7 +24,7 @@ export default async function ArrivalPage({ params }: { params: { token: string 
     <div className="container-page max-w-xl py-8 sm:py-10">
       <p className="text-sm text-muted">{a.bookedBy ? `Réservé par ${a.bookedBy} sur Moboo.ci` : "Réservation Moboo.ci"}</p>
       <h1 className="mt-1 font-display text-3xl font-extrabold tracking-tight text-ink">{first ? `Bonjour ${first}` : "Votre arrivée"}</h1>
-      <p className="mt-2 text-muted"><strong className="text-ink">{a.place}</strong> · arrivée {day(a.checkIn)}, départ {day(a.checkOut)} ({a.nights} nuit{a.nights > 1 ? "s" : ""}).</p>
+      <p className="mt-2 text-muted"><strong className="text-ink">{a.place}</strong> · {a.formula ? `${day(a.checkIn)}, ${a.formula}.` : `arrivée ${day(a.checkIn)}, départ ${day(a.checkOut)} (${a.nights} nuit${a.nights > 1 ? "s" : ""}).`}</p>
       {a.ready ? (
         <>
           {a.canAnswer ? <div className="mt-6"><ArrivalAnswer send={answerArrivalByToken.bind(null, params.token)} noShow={cancellationPolicy(settings.disputes).noShow} /></div> : null}

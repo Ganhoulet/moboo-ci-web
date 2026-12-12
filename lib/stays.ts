@@ -66,6 +66,8 @@ export interface StayCheck {
 }
 export const getResidenceCheck = (id: string) => get<StayCheck | null>(`/residence/${encodeURIComponent(id)}/check`);
 export interface Arrival {
+  /** Journée, demi-journée : nom et horaires (null pour un séjour en nuits). */
+  formula?: string | null;
   ready: boolean; state: "pending" | "confirmed" | "arrived" | "cancelled" | "done" | "no_show"; place: string; checkIn: string; checkOut: string; nights: number;
   name: string; bookedBy: string; code?: string; apartment?: string | null; checkInTime?: string | null; address?: string; lat?: number | null; lng?: number | null; mapsUrl?: string | null; wazeUrl?: string | null; canAnswer?: boolean;
   /** Contact de l’hôte (gérant, sinon propriétaire), donné après l’acompte. */
