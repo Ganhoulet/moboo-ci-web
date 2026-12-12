@@ -5,8 +5,7 @@ import type { Block, DocData, DocPage } from "./types";
  * Livre « Boostez vos réservations en 2027 » (zone « Moboo Resi » des documents imprimables).
  * Chaque chapitre suit le même plan : le cas réel, le geste, la stratégie, l'exercice.
  * Les personnes, résidences et montants des exemples sont fictifs ; les captures aussi.
- * Ne décrire ici que ce que l'application fait vraiment (pas de rapport par logement
- * ni par canal, pas d'export du rapport : ces écrans ne sont pas alimentés en 1.7.3).
+ * Ne décrire ici que ce que l'application fait vraiment (version 1.7.4).
  */
 const html = (h: string) => b({ type: "text", html: h });
 const list = (...items: string[]) => html(`<ul>${items.map((i) => `<li>${i.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")}</li>`).join("")}</ul>`);
@@ -150,18 +149,29 @@ const partie2 = (): DocPage[] => [
     exo("Demandez à un ami de regarder votre fiche dix secondes, puis fermez le téléphone. Demandez-lui ce qu’il a retenu. C’est ce que retient aussi votre client."), decision()),
   geste(2, 6, "Fixer des prix qui remplissent", "Un seul prix pour tout le monde laisse de l’argent sur la table, et des nuits vides.",
     ["Serge reste dix jours et demande « le dernier prix »", "Le gérant répond au hasard, selon l’humeur. Un client paie 12 000 F, son voisin 15 000 F, et ils se parlent. Des paliers écrits à l’avance évitent la négociation et l’injustice."],
-    [["Étape 1", "Ouvrez le logement", "Bouton **+**, **Mes appartements**, puis l’icône **Modifier**."], ["Étape 2", "Ajoutez la demi-journée", "Dans **Tarifs** : un forfait journée, moins cher qu’une nuit."], ["Étape 3", "Ajoutez vos paliers", "Dans **Prix dégressifs** : « dès 3 nuits », « dès 7 nuits »."], ["Étape 4", "Regardez le prix recommandé", "Il apparaît quand vous saisissez une réservation."]],
+    [["Étape 1", "Ouvrez le logement", "Bouton **+**, **Mes appartements**, puis l’icône **Modifier**."], ["Étape 2", "Ajoutez vos formules", "Dans **Vos formules** : journée et demi-journée, avec leurs horaires."], ["Étape 3", "Ajoutez vos paliers", "Dans **Prix dégressifs** : « dès 3 nuits », « dès 7 nuits »."], ["Étape 4", "Regardez le prix recommandé", "Il apparaît quand vous saisissez une réservation."]],
     [phones(H, ["boost-prix-tarifs", "Étapes 2 et 3"], ["boost-nouvelle-resa-prix", "Étape 4"])]),
+  page(section(2),
+    sub("Nuitée, journée, demi-journée : trois façons de vendre le même logement"),
+    html("<p>Tout le monde ne cherche pas une nuit. Certains veulent se reposer entre deux voyages, travailler au calme, tourner une vidéo ou se préparer avant un mariage. Donnez-leur un prix, au lieu de les laisser partir.</p>"),
+    two("wide", [phones(96, ["boost-moboo-formules", "Votre client, sur Moboo.ci"], ["boost-resa-journee", "Vous, pour un client au téléphone"])], [
+      steps(["La nuitée", "Le client choisit une arrivée et un départ.", "Prix multiplié par le nombre de nuits."], ["La journée", "Une seule date, par exemple de 8 h à 18 h.", "Un prix fixe, que vous décidez."], ["La demi-journée", "Une seule date, par exemple de 8 h à 13 h.", "Un prix fixe, plus bas."]),
+      tip("En ligne aussitôt", "Enregistrez : le nouveau prix s’affiche sur le site Moboo.ci, dans l’application Moboo.ci et sur votre lien."),
+    ]),
+    warn("Une date, un seul client", "Une date vendue en journée n’est plus proposée pour la nuit, même si le client part à 13 h. Réservez donc la journée aux dates qui se vendent mal la nuit, ou fixez un prix qui en tient compte."),
+    msg("Le message à publier en statut", "Besoin d’un endroit calme pour quelques heures ?\nDeux-pièces climatisé à Riviera 2, Wi-Fi et cuisine équipée : 12 000 F la journée (8 h – 18 h), 9 000 F la demi-journée (8 h – 13 h). Dates libres : (lien)."),
+    exo("Regardez vos quatre dernières semaines. Quels jours sont restés vides ? Écrivez le prix de journée qui vaudrait mieux que rien ces jours-là."), decision()),
   strategie(2,
     sub("Une grille de départ, pour une nuit à 15 000 F"),
     table(["Formule", "Prix", "Pour qui", "Ce que ça vous apporte"], [
-      ["**Demi-journée**", "9 000 F", "Repos entre deux vols, réunion, tournage", "Une nuit peut suivre, s’il reste le temps du ménage"],
+      ["**Demi-journée**", "9 000 F", "Repos entre deux vols, réunion", "Une recette un jour qui serait resté vide"],
+      ["**Journée**", "12 000 F", "Tournage, télétravail, préparatifs d’une fête", "Presque le prix d’une nuit, et le logement libre le soir pour le ménage"],
       ["**1 ou 2 nuits**", "15 000 F", "Voyageur de passage", "Votre prix de référence"],
       ["**Dès 3 nuits**", "13 000 F", "Week-end prolongé, mission", "Moins de ménage, moins de vide"],
       ["**Dès 7 nuits**", "12 000 F", "Formation, famille, diaspora", "84 000 F assurés en une seule réservation"],
       ["**Au mois**", "À fixer", "Expatrié, chantier, stage long", "Un mois entier sans chercher de client"],
     ]),
-    warn("À savoir avant de créer vos tarifs", "Les prix dégressifs s’appliquent au **prix par nuit standard**, pas aux tarifs nommés comme « Nuitée » ou « Demi-journée ». Faites un essai avec votre propre lien avant de l’envoyer."),
+    warn("À savoir avant de créer vos tarifs", "Les prix dégressifs s’appliquent au **prix par nuit standard**, pas aux formules « Journée » ou « Demi-journée », dont le prix est fixe. Faites un essai avec votre propre lien avant de l’envoyer."),
     two("equal", [sub("Ce que regarde le prix recommandé"), list("La saison : plus haut de décembre à février, et en juillet-août", "Le week-end et les grands événements", "Votre taux d’occupation du moment", "Le délai : une date très proche se vend moins cher")],
       [sub("Ce qu’il ne sait pas"), list("Un mariage dans votre rue samedi", "Des travaux devant l’immeuble", "La date exacte des fêtes religieuses cette année"), html("<p>C’est un conseil. Vous gardez toujours la décision.</p>")]),
     exo("Calculez votre prix plancher : ménage + linge + eau et électricité + commission pour une nuit. En dessous, vous travaillez à perte. Écrivez-le et ne descendez jamais plus bas.")),
@@ -177,7 +187,7 @@ const partie2 = (): DocPage[] => [
     exo("Donnez vos consignes à quelqu’un qui n’est jamais venu. S’il vous appelle en route, corrigez la phrase qui l’a perdu."), decision()),
   geste(2, 8, "Un calendrier juste, tout le temps", "Un calendrier faux fait perdre deux fois : la nuit vendue en double et le client refusé à tort.",
     ["Le cahier disait libre, le gardien disait occupé", "Yao a encaissé une avance pour A3. Le gardien avait déjà promis A3 à un habitué. À 20 h, deux familles sont devant la même porte."],
-    [["Étape 1", "Ouvrez le Planning", "Vert : séjour en cours. Bleu : confirmé. Orange : en attente."], ["Étape 2", "Notez toute réservation sur-le-champ", "Même celle du cousin, même celle prise dans la rue."], ["Étape 3", "Bloquez les dates indisponibles", "Dans **Vitrine Moboo.ci**, **Dates bloquées**, puis **Bloquer**."], ["Résultat", "Un seul calendrier", "Une date prise dans l’application n’est plus réservable sur Moboo.ci ni sur votre lien."]],
+    [["Étape 1", "Ouvrez le Planning", "Vert : séjour en cours. Bleu : confirmé. Orange : en attente."], ["Étape 2", "Notez toute réservation sur-le-champ", "Même celle du cousin, même celle prise dans la rue."], ["Étape 3", "Bloquez les dates indisponibles", "Dans **Vitrine Moboo.ci**, **Dates bloquées**, puis **Bloquer**."], ["Résultat", "Un seul calendrier", "Réservation confirmée : en quelques secondes, la date est barrée sur Moboo.ci et sur votre lien. Le client en choisit une autre."]],
     [phones(H, ["boost-planning", "Étape 1"], ["boost-vitrine-dates", "Étape 3"])]),
   strategie(2,
     html("<p>Le Planning n’est pas qu’un garde-fou : c’est votre meilleur outil de vente. Les trous d’aujourd’hui sont les promotions de demain.</p>"),
@@ -367,7 +377,7 @@ const partie4 = (): DocPage[] => [
     exo("Écrivez votre règle d’avance en deux phrases. Appliquez-la aux cinq prochaines réservations, sans exception, même pour un cousin."), decision()),
   geste(4, 18, "La réservation prise au téléphone, en une minute", "Vous êtes en ligne avec le client. Quand vous raccrochez, tout est noté.",
     ["« Je note, je vous rappelle »", "Le papier est resté dans la voiture. Le prix dit au téléphone n’est pas celui qu’on réclame à l’arrivée. Le client a raison, et vous perdez 6 000 F."],
-    [["Étape 1", "Bouton +, Nouvelle réservation", "Nom, téléphone, canal. Un habitué ? **Rechercher un client existant**."], ["Étape 2", "Dates et apporteur", "Le nombre de nuits se calcule tout seul."], ["Étape 3", "Logement et prix", "Choisissez, puis gardez votre prix ou prenez le prix recommandé."], ["Étape 4", "Résumé et confirmation", "Envoi simple, ou avec demande de paiement."]],
+    [["Étape 1", "Bouton +, Nouvelle réservation", "Nom, téléphone, canal. Un habitué ? **Rechercher un client existant**."], ["Étape 2", "Dates et apporteur", "Le nombre de nuits se calcule tout seul."], ["Étape 3", "Logement et formule", "Nuitée, journée ou demi-journée, puis votre prix ou le prix recommandé."], ["Étape 4", "Résumé et confirmation", "Envoi simple, ou avec demande de paiement."]],
     [phones(H, ["boost-nouvelle-resa-client", "Étape 1"], ["boost-nouvelle-resa-resume", "Étape 4"])]),
   strategie(4,
     html("<p>Un appel est une vente en direct. Suivez toujours le même ordre, l’écran vous le rappelle.</p>"),
