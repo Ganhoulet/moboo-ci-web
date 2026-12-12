@@ -10,7 +10,7 @@ import { Field, inputCls } from "./block-form";
 export interface TemplateCard { key: string; name: string; description: string; format: DocFormat; kind: DocKind; needsZone: boolean }
 
 /** Création d'un document : page blanche (type, format) ou modèle. */
-export function NewDocument({ templates, zones }: { templates: TemplateCard[]; zones: ZoneOption[] }) {
+export function NewDocument({ templates, zones, blank = true, heading = "Partir d’un modèle" }: { templates: TemplateCard[]; zones: ZoneOption[]; blank?: boolean; heading?: string }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
@@ -26,7 +26,7 @@ export function NewDocument({ templates, zones }: { templates: TemplateCard[]; z
   return (
     <div className="space-y-5">
       {error ? <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p> : null}
-      <section className="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200">
+      {blank ? <section className="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200">
         <h2 className="font-display text-lg font-bold text-ink">Page blanche</h2>
         <div className="mt-3 grid gap-3 sm:grid-cols-3">
           <Field label="Titre"><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Nouveau document" className={inputCls} /></Field>
@@ -34,9 +34,9 @@ export function NewDocument({ templates, zones }: { templates: TemplateCard[]; z
           <Field label="Format"><select value={format} onChange={(e) => setFormat(e.target.value as DocFormat)} className={inputCls}><option value="A4">A4</option><option value="A5">A5</option></select></Field>
         </div>
         <button type="button" disabled={pending} onClick={() => create({ title, kind, format })} className="mt-4 rounded-md bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-50">Créer le document</button>
-      </section>
+      </section> : null}
       <section>
-        <h2 className="font-display text-lg font-bold text-ink">Partir d’un modèle</h2>
+        <h2 className="font-display text-lg font-bold text-ink">{heading}</h2>
         <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {templates.map((t) => (
             <div key={t.key} className="flex flex-col rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200">

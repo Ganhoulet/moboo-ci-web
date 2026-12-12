@@ -2,9 +2,10 @@ import agent2027 from "./data/livre-blanc-agent-2027.json";
 import guideMeubles from "./data/guide-residences-meublees.json";
 import livreBlanc from "./data/livre-blanc-page-pro.json";
 import proposition2027 from "./data/proposition-commerciale-2027.json";
+import { resiFormation, resiProposition, resiTarifs } from "./resi";
 import { DEFAULT_FOOTER, newPage, uid, type Block, type DocData, type DocFormat, type DocKind } from "./types";
 
-export interface DocTemplate { key: string; name: string; description: string; kind: DocKind; format: DocFormat; title: string; editionDate?: string; needsZone?: boolean; build: () => DocData }
+export interface DocTemplate { key: string; name: string; description: string; kind: DocKind; format: DocFormat; title: string; editionDate?: string; needsZone?: boolean; group?: "resi"; build: () => DocData }
 
 const id = uid;
 const settings = (author = "") => ({ footer: DEFAULT_FOOTER, author });
@@ -97,6 +98,9 @@ function magazine(): DocData {
 }
 
 export const TEMPLATES: DocTemplate[] = [
+  { key: "resi-formation", group: "resi", name: "Formation Moboo Resi", description: "Présentation en paysage pour former un propriétaire ou son équipe : publier, réserver, accueillir, clôturer, piloter. Captures d’écran, exercices et aide-mémoire.", kind: "autre", format: "A4", title: "Formation Moboo Resi", build: resiFormation },
+  { key: "resi-proposition", group: "resi", name: "Proposition commerciale Moboo Resi", description: "Le pourquoi, le comment, trois exemples chiffrés, les offres 6 mois et 1 an, les frais et le bon de commande.", kind: "autre", format: "A4", title: "Proposition commerciale Moboo Resi", build: resiProposition },
+  { key: "resi-tarifs", group: "resi", name: "Plaquette de tarifs Moboo Resi", description: "Une page A4 à imprimer : les quatre forfaits sur 6 mois et 1 an, ce qui est compris et les frais.", kind: "autre", format: "A4", title: "Tarifs Moboo Resi", build: resiTarifs },
   { key: "livre-blanc-agent-2027", name: "Livre blanc agent 2027", description: "Le livre blanc « L’agent immobilier en 2027 (Côte d’Ivoire) » : marché et prix par commune (Moboo.ci et autres sites d’annonces), terrains au m², attentes des clients, métier et éthique, digital, méthode pas à pas avec Moboo.ci et Moboo Pro, captures réelles. 28 pages A4, modifiable bloc par bloc.", kind: "livre-blanc", format: "A4", title: "L’agent immobilier en 2027 (Côte d’Ivoire)", editionDate: "novembre 2026", build: () => JSON.parse(JSON.stringify(agent2027)) as DocData },
   { key: "proposition-commerciale-2027", name: "Proposition commerciale 2027", description: "La proposition commerciale aux agences : Moboo.ci + Moboo Pro, trois offres (300 000, 500 000 et 1 000 000 FCFA), captures réelles, rentabilité et bon de commande. 24 pages A4, modifiable bloc par bloc (prix, offres, textes, images).", kind: "autre", format: "A4", title: "Proposition commerciale Moboo 2027", editionDate: "novembre 2026", build: () => JSON.parse(JSON.stringify(proposition2027)) as DocData },
   { key: "guide-residences-meublees", name: "Guide résidences meublées", description: "Le guide « Résidences meublées en Côte d’Ivoire » : prix réels par commune, rentabilité, publication et gestion avec Moboo Resi. 20 pages A4, modifiable bloc par bloc.", kind: "livre-blanc", format: "A4", title: "Résidences meublées en Côte d’Ivoire", editionDate: "novembre 2026", build: () => JSON.parse(JSON.stringify(guideMeubles)) as DocData },
@@ -108,3 +112,7 @@ export const TEMPLATES: DocTemplate[] = [
 export function blankDoc(): DocData {
   return { settings: settings(), pages: [newPage([h("", "Titre de la page", "none")])] };
 }
+
+const RESI_KEYS = new Set(TEMPLATES.filter((t) => t.group === "resi").map((t) => t.key));
+/** Document de la zone « Moboo Resi » (créé depuis un de ses modèles, copies comprises). */
+export const isResiDoc = (d: { template: string | null }) => !!d.template && RESI_KEYS.has(d.template);

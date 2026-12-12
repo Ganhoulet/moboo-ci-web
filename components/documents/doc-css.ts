@@ -249,8 +249,81 @@ h2 { font-size: 17pt; }
 .ph { font-size: 7pt; }
 `;
 
-export function docCss(format: DocFormat): string {
+/** Style Moboo Resi : noir et blanc, orange en petites touches. */
+const RESI = `
+.lresi { display: inline-flex; align-items: center; gap: 2mm; font-family: var(--font-poppins), Poppins, sans-serif; font-weight: 800; font-size: 11pt; letter-spacing: -.01em; text-transform: none; color: inherit; }
+.lresi img { width: 8mm; height: 8mm; border-radius: 1.8mm; }
+.lresi.big { font-size: 21pt; gap: 3.5mm; color: #fff; } .lresi.big img { width: 15mm; height: 15mm; border-radius: 3.4mm; }
+.page, h2, .bt, .ptitle, .offer h3, .story .stit { color: #0a0a0a; }
+.page { font-size: 10.2pt; }
+.dims { font-size: 9.6pt; } .dims th { font-size: 9pt; } .dims td, .dims th { padding: 2.9mm 3mm; }
+.dims.sm { font-size: 8.4pt; } .dims.sm td, .dims.sm th { padding: 1.5mm 2.2mm; }
+.benefits { gap: 5mm 6mm; margin: 3mm 0; } .bt { font-size: 11pt; } .benefits p:not(.bt) { font-size: 9.8pt; }
+.callout .ct { font-size: 10.6pt; } .callout p:not(.ct) { font-size: 9.8pt; }
+.story { padding: 5.5mm 6mm; margin: 0 0 6mm; } .story .stit { font-size: 13pt; margin: 1mm 0 2mm; } .story .stx { font-size: 10.4pt; line-height: 1.65; }
+.pillar { padding: 5mm 4mm; } .pillar p { font-size: 9.4pt; }
+.flow div { font-size: 8.4pt; padding-top: 3.4mm; padding-bottom: 3.4mm; }
+.ph { color: #52525b; border-color: #e4e4e7; } .ph .lresi { color: #0a0a0a; }
+.pf b, h3, .callout .ct, .faq h4, .pillar h4, .toc li b, .kpis b, .offer .price, .fields th, .dform h4, .bar .bv, .check .grp { color: #0a0a0a; }
+.lead, .why, .tl p, .benefits p:not(.bt), .pillar p, .story .stx, .offer .for, .kpis span { color: #3f3f46; }
+.cover-wrap, .back-wrap { background: #0a0a0a; }
+.cover-sub, .back-wrap p { color: #d4d4d8; } .cover-foot, .back-wrap .note, .back-wrap .links { color: #a1a1aa; }
+.cover-h { margin-top: 20mm; font-size: 40pt; }
+.cover-shot { left: 16mm; right: 16mm; border: 0; border-radius: 0; box-shadow: none; background: none; bottom: 24mm; height: 126mm; }
+.cover-shot img { object-fit: contain; object-position: center bottom; }
+.kpis div, .callout, .pillar, .fields th { background: #f4f4f5; }
+.callout { border-left: 1.2mm solid #0a0a0a; border-radius: 0 2.5mm 2.5mm 0; }
+.callout.warn { background: #f4f4f5; border-left-color: #ea580c; }
+.benefits > div { border-left-color: #ea580c; }
+.spec { border-color: #0a0a0a; } .spec-t, .dims th, .flow div { background: #0a0a0a; }
+.dims th { border-bottom: .6mm solid #ea580c; }
+.dims tr:nth-child(even) td { background: #fafafa; }
+.story { background: #fff; border: .3mm solid #d4d4d8; border-left: 1.2mm solid #ea580c; }
+.pillar .num { color: #d4d4d8; } .pillar .tool { background: #0a0a0a; }
+.bar .bt { background: #f4f4f5; } .bar .bt i { background: #0a0a0a; }
+.tl::before { background: #e4e4e7; }
+.check li .box, .dform .tick { border-color: #0a0a0a; } .check .grp { border-bottom-color: #0a0a0a; }
+.offer ul { margin-bottom: 2mm; } .offer li::before { color: #ea580c; }
+.offer .price { font-size: 19pt; white-space: nowrap; }
+.shot { box-shadow: none; }
+.gal .shot.phone { width: fit-content; max-width: 100%; margin: 0 auto; border-color: #0a0a0a; }
+.gal .shot.phone img.fill { width: auto; max-width: 100%; }
+.gal { margin: 4mm 0; } .cols .gal { margin-top: 0; } .offers + .rt { margin-top: 4mm; }
+.kpis { margin: 6mm 0 0; } .kpis span { font-size: 9.4pt; }
+.gal figcaption { text-align: center; color: #3f3f46; font-size: 8.4pt; }
+`;
+
+/** Présentation en paysage : couverture et dos en deux colonnes, texte un peu plus grand. */
+const LANDSCAPE = `
+.page { font-size: 11.5pt; }
+h2 { font-size: 25pt; } .lead { font-size: 12.5pt; }
+.pc { top: 23mm; bottom: 14mm; }
+.cover-wrap .cover-top, .cover-h, .cover-sub { max-width: 136mm; }
+.cover-h, .cover-h.sm { font-size: 37pt; margin: 22mm 0 6mm; }
+.cover-shot { left: auto; right: 12mm; top: 12mm; bottom: 12mm; width: 125mm; height: auto; border: 0; border-radius: 0; box-shadow: none; background: none; }
+.cover-shot img { object-fit: contain; object-position: center; }
+.cover-foot { right: auto; gap: 8mm; }
+.back-wrap h2 { margin-top: 20mm; }
+.tl .when { font-size: 9.5pt; } .tl .what { font-size: 13pt; } .tl p { font-size: 11pt; } .tl .it { margin-bottom: 4.5mm; }
+.callout .ct { font-size: 11.5pt; } .callout p:not(.ct) { font-size: 10.8pt; }
+.dims { font-size: 11.5pt; } .dims th { font-size: 10.5pt; } .dims td, .dims th { padding: 3.4mm 3.5mm; }
+.benefits { gap: 6mm 8mm; }
+.check li { font-size: 11.5pt; } .check li .t { font-size: 10.5pt; width: 22mm; }
+.bt { font-size: 12pt; } .benefits p:not(.bt) { font-size: 10.8pt; }
+.dd > div { font-size: 11pt; } .dd p { font-size: 12pt; }
+.ex { font-size: 11pt; } .ex .lab { font-size: 9pt; }
+.flow div { font-size: 10.5pt; padding-top: 4mm; padding-bottom: 4mm; } .flow div small { font-size: 8.6pt; }
+.gal figcaption { font-size: 10pt; }
+.qrb { font-size: 11pt; }
+`;
+
+export interface DocLook { theme?: "moboo" | "resi"; landscape?: boolean }
+
+export function docCss(format: DocFormat, look: DocLook = {}): string {
   const p = PAPER[format];
-  const body = format === "A5" ? scaled(BASE, 0.95, 0.72) + A5_EXTRA : BASE;
-  return `${scope(body)}\n.mdoc .page { width: ${p.w}mm; height: ${p.h}mm; }`;
+  const a5 = format === "A5";
+  const extra = (look.theme === "resi" ? RESI : "") + (look.landscape ? LANDSCAPE : "");
+  const body = (a5 ? scaled(BASE, 0.95, 0.72) + A5_EXTRA : BASE) + (a5 ? scaled(extra, 0.8, 0.72) : extra);
+  const [w, h] = look.landscape ? [p.h, p.w] : [p.w, p.h];
+  return `${scope(body)}\n.mdoc .page { width: ${w}mm; height: ${h}mm; }`;
 }

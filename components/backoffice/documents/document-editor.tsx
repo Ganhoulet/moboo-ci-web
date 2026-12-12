@@ -158,7 +158,7 @@ export function DocumentEditor({ doc, zones }: { doc: DocFull; zones: ZoneOption
   const saveLabel = save.state === "saved" ? "Enregistré" : save.state === "saving" ? "Enregistrement…" : save.state === "dirty" ? "Modifications en cours…" : save.error ?? "Erreur d’enregistrement";
   return (
     <div className="space-y-3">
-      <style dangerouslySetInnerHTML={{ __html: docCss(meta.format) }} />
+      <style dangerouslySetInnerHTML={{ __html: docCss(meta.format, data.settings) }} />
       <style dangerouslySetInnerHTML={{ __html: `.doc-rich ul{list-style:disc;padding-left:1.2rem}.doc-rich ol{list-style:decimal;padding-left:1.2rem}.doc-rich h3{font-weight:700;color:#1e3a8a}.doc-rich p{margin-bottom:.4rem}.doc-rich a{color:#1e40af;text-decoration:underline}` }} />
       <div className="rounded-lg bg-white p-3 shadow-sm ring-1 ring-slate-200">
         <div className="flex flex-wrap items-center gap-2">
@@ -176,6 +176,8 @@ export function DocumentEditor({ doc, zones }: { doc: DocFull; zones: ZoneOption
           <Field label="N° d’édition"><input type="number" min={1} value={meta.edition} onChange={(e) => setM("edition", Number(e.target.value) || 1)} className={inputCls} /></Field>
           <Field label="Date d’édition"><input value={meta.editionDate} onChange={(e) => setM("editionDate", e.target.value)} placeholder="novembre 2026" className={inputCls} /></Field>
           <Field label="Mention en pied de page"><input value={data.settings.footer} onChange={(e) => change((d) => ({ ...d, settings: { ...d.settings, footer: e.target.value } }))} className={inputCls} /></Field>
+          <Field label="Style"><select value={data.settings.theme ?? "moboo"} onChange={(e) => change((d) => ({ ...d, settings: { ...d.settings, theme: e.target.value as "moboo" | "resi" } }))} className={inputCls}><option value="moboo">Moboo (bleu)</option><option value="resi">Moboo Resi (noir et orange)</option></select></Field>
+          <Field label="Orientation"><select value={data.settings.landscape ? "landscape" : "portrait"} onChange={(e) => change((d) => ({ ...d, settings: { ...d.settings, landscape: e.target.value === "landscape" } }))} className={inputCls}><option value="portrait">Portrait</option><option value="landscape">Paysage (présentation)</option></select></Field>
           <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!!data.settings.brandPro} onChange={(e) => change((d) => ({ ...d, settings: { ...d.settings, brandPro: e.target.checked } }))} /> Afficher aussi le logo Moboo Pro</label>
         </div>
       </div>
