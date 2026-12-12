@@ -21,7 +21,7 @@ async function relay(path: string, payload: unknown) {
 const ID = /^[\w-]{6,64}$/;
 
 export async function POST(req: NextRequest) {
-  let body: { listingId?: string; channel?: string; kind?: string; ids?: unknown; commune?: unknown; username?: unknown } = {};
+  let body: { listingId?: string; channel?: string; kind?: string; ids?: unknown; commune?: unknown; username?: unknown; src?: unknown } = {};
   try { body = JSON.parse(await req.text()); } catch { /* corps invalide */ }
   // Partage, apparitions dans les résultats, vue de page pro (statistiques enrichies).
   if (body.kind === "share") {
@@ -35,7 +35,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true });
   }
   if (body.kind === "pro-view") {
-    if (typeof body.username === "string" && /^[\w.-]{2,60}$/.test(body.username)) await relay("/site/track/pro-view", { username: body.username });
+    // src : provenance d'un lien de profil partagé (?src=whatsapp|facebook|qr|copie|partage), vérifiée par le moteur.
+    const src = typeof body.src === "string" && /^[a-z]{2,12}$/.test(body.src) ? body.src : undefined;
+    if (typeof body.username === "string" && /^[\w.-]{2,60}$/.test(body.username)) await relay("/site/track/pro-view", { username: body.username, ...(src ? { src } : {}) });
+    return NextResponse.json({ ok: true });
+  }
+  if (body.kind === "pro-share") {
+    if (typeof body.username === "string" && /^[\w.-]{2,60}$/.test(body.username)) await relay("/site/track/pro-share", { username: body.username });
     return NextResponse.json({ ok: true });
   }
   const { listingId, channel } = body;

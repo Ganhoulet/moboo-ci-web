@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { videoKeepAction, videoRefreshAction, videoRemoveAction, videoTicketAction, type ListingVideo } from "@/app/mon-espace/video-actions";
+import { ListingVideoShare } from "@/components/listing-video-share";
 
 const ERRORS: Record<string, string> = {
   too_large: "Fichier trop lourd.", not_a_video: "Ce fichier n’est pas une vidéo.", video_disabled: "L’envoi de vidéo est désactivé pour le moment.",
@@ -75,6 +76,7 @@ export function ListingVideoCard({ listingId, info, embedded }: { listingId: str
             {v.status === "ready" ? "En ligne" : v.status === "failed" ? "Échec du traitement : envoyez la vidéo à nouveau" : "En cours de traitement…"}
             {v.uploadedAt ? ` · envoyée le ${day(v.uploadedAt)}` : ""}{v.size ? ` · ${mb(v.size)}` : ""}
           </p>
+          {v.status === "ready" ? <ListingVideoShare listingId={listingId} /> : null}
           {v.deleteOn && !v.keep ? (
             <div className="flex flex-wrap items-center gap-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">
               <span className="flex-1">Cette vidéo sera retirée automatiquement le <strong>{day(v.deleteOn)}</strong> (l’annonce et ses photos restent en ligne).</span>
