@@ -187,7 +187,7 @@ export const WELCOME_NEXT: Record<AccountType, { text: string; cta?: { href: str
 
 export type DashKey =
   | "tableau" | "reservations" | "annonces" | "nouvelle" | "statistiques" | "demandes"
-  | "messages" | "favoris" | "recherches" | "profil" | "forfait" | "publicite" | "factures" | "verification" | "api" | "infos" | "avis" | "pagepro" | "equipe" | "realisations" | "bourse" | "collaborations";
+  | "messages" | "favoris" | "recherches" | "profil" | "forfait" | "publicite" | "factures" | "verification" | "api" | "infos" | "avis" | "pagepro" | "equipe" | "realisations" | "bourse" | "collaborations" | "ambassadeur";
 
 export interface DashItem {
   key: DashKey;
@@ -211,6 +211,8 @@ export const DASH_MENU: DashItem[] = [
   { key: "realisations", href: "/mon-espace/realisations", label: "Vendus et loués", types: PUB },
   { key: "collaborations", href: "/mon-espace/collaborations", label: "Collaborations", types: PUB },
   { key: "avis", href: "/mon-espace/avis", label: "Avis clients", types: ["agent", "entreprise"] },
+  // Programme Ambassadeurs : visible seulement si le programme est allumé et que le compte y a accès.
+  { key: "ambassadeur", href: "/mon-espace/ambassadeur", label: "Ambassadeur", types: PUB },
   { key: "reservations", href: "/mon-espace/reservations", label: "Mes réservations", types: "all" },
   { key: "messages", href: "/mon-espace/messages", label: "Messages", types: "all" },
   { key: "infos", href: "/mon-espace/infos", label: "Infos Moboo", types: "all" },

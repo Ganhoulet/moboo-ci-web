@@ -12,6 +12,9 @@ import { authedFetch } from "@/lib/server-api";
 import { getSiteSettings, roleNames } from "@/lib/settings";
 import type { SiteAccount } from "@/lib/api";
 import { ProfileSync } from "@/components/profile-sync";
+import { cookies } from "next/headers";
+import { AmbassadorClaim } from "@/components/ambassador-claim";
+import { AMB_COOKIE } from "@/lib/ambassador";
 
 export const metadata: Metadata = { title: "Mon espace", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -43,12 +46,15 @@ export default async function EspaceLayout({ children }: { children: React.React
   const publisher = isPublisher(type) && !isAdvertiser(account);
   // « API & intégrations » : seulement si Moboo a ouvert l'accès à ce compte.
   const apiPartner = type === "agent" || type === "entreprise" ? (await authedFetch("/site/me/api", { method: "GET" })).data?.enabled === true : false;
-  const [newInquiries, unread, infos] = await Promise.all([
+  const [newInquiries, unread, infos, amb] = await Promise.all([
     publisher ? listMyInquiries().then((xs) => xs.filter((q) => q.status === "new").length) : 0,
     unreadMessages(),
     authedFetch("/site/me/notices", { method: "GET" }).then((r) => (r.ok ? Number(r.data?.unread) || 0 : 0)).catch(() => 0),
+    // Programme Ambassadeurs : onglet seulement s'il est allumé et que le compte y a accès.
+    publisher ? authedFetch("/site/me/ambassador", { method: "GET" }).then((r) => (r.ok ? r.data : null)).catch(() => null) : null,
   ]);
-  const menu = items.filter((i) => i.key !== "api" || apiPartner);
+  const ambassadorTab = !!amb?.enabled && !!(amb.ambassador || amb.canJoin || amb.invitedBy);
+  const menu = items.filter((i) => (i.key !== "api" || apiPartner) && (i.key !== "ambassadeur" || ambassadorTab));
   const badges = { ...(newInquiries ? { demandes: newInquiries } : {}), ...(unread ? { messages: unread } : {}), ...(infos ? { infos } : {}) };
   const name = account.companyName && (type === "entreprise" || type === "agent") ? account.companyName : displayName(account);
 
@@ -112,6 +118,8 @@ export default async function EspaceLayout({ children }: { children: React.React
           <div className="mb-5 lg:hidden print:hidden">
             <DashboardDrawer items={menu} badges={badges}>{sidebar}</DashboardDrawer>
           </div>
+          {/* Inscription arrivée par le lien d'un ambassadeur : rattachement du compte. */}
+          {cookies().get(AMB_COOKIE)?.value ? <AmbassadorClaim /> : null}
           {children}
         </main>
       </div>

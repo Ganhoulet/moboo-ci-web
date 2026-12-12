@@ -228,6 +228,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/marketing", label: "Marketing", icon: "megaphone", group: "marketing" },
     { href: "/admin/marketing/nouvelle", label: "Nouvelle campagne", icon: "megaphone", child: true, group: "marketing" },
     { href: "/admin/canal-videos", label: "Canal vidéos (réseaux sociaux)", icon: "megaphone", child: true, group: "marketing" },
+    { href: "/admin/ambassadeurs", label: "Ambassadeurs (invitations d’agents)", icon: "megaphone", child: true, group: "marketing" },
     // Documents imprimables : livres blancs, ebooks, magazines de quartier (export PDF).
     { href: "/admin/documents", label: "Documents imprimables", icon: "layout", group: "documents" },
     { href: "/admin/documents/nouveau", label: "Nouveau document", icon: "layout", child: true, group: "documents" },

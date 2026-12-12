@@ -29,6 +29,8 @@ export const DASH_ICONS: Record<DashKey, React.ReactNode> = {
   collaborations: <svg {...sv}><circle cx="8" cy="9" r="3" {...lj} /><circle cx="16" cy="9" r="3" {...lj} /><path d="M3 19c0-3 2.5-5 5-5s5 2 5 5M11 19c0-3 2.5-5 5-5s5 2 5 5" {...lj} /></svg>,
   avis: <svg {...sv}><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9Z" {...lj} /></svg>,
   infos: <svg {...sv}><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9Z" {...lj} /><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0" {...lj} /></svg>,
+  // Même pictogramme que « Bourse des demandes » (inviter une personne).
+  ambassadeur: <svg {...sv}><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.3 2.9-6 6.5-6 1.4 0 2.7.4 3.8 1.1" {...lj} /><path d="M17 13v8M13 17h8" {...lj} /></svg>,
   profil: <svg {...sv}><circle cx="12" cy="8" r="4" /><path d="M4 21c0-3.9 3.6-7 8-7s8 3.1 8 7" {...lj} /></svg>,
 };
 
