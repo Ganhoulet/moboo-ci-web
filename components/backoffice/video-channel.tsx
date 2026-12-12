@@ -25,13 +25,17 @@ export function BrandDownload({ initial, request, compact = false }: {
   const [state, setState] = useState<BrandState>(initial);
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const waiting = state.status === "queued" || state.status === "processing";
+  // Prévue pour la nuit : rien à attendre à l'écran (on peut cliquer pour la demander tout de suite).
+  const night = state.status === "queued" && !!state.night;
+  const waiting = state.status === "processing" || (state.status === "queued" && !night);
+  const [asked, setAsked] = useState(false);
 
   async function ask(manual: boolean) {
     setError(null);
     const r = await request();
     if (!r.ok) { setError(r.error); return; }
     setState(r.brand);
+    if (manual) setAsked(true);
     if (manual && r.brand.status === "ready" && r.brand.url) window.open(r.brand.url, "_blank", "noopener");
   }
 
@@ -55,7 +59,12 @@ export function BrandDownload({ initial, request, compact = false }: {
           {waiting ? "⏳ Préparation de la copie…" : state.status === "failed" ? "↻ Réessayer la copie" : "⬇ Télécharger avec filigrane"}
         </button>
       )}
-      {waiting && !compact ? <p className="text-[11px] text-muted">1 à 3 minutes la première fois, ensuite immédiat.</p> : null}
+      {waiting && !compact ? <p className="text-[11px] text-muted">Quelques minutes la première fois (une vidéo à la fois), ensuite immédiat.</p> : null}
+      {night ? (
+        <p className="text-[11px] text-muted">
+          {asked ? "Limite de 5 copies par jour atteinte : celle-ci sera prête demain matin." : "Prévue cette nuit : prête demain matin. Cliquez pour l’avoir maintenant."}
+        </p>
+      ) : null}
       {state.status === "failed" && !error ? <p className="text-[11px] text-red-700">La dernière préparation a échoué.</p> : null}
       {error ? <p className="text-[11px] text-red-700">{error}</p> : null}
     </div>

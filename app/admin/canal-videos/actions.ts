@@ -6,7 +6,8 @@ import { authedFetch } from "@/lib/server-api";
 
 export type Network = "tiktok" | "facebook" | "instagram";
 export type CaptionNetwork = Network | "whatsapp";
-export type BrandState = { status: "none" | "queued" | "processing" | "ready" | "failed"; url?: string; error?: string | null };
+/** night : copie prévue la nuit suivante (1 h → 6 h), prête au matin. */
+export type BrandState = { status: "none" | "queued" | "processing" | "ready" | "failed"; url?: string; error?: string | null; night?: boolean };
 
 export interface ChannelVideo {
   id: string; appId: number; title: string; status: string; transaction: string; listingKind: string;
@@ -15,7 +16,7 @@ export interface ChannelVideo {
   brand: BrandState; brandAt: string | null; shared: Partial<Record<Network, { at: string; by: string | null }>>;
   url: string; captions: Record<CaptionNetwork, string>;
 }
-export interface ChannelList { page: number; perPage: number; total: number; ready: { r2: boolean; worker: boolean }; items: ChannelVideo[] }
+export interface ChannelList { page: number; perPage: number; total: number; ready: { r2: boolean; worker: boolean }; queue?: { now: number; night: number }; items: ChannelVideo[] }
 
 const errMsg = (data: any, fallback: string) => {
   const m = (Array.isArray(data?.message) ? data.message[0] : data?.message)
