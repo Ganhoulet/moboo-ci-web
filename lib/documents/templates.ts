@@ -2,6 +2,7 @@ import agent2027 from "./data/livre-blanc-agent-2027.json";
 import guideMeubles from "./data/guide-residences-meublees.json";
 import livreBlanc from "./data/livre-blanc-page-pro.json";
 import proposition2027 from "./data/proposition-commerciale-2027.json";
+import { resiBoost } from "./resi-boost";
 import { resiFormation, resiProposition, resiTarifs } from "./resi";
 import { DEFAULT_FOOTER, newPage, uid, type Block, type DocData, type DocFormat, type DocKind } from "./types";
 
@@ -98,6 +99,7 @@ function magazine(): DocData {
 }
 
 export const TEMPLATES: DocTemplate[] = [
+  { key: "resi-boost-2027", group: "resi", name: "Boostez vos réservations en 2027", description: "Le livre complet pour convaincre et former : 34 chapitres, cas réels, gestes en captures, stratégies, exercices, plan de 90 jours et calendrier commercial 2027.", kind: "ebook", format: "A4", title: "Boostez vos réservations en 2027", build: resiBoost },
   { key: "resi-formation", group: "resi", name: "Formation Moboo Resi", description: "Présentation en paysage pour former un propriétaire ou son équipe : publier, réserver, accueillir, clôturer, piloter. Captures d’écran, exercices et aide-mémoire.", kind: "autre", format: "A4", title: "Formation Moboo Resi", build: resiFormation },
   { key: "resi-proposition", group: "resi", name: "Proposition commerciale Moboo Resi", description: "Le pourquoi, le comment, trois exemples chiffrés, les offres 6 mois et 1 an, les frais et le bon de commande.", kind: "autre", format: "A4", title: "Proposition commerciale Moboo Resi", build: resiProposition },
   { key: "resi-tarifs", group: "resi", name: "Plaquette de tarifs Moboo Resi", description: "Une page A4 à imprimer : les quatre forfaits sur 6 mois et 1 an, ce qui est compris et les frais.", kind: "autre", format: "A4", title: "Tarifs Moboo Resi", build: resiTarifs },

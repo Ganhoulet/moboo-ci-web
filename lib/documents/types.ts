@@ -16,7 +16,7 @@ export interface Marker { n: number; x: number; y: number; label: string }
 export interface Crop { pageW: number; x: number; y: number; w: number; h: number }
 
 interface B<T extends string> { id: string; type: T }
-export type CoverBlock = B<"cover"> & { small?: boolean; tag: string; title: string; subtitle: string; image: string; footLeft: string; footRight: string };
+export type CoverBlock = B<"cover"> & { small?: boolean; tag: string; title: string; subtitle: string; image: string; footLeft: string; footRight: string; tocLabel?: string };
 export type BackBlock = B<"back"> & { title: string; text: string; cta: string; note?: string; qr?: string; links: { title: string; text: string }[] };
 export type HeadingBlock = B<"heading"> & { kicker: string; title: string; lead: string; toc: "none" | "chapter" | "sub"; tocLabel: string; badge?: string; kickerTag?: boolean };
 export type SubheadingBlock = B<"subheading"> & { text: string };
@@ -162,6 +162,7 @@ export function buildToc(pages: DocPage[]): TocEntry[] {
   const out: TocEntry[] = [];
   pages.forEach((p, i) => {
     for (const b of flatBlocks(p.blocks)) {
+      if (b.type === "cover" && b.tocLabel) out.push({ label: b.tocLabel, page: i + 1, level: 0 });
       if (b.type === "heading" && b.toc !== "none") out.push({ label: b.tocLabel || b.title, page: i + 1, level: b.toc === "sub" ? 1 : 0 });
     }
   });
