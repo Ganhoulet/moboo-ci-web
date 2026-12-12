@@ -149,7 +149,7 @@ export default async function Statistiques({ searchParams }: { searchParams: { j
                   </ul>
                 ) : <p className="mt-3 text-sm text-muted">Pas encore de données : elles apparaissent quand des visiteurs cherchent une commune et voient vos annonces.</p>}
               </div>
-              <StatCard label="Vues de votre page pro" value={stats.proPageViews ?? 0} hint="moboo.ci/pro et écran agent de l’application" tone="emerald" />
+              <StatCard label="Vues de votre page pro" value={stats.proPageViews ?? 0} hint={`moboo.ci/pro et écran agent de l’application${stats.proSharedViews ? ` · dont ${stats.proSharedViews} venues de vos partages` : ""}${stats.proShares ? ` · profil partagé ${stats.proShares} fois` : ""}`} tone="emerald" />
             </section>
           ) : null}
 

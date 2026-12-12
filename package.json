@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test:securite": "node --test tests/safe-next.test.mjs",
     "test:app-stores": "node --test tests/app-stores.test.mjs",
-    "test:confirmation": "node --test tests/owner-confirm.test.mjs"
+    "test:confirmation": "node --test tests/owner-confirm.test.mjs",
+    "test:partage": "node --test tests/profile-share.test.mjs"
   },
   "dependencies": {
     "firebase": "^11.10.0",

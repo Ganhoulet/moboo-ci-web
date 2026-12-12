@@ -52,3 +52,20 @@ export async function videoRemoveAction(id: string): Promise<{ ok: boolean }> {
 export async function videoRefreshAction(id: string) {
   revalidatePath(`/mon-espace/annonces/${id}`);
 }
+
+/* ─── Copie pour les réseaux sociaux (filigrane Moboo) ─────────────────── */
+
+export type BrandState = { status: "none" | "queued" | "processing" | "ready" | "failed"; url?: string; error?: string | null };
+export interface OwnerBrand { brand: BrandState; url: string; captions: Record<"tiktok" | "facebook" | "instagram" | "whatsapp", string> }
+
+/** État de la copie + légendes prêtes (sans rien lancer). */
+export async function ownerBrandStateAction(id: string): Promise<OwnerBrand | null> {
+  const { ok, data } = await authedFetch(`${path(id)}/brand`, { method: "GET" });
+  return ok ? (data as OwnerBrand) : null;
+}
+
+/** Prépare la copie (ou la renvoie si elle existe déjà). */
+export async function ownerBrandRequestAction(id: string): Promise<{ ok: true; brand: BrandState } | { ok: false; error: string }> {
+  const { ok, data } = await authedFetch(`${path(id)}/brand`, { method: "POST", body: "{}" });
+  return ok ? { ok: true, brand: (data as OwnerBrand).brand } : { ok: false, error: errMsg(data, "Copie impossible pour le moment.") };
+}

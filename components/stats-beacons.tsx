@@ -16,6 +16,10 @@ export function ImpressionsBeacon({ ids, commune }: { ids: string[]; commune?: s
 
 /** Vue de la page pro (statistiques du compte). */
 export function ProViewBeacon({ username }: { username: string }) {
-  useEffect(() => { beacon({ kind: "pro-view", username }); }, [username]);
+  useEffect(() => {
+    // Visite venue d'un profil partagé (« Partager ce profil » ajoute ?src=…) : comptée à part dans les statistiques.
+    const src = new URLSearchParams(window.location.search).get("src")?.toLowerCase() ?? null;
+    beacon({ kind: "pro-view", username, ...(src && /^[a-z]{2,12}$/.test(src) ? { src } : {}) });
+  }, [username]);
   return null;
 }

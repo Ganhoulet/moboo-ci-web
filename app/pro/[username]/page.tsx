@@ -23,6 +23,7 @@ import { VideoPlayer } from "@/components/pro-page/video-player";
 import { waHref, waMessage } from "@/lib/whatsapp";
 import { SiteIcon } from "@/components/site-icon";
 import { ProViewBeacon } from "@/components/stats-beacons";
+import { ShareProfile } from "@/components/pro-page/share-profile";
 
 export const revalidate = 60;
 
@@ -39,7 +40,8 @@ export async function generateMetadata({ params }: { params: { username: string 
   return {
     title: `${p.name} · ${label}`, description, alternates: { canonical: `/pro/${p.canonical || p.username}` },
     robots: empty ? { index: false, follow: true } : undefined,
-    openGraph: { title: p.name, description, images: p.avatarUrl ? [p.avatarUrl] : undefined },
+    openGraph: { title: p.name, description },
+    twitter: { card: "summary_large_image" },
   };
 }
 
@@ -225,6 +227,8 @@ export default async function ProPage({ params }: { params: { username: string }
                   {p.phone ? <a href={`tel:${p.phone}`} className="flex items-center justify-center gap-2 rounded-xl border border-ink py-2.5 text-sm font-bold text-ink transition hover:bg-slate-50"><SiteIcon value="📞" size={16} className="mr-1 inline-block align-[-3px]" />Appeler</a> : null}
                   {waLink ? <a href={waLink} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-xl bg-[#25D366] py-2.5 text-sm font-bold text-white transition hover:brightness-105">WhatsApp</a> : null}
                 </div>
+                <ShareProfile username={p.username} name={p.name} base={SITE_URL} mine={!!me?.username && me.username === p.username}
+                  listings={onlineTotal} rating={agg ? { note: agg.note_globale, count: agg.nb_avis } : null} />
 
                 <div id="contact" className="mt-5 hidden scroll-mt-24 border-t border-slate-100 pt-5 lg:block">
                   <p className="mb-3 font-display text-base font-bold text-ink">{isAgency ? "Contacter l’agence" : `Contacter ${first}`}</p>

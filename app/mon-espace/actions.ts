@@ -178,6 +178,9 @@ export interface Stats {
   impressions?: number;
   shares?: number;
   proPageViews?: number;
+  /** Visites de la page pro venues d'un partage (?src=…) et clics « Partager mon profil ». */
+  proSharedViews?: number;
+  proShares?: number;
   communes?: { name: string; count: number }[];
 }
 
