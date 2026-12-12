@@ -4,7 +4,7 @@ import { formatPrice } from "@/lib/documents/zone";
 import { buildToc, fillVars, type Block, type DocData, type DocMeta, type DocPage, type ImageBlock, type TocEntry } from "@/lib/documents/types";
 
 export type Wrap = (b: Block, node: ReactNode) => ReactNode;
-interface Ctx { meta: Pick<DocMeta, "title" | "edition" | "editionDate"> & { zoneName?: string }; toc: TocEntry[]; wrap?: Wrap; pro?: boolean }
+interface Ctx { meta: Pick<DocMeta, "title" | "edition" | "editionDate"> & { zoneName?: string }; toc: TocEntry[]; wrap?: Wrap; pro?: boolean; resi?: boolean }
 
 /** Texte simple avec **gras** (retours à la ligne gardés par le CSS du bloc). */
 function Rich({ t }: { t: string }) {
@@ -35,8 +35,14 @@ export function DocProLogo({ light = false, big = false }: { light?: boolean; bi
   return <span className={"lpro" + (light ? " light" : "") + (big ? " big" : "")}><img src="/documents/brand/moboo-pro.png" alt="" />Moboo<span className="pill">PRO</span></span>;
 }
 
-/** Moboo.ci seul, ou Moboo.ci + Moboo Pro (réglage du document). */
-function Brand({ pro, light = false, big = false }: { pro?: boolean; light?: boolean; big?: boolean }) {
+/** Logo Moboo Resi (maison cochée), image fixe de la charte, sur une pastille blanche. */
+export function DocResiLogo({ big = false }: { big?: boolean }) {
+  return <span className={"lresi" + (big ? " big" : "")}><img src="/documents/brand/moboo-resi.png" alt="" />Moboo Resi</span>;
+}
+
+/** Moboo.ci seul, Moboo.ci + Moboo Pro, ou Moboo Resi (réglage du document). */
+function Brand({ pro, resi, light = false, big = false }: { pro?: boolean; resi?: boolean; light?: boolean; big?: boolean }) {
+  if (resi) return <DocResiLogo big={big} />;
   const ci = light ? <DocLogo ring="#ffffff" word="#ffffff" big={big} /> : <DocLogo big={big} />;
   if (!pro) return ci;
   return <span className={"brand2" + (big ? " big" : "")}>{ci}{big ? <span className="plus">+</span> : null}<DocProLogo light={light} big={big} /></span>;
@@ -86,7 +92,7 @@ function render(b: Block, ctx: Ctx): ReactNode {
   switch (b.type) {
     case "cover": return (
       <div className="cover-wrap">
-        <div className="cover-top"><Brand pro={ctx.pro} light big />{b.tag ? <span className="cover-tag">{fillVars(b.tag, ctx.meta)}</span> : null}</div>
+        <div className="cover-top"><Brand pro={ctx.pro} resi={ctx.resi} light big />{b.tag ? <span className="cover-tag">{fillVars(b.tag, ctx.meta)}</span> : null}</div>
         <h1 className={"cover-h" + (b.small ? " sm" : "")}>{fillVars(b.title, ctx.meta)}</h1><span className="cover-bar" />
         <p className="cover-sub">{fillVars(b.subtitle, ctx.meta)}</p>
         {b.image ? <div className="cover-shot"><img src={b.image} alt="" /></div> : null}
@@ -95,7 +101,7 @@ function render(b: Block, ctx: Ctx): ReactNode {
     );
     case "back": return (
       <div className="back-wrap">
-        <Brand pro={ctx.pro} light big />
+        <Brand pro={ctx.pro} resi={ctx.resi} light big />
         <h2>{fillVars(b.title, ctx.meta)}</h2><p>{fillVars(b.text, ctx.meta)}</p>{b.cta ? <span className="cta">{b.cta}</span> : null}
         {b.note ? <p className="note">{fillVars(b.note, ctx.meta)}</p> : null}
         {b.qr ? <div className="back-qr"><Qr url={b.qr} /></div> : null}
@@ -218,12 +224,12 @@ function render(b: Block, ctx: Ctx): ReactNode {
 /** Une page imprimée : mêmes éléments dans l'éditeur, l'aperçu et le PDF. */
 export function DocPageView({ page, index, meta, data, wrap, toc }: { page: DocPage; index: number; meta: Ctx["meta"]; data: DocData; wrap?: Wrap; toc?: TocEntry[] }) {
   const m = { ...meta, zoneName: data.settings.zoneName };
-  const ctx: Ctx = { meta: m, toc: toc ?? buildToc(data.pages), wrap, pro: !!data.settings.brandPro };
+  const ctx: Ctx = { meta: m, toc: toc ?? buildToc(data.pages), wrap, pro: !!data.settings.brandPro, resi: data.settings.theme === "resi" };
   const full = page.noChrome || page.blocks.some((b) => b.type === "cover" || b.type === "back");
   if (full) return <section className="page"><Blocks blocks={page.blocks} ctx={ctx} /></section>;
   return (
     <section className="page">
-      <header className="ph"><Brand pro={ctx.pro} /><span>{fillVars(page.section, m)}</span></header>
+      <header className="ph"><Brand pro={ctx.pro} resi={ctx.resi} /><span>{fillVars(page.section, m)}</span></header>
       <div className="pc"><Blocks blocks={page.blocks} ctx={ctx} /></div>
       <footer className="pf"><span>{fillVars(data.settings.footer, m)}</span><b>{String(index + 1).padStart(2, "0")}</b></footer>
     </section>

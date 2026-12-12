@@ -275,7 +275,7 @@ export function BlockForm({ b, onChange }: { b: Block; onChange: (patch: Partial
     </>;
     case "gallery": return <>
       <div className="grid grid-cols-3 gap-2">
-        <Select label="Colonnes" value={String(b.cols) as "2" | "3" | "4"} onChange={(v) => set({ cols: Number(v) })} options={[["2", "2"], ["3", "3"], ["4", "4"]]} />
+        <Select label="Colonnes" value={String(b.cols) as "1" | "2" | "3" | "4"} onChange={(v) => set({ cols: Number(v) })} options={[["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]]} />
         <Select label="Cadre" value={b.frame} onChange={(frame) => set({ frame })} options={[["phone", "Téléphone"], ["shot", "Capture"]]} />
         <Field label="Hauteur (mm, 0 = auto)"><input type="number" min={0} max={200} value={b.height} onChange={(e) => set({ height: Math.min(200, Math.max(0, Number(e.target.value) || 0)) })} className={inputCls} /></Field>
       </div>

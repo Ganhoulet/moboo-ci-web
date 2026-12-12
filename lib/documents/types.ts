@@ -42,7 +42,7 @@ export interface ZoneItem { id: string; title: string; tx: string; price: number
 export interface ZonePro { name: string; company: string | null; image: string; rating: number; reviews: number; listings: number; verified: boolean; phone: string | null; url: string }
 export interface ZonePrice { label: string; n: number; median: number | null; p25: number | null; p75: number | null }
 export interface GalleryItem { src: string; caption: string; pos?: "top" | "center" | "bottom" }
-export type GalleryBlock = B<"gallery"> & { cols: 2 | 3 | 4; frame: "phone" | "shot"; height: number; items: GalleryItem[] };
+export type GalleryBlock = B<"gallery"> & { cols: 1 | 2 | 3 | 4; frame: "phone" | "shot"; height: number; items: GalleryItem[] };
 export interface OfferItem { name: string; duration: string; price: string; unit: string; per: string; badge: string; highlight: boolean; features: string[]; target: string }
 export type OffersBlock = B<"offers"> & { items: OfferItem[] };
 export type TimelineBlock = B<"timeline"> & { items: { when: string; title: string; text: string }[] };
@@ -64,8 +64,11 @@ export type Block =
 export type BlockType = Block["type"];
 
 export interface DocPage { id: string; section: string; noChrome?: boolean; blocks: Block[] }
-/** brandPro : le logo Moboo Pro s'affiche à côté de Moboo.ci (en-têtes, couverture, dos). */
-export interface DocSettings { footer: string; author: string; zoneName?: string; brandPro?: boolean }
+/**
+ * brandPro : le logo Moboo Pro s'affiche à côté de Moboo.ci (en-têtes, couverture, dos).
+ * theme « resi » : logo Moboo Resi, noir et blanc avec touches orange. landscape : pages en paysage (présentation).
+ */
+export interface DocSettings { footer: string; author: string; zoneName?: string; brandPro?: boolean; theme?: "moboo" | "resi"; landscape?: boolean }
 export interface DocData { settings: DocSettings; pages: DocPage[] }
 
 export interface DocMeta {
@@ -86,7 +89,7 @@ export const BLOCK_CATALOG: { group: string; items: { type: BlockType; label: st
   ] },
   { group: "Contenu", items: [
     { type: "text", label: "Texte riche" }, { type: "image", label: "Image ou capture" }, { type: "callout", label: "Encadré (conseil, attention)" },
-    { type: "legend", label: "Liste de repères" }, { type: "gallery", label: "Galerie (2 à 4 images)" }, { type: "qr", label: "QR code" }, { type: "kpis", label: "Chiffres clés" }, { type: "bars", label: "Barres comparées" }, { type: "benefits", label: "Cartes d’arguments" },
+    { type: "legend", label: "Liste de repères" }, { type: "gallery", label: "Galerie (1 à 4 colonnes)" }, { type: "qr", label: "QR code" }, { type: "kpis", label: "Chiffres clés" }, { type: "bars", label: "Barres comparées" }, { type: "benefits", label: "Cartes d’arguments" },
   ] },
   { group: "Méthode", items: [
     { type: "spec", label: "Fiche technique" }, { type: "dodont", label: "À faire, à éviter" }, { type: "example", label: "Bon ou mauvais exemple" },
