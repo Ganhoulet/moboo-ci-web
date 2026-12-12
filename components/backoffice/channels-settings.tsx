@@ -6,6 +6,7 @@ import {
   type MessagingConfig, type MessagingView, type WaTemplateItem,
 } from "@/app/admin/centre-marketing/canaux/actions";
 import { smsCounter } from "@/lib/sms";
+import { WhatsappHealth } from "./whatsapp-health";
 import { WhatsappUses } from "./whatsapp-uses";
 
 const input = "mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-600 focus:outline-none";
@@ -186,6 +187,8 @@ export function ChannelsSettings({ initial }: { initial: MessagingView }) {
             </div>
           ) : <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{tpls.error}</p>
         ) : null}
+
+        <WhatsappHealth />
 
         {waUses.length ? (
           <div className="space-y-3 border-t border-slate-100 pt-4">
