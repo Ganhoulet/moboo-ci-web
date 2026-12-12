@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { siteRequestOtp, siteVerifyOtp, siteLogout, sitePasswordLogin, siteGoogleLogin } from "@/lib/api";
+import { siteOtpChannel, type OtpChannel, siteRequestOtp, siteVerifyOtp, siteLogout, sitePasswordLogin, siteGoogleLogin } from "@/lib/api";
 import { setSession, clearSession, getRefreshToken } from "@/lib/session";
 import { setAgentSession, type AgentProfile } from "@/lib/agent";
 import { safeNext, startTwoFactor } from "@/lib/two-factor";
@@ -16,6 +16,11 @@ export type OtpState =
   | { step: "code"; phone: string; error?: string; devCode?: string; googleTicket?: string; channel?: "whatsapp" | "sms" | "email" | "none"; emailHint?: string | null }
   | { step: "done"; redirectTo?: string }
   | null;
+
+/** Canal des codes en ce moment : « Recevoir le code par WhatsApp » seulement si c'est vrai. */
+export async function getOtpChannelAction(): Promise<OtpChannel> {
+  return siteOtpChannel();
+}
 
 /** Étape 1 : envoyer le code OTP au numéro saisi. */
 export async function sendOtpAction(_prev: OtpState, formData: FormData): Promise<OtpState> {

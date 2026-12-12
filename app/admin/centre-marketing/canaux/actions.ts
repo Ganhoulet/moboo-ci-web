@@ -11,7 +11,7 @@ export interface MessagingConfig {
     infobip: { baseUrl: string; apiKey: string; from: string };
     http: { url: string; method: "POST" | "GET"; headers: string; body: string; okPattern: string };
   };
-  whatsapp: { phoneId: string; accessToken: string; apiVersion: string; wabaId: string; language: string; verifyToken: string };
+  whatsapp: { phoneId: string; accessToken: string; apiVersion: string; wabaId: string; language: string; verifyToken: string; uses?: Record<string, boolean> };
 }
 export interface MessagingStatus {
   email: { ready: boolean };
@@ -19,7 +19,14 @@ export interface MessagingStatus {
   whatsapp: { ready: boolean };
   optouts: Record<string, number>;
 }
+export interface WaUseView {
+  key: string; group: string; label: string; help: string; on: boolean; freeText?: boolean;
+  templates: { label?: string; category: "AUTHENTICATION" | "UTILITY" | "MARKETING"; body: string; examples?: string[]; name: string; suggested: string; editable: boolean }[];
+}
+export interface WaTemplateItem { name: string; status: string; language: string; category: string; body: string; variables: number }
 export interface MessagingView {
+  /** Absent tant que l'API n'est pas à jour. */
+  waUses?: WaUseView[];
   config: MessagingConfig; status: MessagingStatus; webhookUrl: string; stopUrl: string;
   waSuggestions: { name: string; usage: string; category: string; body: string; vars: string[] }[];
   smsSuggestions: { usage: string; text: string }[];
@@ -44,9 +51,15 @@ export async function testWhatsappAction(to: string, template: string, vars: str
   const r = await authedFetch("/site/admin/messaging/test-whatsapp", { method: "POST", body: JSON.stringify({ to, template, vars }) });
   return r.ok ? r.data : { ok: false, error: err(r.data) };
 }
-export async function listWaTemplatesAction(): Promise<{ ok: boolean; error?: string; items: { name: string; status: string; language: string; category: string; body: string; variables: number }[] }> {
+export async function listWaTemplatesAction(): Promise<{ ok: boolean; error?: string; items: WaTemplateItem[] }> {
   const r = await authedFetch("/site/admin/messaging/whatsapp-templates", { method: "GET" });
   return r.ok ? r.data : { ok: false, error: err(r.data), items: [] };
+}
+
+/** Nom du modèle Meta utilisé pour un usage. */
+export async function setWaUseTemplateAction(use: string, index: number, name: string): Promise<{ ok: boolean; error?: string; waUses?: WaUseView[] }> {
+  const r = await authedFetch("/site/admin/messaging/whatsapp-use-template", { method: "POST", body: JSON.stringify({ use, index, name }) });
+  return r.ok ? { ok: true, ...r.data } : { ok: false, error: err(r.data) };
 }
 
 export interface OtpLogRow {

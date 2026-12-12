@@ -308,6 +308,15 @@ export function siteRequestOtp(phone: string, deviceId?: string, channel?: "auto
   );
 }
 
+export type OtpChannel = "whatsapp" | "sms" | "other";
+/** Canal par lequel un code partirait maintenant (texte du bouton). */
+export async function siteOtpChannel(): Promise<OtpChannel> {
+  try {
+    const { channel } = await apiGet<{ channel?: OtpChannel }>("/site/auth/otp-channel", 60);
+    return channel === "whatsapp" || channel === "sms" ? channel : "other";
+  } catch { return "other"; }
+}
+
 export function siteVerifyOtp(input: {
   phone: string;
   code?: string;
