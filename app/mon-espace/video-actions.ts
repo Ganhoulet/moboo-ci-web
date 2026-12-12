@@ -67,5 +67,6 @@ export async function ownerBrandStateAction(id: string): Promise<OwnerBrand | nu
 /** Prépare la copie (ou la renvoie si elle existe déjà). */
 export async function ownerBrandRequestAction(id: string): Promise<{ ok: true; brand: BrandState } | { ok: false; error: string }> {
   const { ok, data } = await authedFetch(`${path(id)}/brand`, { method: "POST", body: "{}" });
-  return ok ? { ok: true, brand: (data as OwnerBrand).brand } : { ok: false, error: errMsg(data, "Copie impossible pour le moment.") };
+  const msg = errMsg(data, "Copie impossible pour le moment.");
+  return ok ? { ok: true, brand: (data as OwnerBrand).brand } : { ok: false, error: /^Cannot (GET|POST)\b/.test(msg) ? "Copie impossible pour le moment." : msg };
 }

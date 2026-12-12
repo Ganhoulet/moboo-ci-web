@@ -17,9 +17,12 @@ export interface ChannelVideo {
 }
 export interface ChannelList { page: number; perPage: number; total: number; ready: { r2: boolean; worker: boolean }; items: ChannelVideo[] }
 
-const errMsg = (data: any, fallback: string) =>
-  (Array.isArray(data?.message) ? data.message[0] : data?.message)
-  || (Array.isArray(data?.error?.message) ? data.error.message[0] : data?.error?.message) || fallback;
+const errMsg = (data: any, fallback: string) => {
+  const m = (Array.isArray(data?.message) ? data.message[0] : data?.message)
+    || (Array.isArray(data?.error?.message) ? data.error.message[0] : data?.error?.message);
+  // Message technique du serveur (« Cannot POST … ») : jamais montré tel quel.
+  return typeof m === "string" && m && !/^Cannot (GET|POST|PUT|DELETE)\b/.test(m) ? m : fallback;
+};
 
 export async function getChannel(params: Record<string, string | undefined>): Promise<ChannelList | null> {
   const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][]);

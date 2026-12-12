@@ -117,14 +117,14 @@ export function VideoChannel({ items }: { items: ChannelVideo[] }) {
     <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {items.map((x) => (
         <li key={x.id} className="flex flex-col overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-slate-200">
-          <div className="relative aspect-video bg-slate-900">
+          <div className="relative aspect-video overflow-hidden bg-slate-900">
             {playing === x.id ? (
               // eslint-disable-next-line jsx-a11y/media-has-caption
-              <video src={x.videoUrl} controls autoPlay playsInline className="h-full w-full object-contain" />
+              <video src={x.videoUrl} controls autoPlay playsInline className="absolute inset-0 h-full w-full object-contain" />
             ) : (
-              <button type="button" onClick={() => setPlaying(x.id)} className="group block h-full w-full" aria-label={`Lire la vidéo de ${x.title}`}>
+              <button type="button" onClick={() => setPlaying(x.id)} className="group absolute inset-0 block h-full w-full" aria-label={`Lire la vidéo de ${x.title}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {x.thumbnail ? <img src={x.thumbnail} alt="" className="h-full w-full object-cover opacity-90 group-hover:opacity-100" /> : null}
+                {x.thumbnail ? <img src={x.thumbnail} alt="" className="absolute inset-0 h-full w-full object-cover opacity-90 group-hover:opacity-100" /> : null}
                 <span className="absolute inset-0 grid place-items-center text-4xl text-white drop-shadow">▶</span>
               </button>
             )}

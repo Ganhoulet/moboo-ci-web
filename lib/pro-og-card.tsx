@@ -43,11 +43,11 @@ export function proCardImage(c: ProCard) {
             <div style={{ fontSize: 28, marginTop: 8, opacity: 0.8 }}>{c.zone}</div>
             <div style={{ display: "flex", gap: 18, marginTop: 30 }}>
               <div style={{ display: "flex", background: "#ffffff", color: BLUE, borderRadius: 999, padding: "10px 26px", fontSize: 32, fontWeight: 800 }}>
-                {c.listings} annonce{c.listings > 1 ? "s" : ""} en ligne
+                {`${c.listings} annonce${c.listings > 1 ? "s" : ""} en ligne`}
               </div>
               {c.rating ? (
                 <div style={{ display: "flex", background: "#ffffff", color: BLUE, borderRadius: 999, padding: "10px 26px", fontSize: 32, fontWeight: 800 }}>
-                  ★ {c.rating.note.toLocaleString("fr-FR")}/5 · {c.rating.count} avis
+                  {`Note ${c.rating.note.toLocaleString("fr-FR")}/5 · ${c.rating.count} avis`}
                 </div>
               ) : null}
             </div>
@@ -55,7 +55,7 @@ export function proCardImage(c: ProCard) {
         </div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <Logo />
-          <div style={{ fontSize: 30, opacity: 0.9 }}>moboo.ci/pro/{c.username}</div>
+          <div style={{ display: "flex", fontSize: 30, opacity: 0.9 }}>{`moboo.ci/pro/${c.username}`}</div>
         </div>
       </div>
     ),
