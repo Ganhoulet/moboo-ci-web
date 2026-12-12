@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import {
-  listWaTemplatesAction, saveMessagingAction, testSmsAction, testWhatsappAction,
-  type MessagingConfig, type MessagingView,
+  listWaTemplatesAction, saveMessagingAction, setWaUseTemplateAction, testSmsAction, testWhatsappAction,
+  type MessagingConfig, type MessagingView, type WaTemplateItem,
 } from "@/app/admin/centre-marketing/canaux/actions";
 import { smsCounter } from "@/lib/sms";
+import { WhatsappUses } from "./whatsapp-uses";
 
 const input = "mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-600 focus:outline-none";
 const label = "block text-xs font-semibold uppercase tracking-wide text-slate-500";
@@ -64,6 +65,16 @@ export function ChannelsSettings({ initial }: { initial: MessagingView }) {
   });
   const Msg = ({ k }: { k: string }) => (msg[k] ? <p className={"rounded-md px-3 py-2 text-sm " + (msg[k]!.ok ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700")}>{msg[k]!.text}</p> : null);
   const opt = status.optouts ?? {};
+  const [waUses, setWaUses] = useState(initial.waUses ?? []);
+  // État des modèles chez Meta, lu une fois à l'ouverture (affiché devant chaque usage).
+  const [metaTpls, setMetaTpls] = useState<WaTemplateItem[] | null>(null);
+  const waReady = status.whatsapp.ready;
+  useEffect(() => {
+    if (!waReady) return;
+    let alive = true;
+    listWaTemplatesAction().then((r) => { if (alive && r.ok) setMetaTpls(r.items); }).catch(() => undefined);
+    return () => { alive = false; };
+  }, [waReady]);
 
   return (
     <div className="space-y-6">
@@ -140,10 +151,10 @@ export function ChannelsSettings({ initial }: { initial: MessagingView }) {
         <h2 className="font-display text-lg font-bold text-ink">WhatsApp Business</h2>
         <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-600">
           <li>Sur <strong>business.facebook.com</strong>, créez (ou ouvrez) le portefeuille Moboo et faites-le vérifier.</li>
-          <li>Dans <strong>WhatsApp Manager</strong>, ajoutez un numéro dédié (pas celui d’un téléphone WhatsApp déjà utilisé) et le nom affiché « Moboo.ci ».</li>
+          <li>Dans <strong>WhatsApp Manager</strong>, ajoutez un numéro dédié (pas celui d’un téléphone WhatsApp déjà utilisé) et le nom affiché « Moboo » (Meta refuse « Moboo.ci »).</li>
           <li>Dans <strong>developers.facebook.com</strong> → votre appli → WhatsApp → Configuration de l’API, copiez l’<strong>identifiant du numéro</strong> et l’<strong>identifiant du compte WhatsApp Business</strong>, puis créez un <strong>jeton permanent</strong> (utilisateur système).</li>
           <li>Webhook : adresse <code className="rounded bg-slate-100 px-1">{initial.webhookUrl}</code>, jeton de vérification ci-dessous, abonnement « messages » (les réponses « STOP » désinscrivent automatiquement).</li>
-          <li>Créez les <strong>modèles de message</strong> proposés plus bas (catégorie Marketing) et attendez leur approbation (quelques minutes à 24 h).</li>
+          <li>Créez les <strong>modèles de message</strong> proposés plus bas, avec la catégorie indiquée pour chacun, et attendez leur approbation (quelques minutes à 24 h).</li>
         </ol>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <Field l="Identifiant du numéro (Phone number ID)" v={wa.phoneId} on={(v) => setWa({ phoneId: v })} mono />
@@ -155,7 +166,7 @@ export function ChannelsSettings({ initial }: { initial: MessagingView }) {
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" disabled={pending} onClick={() => save("wa")} className="rounded-md bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800">Enregistrer</button>
-          <button type="button" disabled={pending || !status.whatsapp.ready} onClick={() => start(async () => setTpls(await listWaTemplatesAction()))} className="rounded-md bg-white px-3 py-2 text-sm font-semibold ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-40">Voir mes modèles Meta</button>
+          <button type="button" disabled={pending || !status.whatsapp.ready} onClick={() => start(async () => { const r = await listWaTemplatesAction(); setTpls(r); if (r.ok) setMetaTpls(r.items); })} className="rounded-md bg-white px-3 py-2 text-sm font-semibold ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-40">Voir mes modèles Meta</button>
         </div>
         <Msg k="wa" />
         {tpls ? (
@@ -176,8 +187,24 @@ export function ChannelsSettings({ initial }: { initial: MessagingView }) {
           ) : <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{tpls.error}</p>
         ) : null}
 
+        {waUses.length ? (
+          <div className="space-y-3 border-t border-slate-100 pt-4">
+            <h3 className="font-display font-bold text-ink">Ce qui utilise WhatsApp</h3>
+            <p className="text-sm text-muted">Allumez seulement ce qui doit partir par WhatsApp. Éteint, le message part par son secours habituel (SMS, e-mail). Chaque message est facturé par Meta et demande un modèle approuvé.</p>
+            <WhatsappUses uses={waUses} values={wa.uses ?? {}} meta={metaTpls} pending={pending}
+              onToggle={(key, on) => setWa({ uses: { ...(wa.uses ?? {}), [key]: on } })}
+              onTemplate={(use, index, name) => start(async () => {
+                const r = await setWaUseTemplateAction(use, index, name);
+                if (r.ok && r.waUses) setWaUses(r.waUses);
+                note("uses", r.ok, r.ok ? `Modèle « ${name || "aucun"} » enregistré.` : r.error ?? "Erreur.");
+              })} />
+            <button type="button" disabled={pending} onClick={() => save("uses")} className="rounded-md bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800">Enregistrer les choix</button>
+            <Msg k="uses" />
+          </div>
+        ) : null}
+
         <div className="space-y-2">
-          <h3 className="font-display font-bold text-ink">Modèles à créer chez Meta</h3>
+          <h3 className="font-display font-bold text-ink">Modèles des relances et campagnes</h3>
           <p className="text-xs text-muted">Copiez le nom et le texte dans WhatsApp Manager → Modèles de message → Créer (catégorie Marketing, langue French). Les relances et campagnes remplissent ensuite {"{{1}}"}, {"{{2}}"}… avec les valeurs indiquées.</p>
           <div className="grid gap-3 lg:grid-cols-2">
             {initial.waSuggestions.map((t) => (

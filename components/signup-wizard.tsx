@@ -10,6 +10,7 @@ import {
   sendSignupCodeAction,
   verifySignupAction,
 } from "@/app/inscription/actions";
+import { otpButtonLabel, PhoneInput, useOtpChannel } from "./phone-input";
 import { confirmFirebaseCode, firebaseErrorMessage, sendFirebaseSms, type FirebaseWebConfig } from "@/lib/firebase-phone";
 import { otpDigits } from "@/lib/otp";
 
@@ -79,6 +80,7 @@ export function SignupWizard({
   firebase?: FirebaseWebConfig | null;
 }) {
   const router = useRouter();
+  const otpChannel = useOtpChannel();
   const [viaFirebase, setViaFirebase] = useState(false);
   const steps = mode === "signup" ? STEPS_SIGNUP : STEPS_COMPLETE;
   // Sans choix du rôle : on commence directement par « Que recherchez-vous ? » (particulier).
@@ -360,11 +362,10 @@ export function SignupWizard({
           <>
             <StepTitle title="Votre numéro de téléphone" sub="Il sert à vous connecter : pas de mot de passe à retenir." />
             <Field label="Numéro (WhatsApp de préférence)">
-              <input className="input text-lg tracking-wide" type="tel" inputMode="tel" autoComplete="tel"
-                placeholder="07 07 12 34 56" value={d.phone} onChange={(e) => set({ phone: e.target.value })}
+              <PhoneInput className="text-lg tracking-wide" value={d.phone} onValue={(v) => set({ phone: v })}
                 onKeyDown={(e) => { if (e.key === "Enter") next(); }} />
             </Field>
-            <p className="mt-2 text-xs text-muted">Vous recevrez un code à 6 chiffres par {firebase ? "SMS" : "WhatsApp ou SMS"}.</p>
+            <p className="mt-2 text-xs text-muted">Vous recevrez un code à 6 chiffres par {firebase ? "SMS" : otpChannel === "whatsapp" ? "WhatsApp, sinon par SMS ou e-mail" : otpChannel === "sms" ? "SMS" : "WhatsApp ou SMS"}.</p>
             <div id="fb-recaptcha" />
           </>
         ) : null}
@@ -436,7 +437,7 @@ export function SignupWizard({
         <button type="button" onClick={next} disabled={pending}
           className="btn-primary flex-1 bg-accent-600 hover:bg-accent-700 disabled:opacity-60">
           {pending ? "Un instant…"
-            : step === 3 ? "Recevoir mon code"
+            : step === 3 ? (firebase ? "Recevoir le code par SMS" : otpButtonLabel(otpChannel))
             : step === 4 ? "Créer mon compte"
             : mode === "complete" && step === 2 ? "Enregistrer mon profil"
             : "Continuer"}

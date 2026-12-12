@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { sendOtpAction, verifyFirebaseAction, verifyOtpAction, type OtpState } from "@/app/compte/actions";
 import { confirmFirebaseCode, firebaseErrorMessage, sendFirebaseSms, type FirebaseWebConfig } from "@/lib/firebase-phone";
 import { OtpInput } from "./otp-input";
+import { otpButtonLabel, PhoneInput, useOtpChannel } from "./phone-input";
 
 function SubmitButton({ label, busy = false }: { label: string; busy?: boolean }) {
   const { pending } = useFormStatus();
@@ -28,6 +29,7 @@ function SubmitButton({ label, busy = false }: { label: string; busy?: boolean }
  */
 export function LoginFlow({ googleTicket, next, firebase, phone: presetPhone }: { googleTicket?: string; next?: string; firebase?: FirebaseWebConfig | null; phone?: string } = {}) {
   const router = useRouter();
+  const otpChannel = useOtpChannel();
   const [phoneState, sendOtp] = useFormState<OtpState, FormData>(sendOtpAction, { step: "phone", googleTicket });
   const [codeState, verifyOtp] = useFormState<OtpState, FormData>(verifyOtpAction, null);
   const [fbPhone, setFbPhone] = useState<string | null>(null);
@@ -140,19 +142,16 @@ export function LoginFlow({ googleTicket, next, firebase, phone: presetPhone }: 
           <label htmlFor="phone" className="mb-1 block text-sm font-semibold text-ink">
             Numéro de téléphone
           </label>
-          <input
+          <PhoneInput
             id="phone"
             name="phone"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel"
-            placeholder="07 07 12 34 56"
-            className="input"
             defaultValue={phoneState?.step === "phone" && phoneState.phone ? phoneState.phone : presetPhone}
             required
           />
           <p className="mt-1 text-xs text-muted">
-            Vous recevrez un code par SMS{firebase ? "" : " ou WhatsApp"} (ou par e-mail si votre compte en a un).
+            {firebase ? "Vous recevrez un code par SMS"
+              : otpChannel === "whatsapp" ? "Le code arrive sur le WhatsApp de ce numéro, sinon par SMS"
+              : otpChannel === "sms" ? "Vous recevrez un code par SMS" : "Vous recevrez un code par SMS ou WhatsApp"} (ou par e-mail si votre compte en a un).
           </p>
         </div>
         {/* En attendant les SMS : nouveau numéro → code envoyé par e-mail. */}
@@ -167,7 +166,7 @@ export function LoginFlow({ googleTicket, next, firebase, phone: presetPhone }: 
         {phoneState?.step === "phone" && phoneState.error ? (
           <p className="text-sm font-medium text-red-600">{phoneState.error}</p>
         ) : null}
-        <SubmitButton label="Recevoir un code" busy={fbBusy} />
+        <SubmitButton label={firebase ? "Recevoir le code par SMS" : otpButtonLabel(otpChannel)} busy={fbBusy} />
       </form>
     );
   }
