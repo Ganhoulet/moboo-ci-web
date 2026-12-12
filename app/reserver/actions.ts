@@ -23,6 +23,8 @@ export async function submitReservation(
 ): Promise<ReserveState> {
   const payload = {
     apartmentId: String(formData.get("apartmentId") || ""),
+    // Formule de l'hôte (journée, demi-journée…) : prix et horaires vérifiés par le moteur.
+    tariffId: String(formData.get("tariffId") || "").slice(0, 60) || undefined,
     guestName: String(formData.get("guestName") || "").trim(),
     guestPhone: String(formData.get("guestPhone") || "").trim(),
     checkIn: String(formData.get("checkIn") || ""),

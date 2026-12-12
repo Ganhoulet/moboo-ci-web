@@ -46,8 +46,8 @@ export default async function BookingDetail({ params }: { params: { key: string 
         </div>
         <StageSteps stage={b.stage} kind={b.kind} />
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-          <div><dt className="text-muted">{b.kind === "stay" ? "Arrivée" : "Début"}</dt><dd className="font-semibold text-ink">{frDay(b.start)}</dd></div>
-          <div><dt className="text-muted">{b.kind === "stay" ? "Départ" : "Fin"}</dt><dd className="font-semibold text-ink">{frDay(b.end)}</dd></div>
+          <div><dt className="text-muted">{b.end === b.start ? "Date" : b.kind === "stay" ? "Arrivée" : "Début"}</dt><dd className="font-semibold text-ink">{frDay(b.start)}</dd></div>
+          {b.end !== b.start ? <div><dt className="text-muted">{b.kind === "stay" ? "Départ" : "Fin"}</dt><dd className="font-semibold text-ink">{frDay(b.end)}</dd></div> : null}
           <div><dt className="text-muted">{b.kind === "stay" ? "Voyageurs" : "Invités"}</dt><dd className="font-semibold text-ink">{b.guests}{b.nights ? ` · ${b.nights} nuit${b.nights > 1 ? "s" : ""}` : ""}</dd></div>
           {b.amount ? <div><dt className="text-muted">Montant total</dt><dd className="font-semibold text-ink">{fcfa(b.amount)}</dd></div> : <div><dt className="text-muted">Montant</dt><dd className="text-ink">Devis envoyé par le propriétaire</dd></div>}
           {b.expectedArrivalTime ? <div><dt className="text-muted">Arrivée prévue</dt><dd className="font-semibold text-ink">vers {b.expectedArrivalTime}</dd></div> : null}

@@ -1,3 +1,4 @@
+import { formulasOf, formulaText } from "@/lib/formulas";
 import { ConversionSignals } from "@/components/conversion-signals";
 import { AdSlot } from "@/components/ad-slot";
 import { zoneKey } from "@/lib/ads";
@@ -69,7 +70,7 @@ export default async function ResidencePage({ params, searchParams }: { params: 
 
   // Logements réservables + dates occupées (calendrier), récupérées côté serveur.
   const bookable: BookableApt[] = apts.map((a) => ({
-    id: a.id, type: apartmentLabel(a.type), nightlyPrice: num(a.nightlyPrice), pricingRules: a.pricingRules ?? [],
+    id: a.id, type: apartmentLabel(a.type), nightlyPrice: num(a.nightlyPrice), pricingRules: a.pricingRules ?? [], formulas: formulasOf(a.tariffs),
   }));
   const occupiedByApt: Record<string, OccupiedRange[]> = {};
   const [similar, reviews, check] = await Promise.all([
@@ -236,6 +237,7 @@ export default async function ResidencePage({ params, searchParams }: { params: 
                     num(a.monthlyPrice) ? `${formatXOF(a.monthlyPrice)} / mois` : null,
                     ...rulesText(num(a.nightlyPrice), a.pricingRules, formatXOF),
                   ].filter(Boolean);
+                  const formulas = formulasOf(a.tariffs);
                   return (
                     <div key={a.id} className="flex items-center gap-4 p-4">
                       {cover ? (
@@ -245,6 +247,9 @@ export default async function ResidencePage({ params, searchParams }: { params: 
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold text-ink">{apartmentLabel(a.type)}</p>
                         <p className="truncate text-sm text-muted">{details.length ? details.join(" · ") : "Logement meublé"}</p>
+                        {formulas.length ? (
+                          <p className="mt-1 text-sm text-slate-700">{formulas.map((f) => formulaText(f, formatXOF)).join(" · ")}</p>
+                        ) : null}
                       </div>
                       <p className="shrink-0 text-right font-bold text-ink">
                         {formatXOF(a.nightlyPrice)}

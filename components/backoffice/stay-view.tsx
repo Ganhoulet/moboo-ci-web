@@ -29,7 +29,7 @@ export function StayView({ s, review }: { s: StayDetail; review?: React.ReactNod
         <div>
           <Link href="/admin/reservations?kind=stay" className="text-sm text-brand-800 hover:underline">← Réservations</Link>
           <h1 className="font-display text-2xl font-extrabold text-ink">{s.place.name}{s.place.apartment ? ` · ${s.place.apartment}` : ""}</h1>
-          <p className="text-sm text-muted">{s.ref} · {STATUS[s.status] ?? s.status} · {day(s.checkIn)} → {day(s.checkOut)} ({s.nights} nuit{s.nights > 1 ? "s" : ""}, {s.persons} pers.){s.expectedArrivalTime ? ` · arrivée vers ${s.expectedArrivalTime}` : ""}</p>
+          <p className="text-sm text-muted">{s.ref} · {STATUS[s.status] ?? s.status} · {s.formula ? `${day(s.checkIn)} (${s.formula}, ` : `${day(s.checkIn)} → ${day(s.checkOut)} (${s.nights} nuit${s.nights > 1 ? "s" : ""}, `}{s.persons} pers.){s.expectedArrivalTime ? ` · arrivée vers ${s.expectedArrivalTime}` : ""}</p>
         </div>
         {s.dispute ? <Link href={`/admin/litiges/${s.dispute.id}`} className="rounded-full bg-violet-100 px-3 py-1 text-sm font-semibold text-violet-800">Litige {s.dispute.number}</Link> : null}
       </div>

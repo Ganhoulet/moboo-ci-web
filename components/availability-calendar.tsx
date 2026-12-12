@@ -27,9 +27,12 @@ export function AvailabilityCalendar({
   occupied,
   onChange,
   labels,
+  single = false,
 }: {
   occupied: OccupiedRange[];
   onChange?: (sel: CalendarSelection) => void;
+  /** Journée, demi-journée : une seule date (le départ est le lendemain pour le moteur). */
+  single?: boolean;
   /** Textes d'aide (espaces : date de l'événement plutôt qu'arrivée / départ). */
   labels?: { start: string; end: string; range: (n: number) => string };
 }) {
@@ -76,7 +79,10 @@ export function AvailabilityCalendar({
 
   const pick = (iso: string) => {
     setLost(false);
-    if (!checkIn || checkOut) {
+    if (single) {
+      const next = new Date(`${iso}T00:00:00`); next.setDate(next.getDate() + 1);
+      setCheckIn(iso); setCheckOut(toISO(next)); emit(iso, toISO(next));
+    } else if (!checkIn || checkOut) {
       setCheckIn(iso); setCheckOut(null); emit(iso, null);
     } else if (iso <= checkIn) {
       setCheckIn(iso); emit(iso, null);
@@ -135,7 +141,7 @@ export function AvailabilityCalendar({
           const occ = isOccupied(iso);
           const disabled = past || occ;
           const isIn = iso === checkIn;
-          const isOut = iso === checkOut;
+          const isOut = !single && iso === checkOut;
           const inRange = checkIn && checkOut && iso > checkIn && iso < checkOut;
           const selected = isIn || isOut;
           return (

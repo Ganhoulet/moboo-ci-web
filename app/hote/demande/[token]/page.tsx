@@ -5,7 +5,7 @@ import { DecisionForm } from "./decision-form";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Demande de réservation", robots: { index: false, follow: false } };
 
-interface View { place: string; guestName: string; dates: string; nights: number; total: number; deposit: number; state: string }
+interface View { place: string; guestName: string; dates: string; nights: number; formula?: string | null; total: number; deposit: number; state: string }
 
 /** Lien reçu par l'hôte : la demande, puis Accepter ou Refuser (sans ouvrir l'application). */
 export default async function HostDecisionPage({ params, searchParams }: { params: { token: string }; searchParams: { choix?: string } }) {
@@ -26,7 +26,7 @@ export default async function HostDecisionPage({ params, searchParams }: { param
             <h1 className="mt-1 font-display text-2xl font-extrabold text-ink">{v.place}</h1>
             <dl className="mt-4 space-y-2 text-[15px]">
               <div className="flex justify-between gap-3"><dt className="text-slate-600">Voyageur</dt><dd className="font-semibold text-ink">{v.guestName}</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-slate-600">Dates</dt><dd className="text-right font-semibold text-ink">{v.dates} · {v.nights} nuit{v.nights > 1 ? "s" : ""}</dd></div>
+              <div className="flex justify-between gap-3"><dt className="text-slate-600">Dates</dt><dd className="text-right font-semibold text-ink">{v.dates}{v.formula ? "" : ` · ${v.nights} nuit${v.nights > 1 ? "s" : ""}`}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-slate-600">Total du séjour</dt><dd className="font-semibold text-ink">{formatXOF(v.total)}</dd></div>
               <div className="flex justify-between gap-3"><dt className="text-slate-600">Acompte payé par le voyageur</dt><dd className="font-semibold text-ink">{formatXOF(v.deposit)}</dd></div>
             </dl>

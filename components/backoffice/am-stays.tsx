@@ -5,7 +5,7 @@ import { ConfirmArrival, SendArrivalGuide } from "@/components/backoffice/am-ui"
 
 export interface TrackedStep { key: string; label: string; at: string | null; done: boolean; note?: string | null }
 export interface TrackedStay {
-  key: string; ref: string; status: string; title: string; place: string; start: string; end: string; nights: number;
+  key: string; ref: string; status: string; title: string; place: string; start: string; end: string; nights: number; formula?: string | null;
   money: { total: number; deposit: number; commission: number; hostPart: number; refunded: number; balanceOnSite: number };
   escrow: { status: string; payoutStatus: string };
   steps: TrackedStep[]; current: string; payoutDue: string | null;
@@ -52,7 +52,7 @@ export function TrackedStayCard({ s, releaseDelayHours = 48, review }: { s: Trac
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="font-bold text-ink">{s.title} <span className="text-xs font-normal text-muted">{s.ref}</span></h3>
-          <p className="text-sm text-slate-600">{s.place ? `${s.place} · ` : ""}{s.start} → {s.end} · {s.nights} nuit{s.nights > 1 ? "s" : ""}{s.managerName ? ` · suivi par ${s.managerName}` : ""}</p>
+          <p className="text-sm text-slate-600">{s.place ? `${s.place} · ` : ""}{s.formula ? `${s.start} · ${s.formula}` : `${s.start} → ${s.end} · ${s.nights} nuit${s.nights > 1 ? "s" : ""}`}{s.managerName ? ` · suivi par ${s.managerName}` : ""}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {s.alert ? <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">⚠ {s.alert}</span> : null}
