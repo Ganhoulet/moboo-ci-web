@@ -17,9 +17,13 @@ export function firebaseConfigFrom(auth: {
 
 /** Même règle que l'API : numéro local ivoirien → +225, sinon indicatif déjà présent. */
 export function toE164(raw: string): string | null {
-  const d = raw.replace(/[^0-9]/g, "");
+  const s = raw.trim();
+  let d = s.replace(/[^0-9]/g, "");
   if (d.length < 8) return null;
-  return d.startsWith("225") ? `+${d}` : `+225${d}`;
+  const intl = s.startsWith("+") || d.startsWith("00");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.startsWith("225") || intl) return d.length <= 15 ? `+${d}` : null;
+  return `+225${d}`;
 }
 
 type Confirmation = { confirm: (code: string) => Promise<{ user: { getIdToken: () => Promise<string> } }> };

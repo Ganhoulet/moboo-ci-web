@@ -141,6 +141,9 @@ export function SignupWizard({
     email: d.email.trim() || undefined,
   }), [d]);
 
+  // Agents, agences, propriétaires, hôtes : numéro ivoirien (mobile money). Clients : tout pays.
+  const proPhone = !!d.accountType && d.accountType !== "particulier";
+
   function validate(s: number): string | null {
     if (s === 0 && !d.accountType) return "Choisissez votre profil pour continuer.";
     if (s === 1 && def) {
@@ -156,6 +159,11 @@ export function SignupWizard({
       if (def?.emailRequired && !advertiser && !d.email.trim()) return "L'e-mail est requis pour un compte professionnel.";
       if (d.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email.trim())) return "Adresse e-mail invalide.";
       if (avail.email === false) return "Cette adresse e-mail est déjà utilisée.";
+    }
+    if (s === 3) {
+      const ph = d.phone.trim();
+      if (ph.replace(/[^0-9]/g, "").length < 8) return "Entrez votre numéro de téléphone.";
+      if (proPhone && /^(\+|00)/.test(ph) && !/^(\+|00)\s*225/.test(ph)) return "Les comptes professionnels utilisent un numéro de Côte d’Ivoire (+225), celui du mobile money.";
     }
     return null;
   }
@@ -362,7 +370,7 @@ export function SignupWizard({
           <>
             <StepTitle title="Votre numéro de téléphone" sub="Il sert à vous connecter : pas de mot de passe à retenir." />
             <Field label="Numéro (WhatsApp de préférence)">
-              <PhoneInput className="text-lg tracking-wide" value={d.phone} onValue={(v) => set({ phone: v })}
+              <PhoneInput key={proPhone ? "ci" : "monde"} ciOnly={proPhone} className="text-lg tracking-wide" value={d.phone} onValue={(v) => set({ phone: v })}
                 onKeyDown={(e) => { if (e.key === "Enter") next(); }} />
             </Field>
             <p className="mt-2 text-xs text-muted">Vous recevrez un code à 6 chiffres par {firebase ? "SMS" : otpChannel === "whatsapp" ? "WhatsApp, sinon par SMS ou e-mail" : otpChannel === "sms" ? "SMS" : "WhatsApp ou SMS"}.</p>
