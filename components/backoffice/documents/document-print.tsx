@@ -50,14 +50,7 @@ async function printIsolated(sheets: HTMLElement, paper: string, title: string) 
   d.write(isolatedDocHtml(sheets, paper, title));
   d.close();
   await new Promise((r) => (d.readyState === "complete" ? r(null) : frame.addEventListener("load", () => r(null), { once: true })));
-  await waitForFonts(d);
-  await Promise.race([
-    Promise.all([
-      d.fonts?.ready,
-      ...Array.from(d.images).map((i) => (i.complete ? null : new Promise((r) => { i.onload = i.onerror = r; }))),
-    ]),
-    new Promise((r) => setTimeout(r, 15000)),
-  ]);
+  await waitForSheets(d);
   const cleanup = () => setTimeout(() => frame.remove(), 1000);
   w.addEventListener("afterprint", cleanup, { once: true });
   w.focus();
@@ -65,17 +58,61 @@ async function printIsolated(sheets: HTMLElement, paper: string, title: string) 
   setTimeout(() => frame.isConnected && frame.remove(), 120000);
 }
 
-/** Aperçu complet et export PDF par l'impression du navigateur (format exact, marges nulles, couleurs gardées). */
+/** Attend les polices et les images d'une page de feuilles, pour ne rien imprimer d'incomplet. */
+async function waitForSheets(d: Document) {
+  await waitForFonts(d);
+  await Promise.race([
+    Promise.all(Array.from(d.images).map((i) => (i.complete ? null : new Promise((r) => { i.onload = i.onerror = r; })))),
+    new Promise((r) => setTimeout(r, 15000)),
+  ]);
+}
+
+/** Aperçu complet, téléchargement du PDF fabriqué par le serveur, et impression par le navigateur en secours. */
 export function DocumentPrint({ doc }: { doc: DocFull }) {
   const paper = `${doc.format} ${doc.data.settings.landscape ? "landscape" : "portrait"}`;
   const root = useRef<HTMLDivElement>(null);
   const [over, setOver] = useState<number[]>([]);
-  const [busy, setBusy] = useState(false);
-  const exportPdf = async () => {
-    if (!root.current || busy) return;
-    setBusy(true);
-    try { await printIsolated(root.current, paper, document.title); } finally { setBusy(false); }
+  const [busy, setBusy] = useState<"pdf" | "print" | null>(null);
+  const [pdfError, setPdfError] = useState(false);
+  const download = async () => {
+    if (busy) return;
+    setBusy("pdf");
+    setPdfError(false);
+    try {
+      const r = await fetch(`/admin/documents/${encodeURIComponent(doc.id)}/pdf`, { cache: "no-store" });
+      if (!r.ok || !r.headers.get("content-type")?.includes("pdf")) throw new Error(String(r.status));
+      const url = URL.createObjectURL(await r.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${document.title.replace(/[\\/:*?"<>|]+/g, "-")}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch {
+      setPdfError(true);
+    } finally {
+      setBusy(null);
+    }
   };
+  const print = async () => {
+    if (!root.current || busy) return;
+    setBusy("print");
+    try { await printIsolated(root.current, paper, document.title); } finally { setBusy(null); }
+  };
+  // Appelé par le serveur (lib/documents/pdf.ts) : ne laisse que les feuilles dans la page, polices et images chargées.
+  useEffect(() => {
+    const w = window as unknown as { __mdocPdf?: () => Promise<void> };
+    w.__mdocPdf = async () => {
+      const html = isolatedDocHtml(root.current!, paper, `${doc.title} - édition ${doc.edition}`);
+      document.open();
+      document.write(html);
+      document.close();
+      await new Promise((r) => (document.readyState === "complete" ? r(null) : window.addEventListener("load", () => r(null), { once: true })));
+      await waitForSheets(document);
+    };
+    return () => { delete w.__mdocPdf; };
+  }, [doc, paper]);
   const toc = useMemo(() => buildToc(doc.data.pages), [doc.data.pages]);
 
   useEffect(() => {
@@ -121,8 +158,10 @@ export function DocumentPrint({ doc }: { doc: DocFull }) {
       <div className="mdoc-toolbar mb-4 flex flex-wrap items-center gap-3 rounded-lg bg-white p-3 shadow-sm ring-1 ring-slate-200">
         <Link href={`/admin/documents/${doc.id}`} className="text-sm text-brand-700 hover:underline">← Revenir à l’éditeur</Link>
         <span className="text-sm font-semibold text-ink">{doc.title} · {doc.data.pages.length} pages · {doc.format}{doc.data.settings.landscape ? " paysage" : ""}</span>
-        <button type="button" onClick={exportPdf} disabled={busy} className="ml-auto rounded-md bg-brand-700 px-5 py-2 text-sm font-bold text-white hover:bg-brand-800 disabled:opacity-60">{busy ? "Préparation…" : "Exporter en PDF"}</button>
-        <p className="w-full text-xs text-muted">Dans la fenêtre qui s’ouvre, choisissez la destination « Enregistrer au format PDF ». Le document est imprimé seul, au format {doc.format}, sans les menus du back-office. Utilisez Chrome pour un rendu identique.</p>
+        <button type="button" onClick={print} disabled={!!busy} className="ml-auto rounded-md px-4 py-2 text-sm font-semibold text-ink ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-60">{busy === "print" ? "Préparation…" : "Imprimer"}</button>
+        <button type="button" onClick={download} disabled={!!busy} className="rounded-md bg-brand-700 px-5 py-2 text-sm font-bold text-white hover:bg-brand-800 disabled:opacity-60">{busy === "pdf" ? "Préparation du PDF…" : "Télécharger le PDF"}</button>
+        <p className="w-full text-xs text-muted">Le PDF est préparé par Moboo au format {doc.format} : il est identique dans tous les navigateurs (jusqu’à une minute pour un long document). Pour une impression papier, ouvrez ce PDF puis imprimez-le : la fenêtre d’impression de Safari décale les pages.</p>
+        {pdfError ? <p role="alert" className="w-full rounded bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">Le PDF n’a pas pu être préparé. Réessayez, ou ouvrez cette page dans Chrome, cliquez sur « Imprimer » et choisissez « Enregistrer au format PDF ».</p> : null}
         {over.length ? <p role="alert" className="w-full rounded bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">Contenu coupé en page {over.join(", ")} : revenez à l’éditeur pour le raccourcir ou le répartir sur une nouvelle page.</p> : null}
       </div>
       <div ref={root} className="mdoc mdoc-sheets">
