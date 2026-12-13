@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ARRIVAL_GUIDE_URL, fcfa, since } from "@/lib/am";
-import { addActivityAction, assignAction, bookingContactAction, changeDatesAction, confirmArrivalAction, confirmBookingAction, declineBookingAction, disputeReplyAction, sendPaymentLinkAction, taskDoneAction } from "@/app/admin/comptes/actions";
+import { addActivityAction, addHostPhoneAction, assignAction, bookingContactAction, changeDatesAction, confirmArrivalAction, confirmBookingAction, declineBookingAction, disputeReplyAction, sendPaymentLinkAction, taskDoneAction } from "@/app/admin/comptes/actions";
 import { Icon } from "@/components/team-icons";
 
 const input = "w-full rounded-md border border-slate-300 px-2.5 py-1.5 text-sm focus:border-brand-600 focus:outline-none";
@@ -95,6 +95,26 @@ export interface PendingBooking {
 
 const OUTCOME: Record<string, string> = { joint: "Joint", sans_reponse: "Sans réponse", rappeler: "À rappeler", interesse: "Intéressé", pas_interesse: "Pas intéressé", confirme: "Confirmée", refuse: "Refusée" };
 
+/** Hôte sans aucun numéro : l'équipe saisit celui qu'elle a obtenu, il sert ensuite partout. */
+export function AddHostPhone({ orgId }: { orgId: string }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [open, setOpen] = useState(false);
+  const [phone, setPhone] = useState("");
+  const [error, setError] = useState("");
+  if (!open) return <button type="button" onClick={() => setOpen(true)} className="rounded-full bg-brand-800 px-3 py-1 text-xs font-bold text-white">+ Ajouter le numéro</button>;
+  return (
+    <form className="w-full space-y-1.5" onSubmit={(e) => { e.preventDefault(); start(async () => { const r = await addHostPhoneAction(orgId, phone); if (r.ok) { setError(""); setOpen(false); router.refresh(); } else setError(r.error ?? "Enregistrement impossible."); }); }}>
+      <div className="flex gap-2">
+        <input className={input} type="tel" inputMode="tel" autoFocus aria-label="Numéro de l’hôte" placeholder="07 08 09 10 11" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <button type="submit" disabled={pending || !phone.trim()} className="shrink-0 rounded-md bg-brand-800 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50">{pending ? "…" : "Enregistrer"}</button>
+        <button type="button" onClick={() => { setOpen(false); setError(""); }} className="shrink-0 text-xs font-semibold text-muted hover:underline">Annuler</button>
+      </div>
+      {error ? <p className="text-xs text-red-600">{error}</p> : <p className="text-[11px] text-muted">Le client le recevra aussi après son paiement. L’ajout est noté à votre nom.</p>}
+    </form>
+  );
+}
+
 /** Carte d'une demande en attente de l'hôte : appeler, noter, confirmer ou refuser pour lui. */
 export function PendingBookingCard({ b }: { b: PendingBooking }) {
   const router = useRouter();
@@ -131,6 +151,7 @@ export function PendingBookingCard({ b }: { b: PendingBooking }) {
             {!b.host.phone && b.host.email ? <a href={`mailto:${b.host.email}`} className="rounded-full px-3 py-1 text-xs font-semibold text-brand-800 ring-1 ring-slate-300">E-mail : {b.host.email}</a> : null}
             {hostWa ? <a href={`https://wa.me/${hostWa}?text=${waText}`} target="_blank" rel="noreferrer" onClick={() => bookingContactAction(b.key, "whatsapp", "", "Message WhatsApp à l’hôte")} className="rounded-full bg-[#25D366] px-3 py-1 text-xs font-bold text-white">WhatsApp</a> : null}
             {b.host.id ? <Link href={`/admin/comptes/${b.host.kind}/${b.host.id}`} className="rounded-full px-3 py-1 text-xs font-semibold text-brand-800 ring-1 ring-slate-300">Fiche de suivi</Link> : null}
+            {!b.host.phone && b.kind === "stay" && b.host.id ? <AddHostPhone orgId={b.host.id} /> : null}
           </div>
           {b.host.phone && b.host.phoneFrom && b.host.phoneFrom !== "fiche de la résidence" ? <p className="mt-1 text-[11px] text-muted">Numéro trouvé dans : {b.host.phoneFrom}</p> : null}
         </div>

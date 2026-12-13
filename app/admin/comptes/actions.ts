@@ -40,6 +40,10 @@ export async function confirmArrivalAction(key: string, reason: string): Promise
 export async function bookingContactAction(key: string, type: "call" | "whatsapp", outcome: string, body = ""): Promise<R> {
   return send(`/bookings/${encodeURIComponent(key)}/contact`, "POST", { type, outcome, body });
 }
+/** Numéro d'un hôte Moboo Resi qui n'en a aucun (contact seulement, tracé). */
+export async function addHostPhoneAction(orgId: string, phone: string): Promise<R> {
+  return send(`/accounts/org/${encodeURIComponent(orgId)}/phone`, "POST", { phone });
+}
 export async function addActivityAction(kind: string, id: string, input: { type: string; body: string; outcome?: string; dueAt?: string }): Promise<R> {
   return send(`/accounts/${kind}/${encodeURIComponent(id)}/activities`, "POST", input);
 }
