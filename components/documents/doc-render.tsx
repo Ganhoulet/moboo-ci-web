@@ -179,6 +179,7 @@ function render(b: Block, ctx: Ctx): ReactNode {
         {b.checks.filter(Boolean).map((c, i) => <p key={i} className="fchk"><span className="tick" /><Rich t={c} /></p>)}
         {b.fields.length ? <table><tbody>{b.fields.map((f, i) => <tr key={i}><td>{f}</td><td /></tr>)}</tbody></table> : null}
         {b.signs.length ? <div className="signs">{b.signs.map((g, i) => <div key={i}><p className="bt">{g.title}</p><p className="small muted">{g.sub}</p><div className="sbox" /></div>)}</div> : null}
+        {b.ruled ? <div className="ruled" /> : null}
         {b.note ? <p className="small muted fnote">{fillVars(b.note, ctx.meta)}</p> : null}
       </div>
     );

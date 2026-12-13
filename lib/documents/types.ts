@@ -49,7 +49,7 @@ export type TimelineBlock = B<"timeline"> & { items: { when: string; title: stri
 export type FlowBlock = B<"flow"> & { items: { label: string; sub: string; accent: boolean }[] };
 export type PillarsBlock = B<"pillars"> & { items: { tag: string; accent: boolean; title: string; text: string }[] };
 export type StoryBlock = B<"story"> & { label: string; title: string; text: string };
-export type FormBlock = B<"form"> & { title: string; checks: string[]; fields: string[]; signs: { title: string; sub: string }[]; note: string };
+export type FormBlock = B<"form"> & { title: string; checks: string[]; fields: string[]; signs: { title: string; sub: string }[]; note: string; ruled?: boolean };
 export type ZoneStatsBlock = B<"zoneStats"> & { locked: boolean; items: { value: string; label: string }[] };
 export type ZonePricesBlock = B<"zonePrices"> & { locked: boolean; tx: "rent" | "sale"; title: string; entry: boolean; rows: ZonePrice[] };
 export type ZoneListingsBlock = B<"zoneListings"> & { locked: boolean; source: "rent" | "sale" | "deals"; limit: number; items: ZoneItem[] };
@@ -67,8 +67,9 @@ export interface DocPage { id: string; section: string; noChrome?: boolean; bloc
 /**
  * brandPro : le logo Moboo Pro s'affiche à côté de Moboo.ci (en-têtes, couverture, dos).
  * theme « resi » : logo Moboo Resi, noir et blanc avec touches orange. landscape : pages en paysage (présentation).
+ * largeText : texte agrandi (livre imprimé, lecture sur téléphone).
  */
-export interface DocSettings { footer: string; author: string; zoneName?: string; brandPro?: boolean; theme?: "moboo" | "resi"; landscape?: boolean }
+export interface DocSettings { footer: string; author: string; zoneName?: string; brandPro?: boolean; theme?: "moboo" | "resi"; landscape?: boolean; largeText?: boolean }
 export interface DocData { settings: DocSettings; pages: DocPage[] }
 
 export interface DocMeta {

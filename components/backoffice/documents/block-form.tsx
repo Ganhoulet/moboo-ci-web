@@ -309,6 +309,7 @@ export function BlockForm({ b, onChange }: { b: Block; onChange: (patch: Partial
       <Lines label="Cases à cocher" value={b.checks} onChange={(checks) => set({ checks })} />
       <Lines label="Champs à remplir" value={b.fields} onChange={(fields) => set({ fields })} />
       <Items label="Cadres de signature" items={b.signs} onChange={(signs) => set({ signs })} make={() => ({ title: "", sub: "" })} render={(g, s) => <div className="space-y-1"><Text label="Titre" value={g.title} onChange={(title) => s({ ...g, title })} /><Text label="Précision" value={g.sub} onChange={(sub) => s({ ...g, sub })} /></div>} />
+      <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!!b.ruled} onChange={(e) => set({ ruled: e.target.checked })} /> Ajouter des lignes pour écrire</label>
       <Text label="Note en bas" value={b.note} onChange={(note) => set({ note })} />
     </>;
     case "kpis": return <Items label="Chiffres" items={b.items} onChange={(items) => set({ items })} make={() => ({ value: "", label: "" })} render={(k, s) => <div className="space-y-1"><Text label="Chiffre" value={k.value} onChange={(value) => s({ ...k, value })} /><Text label="Libellé" value={k.label} onChange={(label) => s({ ...k, label })} /></div>} />;
