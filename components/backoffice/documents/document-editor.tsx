@@ -179,6 +179,7 @@ export function DocumentEditor({ doc, zones }: { doc: DocFull; zones: ZoneOption
           <Field label="Style"><select value={data.settings.theme ?? "moboo"} onChange={(e) => change((d) => ({ ...d, settings: { ...d.settings, theme: e.target.value as "moboo" | "resi" } }))} className={inputCls}><option value="moboo">Moboo (bleu)</option><option value="resi">Moboo Resi (noir et orange)</option></select></Field>
           <Field label="Orientation"><select value={data.settings.landscape ? "landscape" : "portrait"} onChange={(e) => change((d) => ({ ...d, settings: { ...d.settings, landscape: e.target.value === "landscape" } }))} className={inputCls}><option value="portrait">Portrait</option><option value="landscape">Paysage (présentation)</option></select></Field>
           <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!!data.settings.brandPro} onChange={(e) => change((d) => ({ ...d, settings: { ...d.settings, brandPro: e.target.checked } }))} /> Afficher aussi le logo Moboo Pro</label>
+          <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!!data.settings.largeText} onChange={(e) => change((d) => ({ ...d, settings: { ...d.settings, largeText: e.target.checked } }))} /> Texte agrandi (livre)</label>
         </div>
       </div>
 

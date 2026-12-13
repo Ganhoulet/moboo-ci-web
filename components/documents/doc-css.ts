@@ -220,6 +220,7 @@ ul.why, ol.why { padding-left: 4.5mm; }
 .dform td:first-child { width: 48mm; font-weight: 600; color: #334155; }
 .dform .signs { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin-top: 8mm; }
 .dform .sbox { height: 28mm; border: .3mm dashed #94a3b8; border-radius: 2mm; }
+.dform .ruled { height: 34mm; margin-top: 1mm; background: repeating-linear-gradient(to bottom, transparent 0 8.2mm, #cbd5e1 8.2mm 8.5mm); }
 .dform .fnote { margin-top: 4mm; }
 .toc.compact { margin-top: 2mm; }
 .toc.compact li { padding: .55mm 0; font-size: 9.6pt; }
@@ -294,6 +295,16 @@ const RESI = `
 .gal figcaption { text-align: center; color: #3f3f46; font-size: 8.4pt; }
 `;
 
+/** Texte agrandi : les pages se lisent comme un livre, la dernière fiche à lignes occupe le bas de la page. */
+const LARGE = `
+.pc { display: flex; flex-direction: column; gap: 1.2mm; }
+.pc > * { zoom: 1.2; flex: none; min-width: 0; }
+h3 { margin-top: 3mm; margin-bottom: 1.2mm; }
+.pc > .dform:last-child:has(.ruled) { flex: 1 1 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.toc.compact { columns: 2; column-gap: 8mm; } .toc.compact li { break-inside: avoid; } .toc.compact li.l0 { break-after: avoid; margin-top: 1.6mm; line-height: 1.25; } .toc.compact li.l1 { line-height: 1.45; }
+.pc > .dform:last-child .ruled { flex: 1; height: auto; min-height: 0; }
+`;
+
 /** Présentation en paysage : couverture et dos en deux colonnes, texte un peu plus grand. */
 const LANDSCAPE = `
 .page { font-size: 11.5pt; }
@@ -318,12 +329,12 @@ h2 { font-size: 25pt; } .lead { font-size: 12.5pt; }
 .qrb { font-size: 11pt; }
 `;
 
-export interface DocLook { theme?: "moboo" | "resi"; landscape?: boolean }
+export interface DocLook { theme?: "moboo" | "resi"; landscape?: boolean; largeText?: boolean }
 
 export function docCss(format: DocFormat, look: DocLook = {}): string {
   const p = PAPER[format];
   const a5 = format === "A5";
-  const extra = (look.theme === "resi" ? RESI : "") + (look.landscape ? LANDSCAPE : "");
+  const extra = (look.theme === "resi" ? RESI : "") + (look.landscape ? LANDSCAPE : "") + (look.largeText ? LARGE : "");
   const body = (a5 ? scaled(BASE, 0.95, 0.72) + A5_EXTRA : BASE) + (a5 ? scaled(extra, 0.8, 0.72) : extra);
   const [w, h] = look.landscape ? [p.h, p.w] : [p.w, p.h];
   return `${scope(body)}\n.mdoc .page { width: ${w}mm; height: ${h}mm; }`;
