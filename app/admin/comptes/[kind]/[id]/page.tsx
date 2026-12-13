@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSession } from "@/lib/session";
-import { ActivityForm, AssignControl, ChangeDates, DisputeReply, TaskCheck } from "@/components/backoffice/am-ui";
+import { ActivityForm, AddHostPhone, AssignControl, ChangeDates, DisputeReply, TaskCheck } from "@/components/backoffice/am-ui";
 import { fcfa } from "@/lib/am";
 import { RecoList } from "@/components/backoffice/am-reco";
 import { AccessPanel } from "@/components/backoffice/am-access";
@@ -48,11 +48,13 @@ export default async function AmAccount({ params, searchParams }: { params: { ki
           <p className="text-xs text-muted">Inscrit le {new Date(p.createdAt).toLocaleDateString("fr-FR")}{p.lastLoginAt ? ` · dernière connexion ${new Date(p.lastLoginAt).toLocaleDateString("fr-FR")}` : ""}{p.verified ? " · ✓ vérifié" : ""}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {p.phone ? <a href={`tel:${p.phone}`} className="rounded-full bg-brand-800 px-3 py-1.5 text-sm font-bold text-white"><Icon name="phone" size={15} className="mr-1 inline-block -mt-0.5" />{p.phone}</a> : null}
+            {!p.phone && d.kind === "org" ? <><span className="self-center text-sm text-red-600">Aucun numéro enregistré</span><AddHostPhone orgId={d.id} /></> : null}
             {wa ? <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className="rounded-full bg-[#25D366] px-3 py-1.5 text-sm font-bold text-white">WhatsApp</a> : null}
             {p.adminHref ? <Link href={p.adminHref} className="rounded-full px-3 py-1.5 text-sm font-semibold text-brand-800 ring-1 ring-slate-300">Fiche 360° du compte</Link> : null}
             {p.publicHref ? <Link href={p.publicHref} target="_blank" className="rounded-full px-3 py-1.5 text-sm font-semibold text-brand-800 ring-1 ring-slate-300">Page publique ↗</Link> : null}
             {(p.residences ?? p.espaces ?? []).map((r: any) => <Link key={r.id} href={r.href} target="_blank" className="rounded-full px-3 py-1.5 text-sm font-semibold text-brand-800 ring-1 ring-slate-300">{r.name} ↗</Link>)}
           </div>
+          {p.phone && p.phoneFrom && p.phoneFrom !== "fiche de la résidence" ? <p className="mt-1 text-xs text-muted">Numéro trouvé dans : {p.phoneFrom}</p> : null}
         </div>
         <div className="w-full max-w-xs">
           <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">Account manager</p>
