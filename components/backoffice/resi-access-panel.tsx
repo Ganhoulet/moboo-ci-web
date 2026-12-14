@@ -17,8 +17,8 @@ const CHANNELS: { key: AccessChannel; label: string }[] = [
   { key: "whatsapp", label: "WhatsApp" }, { key: "sms", label: "SMS" }, { key: "email", label: "E-mail" }, { key: "none", label: "Je l’envoie moi-même" },
 ];
 const ACTION: Record<string, { label: string; cls: string }> = {
-  create: { label: "Nouvelle résidence", cls: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
-  move: { label: "Rattachée au client", cls: "bg-sky-50 text-sky-800 ring-sky-200" },
+  create: { label: "À créer", cls: "bg-emerald-50 text-emerald-800 ring-emerald-200" },
+  move: { label: "À rattacher", cls: "bg-sky-50 text-sky-800 ring-sky-200" },
   already: { label: "Déjà présente", cls: "bg-slate-100 text-slate-700 ring-slate-200" },
   skip: { label: "Reste en annonce", cls: "bg-amber-50 text-amber-800 ring-amber-200" },
 };
@@ -125,7 +125,7 @@ export function ResiPanel({ id, resi, emailFake, canManage, phone }: { id: strin
   const [preview, setPreview] = useState<ResiPreview | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [channel, setChannel] = useState<AccessChannel>("whatsapp");
-  const [done, setDone] = useState<{ text: string; access: AccessSent | null; verification: ResiCheck } | null>(null);
+  const [done, setDone] = useState<{ text: string; errors: string[]; access: AccessSent | null; verification: ResiCheck } | null>(null);
   const [check, setCheck] = useState<ResiCheck | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [payout, setPayout] = useState({ method: "WAVE", number: "", name: "" });
@@ -153,6 +153,7 @@ export function ResiPanel({ id, resi, emailFake, canManage, phone }: { id: strin
       const d = r.data.result;
       setDone({
         text: `Activé : ${d.created} résidence(s) créée(s), ${d.moved} rattachée(s), ${d.already} déjà présente(s), ${d.reviews} avis repris.`,
+        errors: d.errors ?? [],
         access: r.data.access, verification: r.data.verification,
       });
       setPreview(null);
@@ -190,6 +191,7 @@ export function ResiPanel({ id, resi, emailFake, canManage, phone }: { id: strin
       {preview ? (
         <div className="space-y-2 rounded-md bg-slate-50 p-3 ring-1 ring-slate-200">
           <p className="font-semibold text-ink">Aperçu avant activation</p>
+          <p className="text-xs text-slate-600">Rien n’est encore fait : cliquez sur « Valider l’activation » en bas pour enregistrer.</p>
           <ul className="space-y-0.5 text-xs text-slate-700">
             <li>• Compte Moboo Resi : {preview.resiUser.status === "existing" ? `existant (${preview.resiUser.via})` : "créé"}</li>
             <li>• Espace propriétaire : {preview.organization.status === "existing" ? "existant" : "créé"} — <strong>{preview.organization.name}</strong></li>
@@ -242,6 +244,7 @@ export function ResiPanel({ id, resi, emailFake, canManage, phone }: { id: strin
       {done ? (
         <div className="space-y-2">
           <p className="font-semibold text-emerald-700">{done.text}</p>
+          {done.errors.map((e) => <p key={e} className="rounded bg-red-50 px-2 py-1 text-xs text-red-700 ring-1 ring-red-200">Pas repris — {e}</p>)}
           {done.access ? <AccessResult r={done.access} /> : null}
           <Checklist v={done.verification} />
         </div>
