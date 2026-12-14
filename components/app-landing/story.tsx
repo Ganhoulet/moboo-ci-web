@@ -3,7 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Phone } from "./phone";
 
-export interface StoryStep { screen: string; alt: string; title: string; text: string; points: string[] }
+export interface StoryStep {
+  screen: string; alt: string; title: string; text: string; points: string[];
+  /** Sur téléphone, montre la capture entière : l'essentiel est en bas de l'écran. */
+  full?: boolean;
+}
 
 /**
  * Visite de l'application. Ordinateur : le téléphone reste à l'écran et change de
@@ -39,8 +43,8 @@ export function AppStory({ steps }: { steps: StoryStep[] }) {
                 ))}
               </ul>
             </div>
-            <div className="mt-8 flex justify-center rounded-[1.75rem] bg-brand-50 px-6 pt-8 lg:hidden">
-              <div className="max-h-[27rem] w-full max-w-[17rem] overflow-hidden px-1 pt-1"><Phone screen={s.screen} alt={s.alt} /></div>
+            <div className={"mt-8 flex justify-center rounded-[1.75rem] bg-brand-50 px-6 pt-8 lg:hidden " + (s.full ? "pb-8" : "")}>
+              <div className={"w-full max-w-[17rem] px-1 pt-1 " + (s.full ? "" : "max-h-[27rem] overflow-hidden")}><Phone screen={s.screen} alt={s.alt} /></div>
             </div>
           </li>
         ))}

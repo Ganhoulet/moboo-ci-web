@@ -31,7 +31,7 @@ const STORY: StoryStep[] = [
     points: ["Vous filtrez par ville, type de bien et surface", "Vous passez de la liste à la grille ou à la carte"],
   },
   {
-    screen: "annonce", alt: "Fiche d’un duplex à louer dans l’application, avec les boutons E-mail, Appelez et WhatsApp",
+    screen: "annonce", full: true, alt: "Fiche d’un duplex à louer dans l’application, avec les boutons E-mail, Appelez et WhatsApp",
     title: "Appelez l’agent qui a publié l’annonce",
     text: "Ouvrez la fiche : photos, loyer, description. En bas de l’écran, un bouton appelle l’agent, un autre lui écrit sur WhatsApp, un autre par e-mail.",
     points: ["Les boutons restent visibles pendant toute la lecture", "Vous partagez la fiche par lien ou par QR code"],
@@ -113,7 +113,7 @@ async function ApplicationContent() {
       "@context": "https://schema.org", "@type": "MobileApplication",
       name: "Moboo.ci", url: SITE_URL + PATH, description: DESCRIPTION, inLanguage: "fr",
       applicationCategory: "LifestyleApplication", operatingSystem: systems.length ? systems.join(", ") : "Android",
-      image: `${SITE_URL}/application/partage.jpg`, screenshot: ["accueil", "recherche", ...STORY.map((s) => s.screen)].map((s) => `${SITE_URL}/application/${s}.webp`),
+      image: `${SITE_URL}/application/partage.jpg`, screenshot: ["accueil", "recherche", "meubles", ...STORY.map((s) => s.screen)].map((s) => `${SITE_URL}/application/${s}.webp`),
       offers: { "@type": "Offer", price: "0", priceCurrency: "XOF" },
       publisher: { "@type": "Organization", name: "Moboo.ci", url: SITE_URL },
       ...(stores.playHref || stores.appleHref ? { installUrl: stores.playHref ?? stores.appleHref } : {}),
@@ -137,7 +137,7 @@ async function ApplicationContent() {
           </div>
 
           <div className="relative mt-10 h-[21rem] sm:h-[27rem] lg:mt-0 lg:row-span-2 lg:h-[43rem] lg:self-start">
-            <Phone screen="louer" alt="" eager sizes="(max-width: 1024px) 46vw, 270px"
+            <Phone screen="meubles" alt="" eager sizes="(max-width: 1024px) 46vw, 270px"
               className="app-rise app-rise-2 !absolute left-[50%] top-10 w-[46%] max-w-[12.5rem] sm:max-w-[15rem] lg:left-auto lg:right-0 lg:top-24 lg:w-[14rem] lg:max-w-none xl:w-[17rem]" />
             <Phone screen="accueil" alt="Accueil de l’application Moboo.ci" eager sizes="(max-width: 1024px) 54vw, 310px"
               className="app-rise !absolute left-[8%] top-0 w-[54%] max-w-[14rem] sm:left-[18%] sm:max-w-[17rem] lg:left-auto lg:right-[10rem] lg:top-4 lg:w-[16rem] lg:max-w-none xl:right-[13.5rem] xl:w-[19.5rem]" />
