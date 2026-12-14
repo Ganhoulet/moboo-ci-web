@@ -260,6 +260,7 @@ export interface SiteAccount {
   businessVerified?: boolean;
   adminRole?: { key: string; name: string } | null; // rôle du back-office
   permissions?: string[];  // permissions du rôle (menu du back-office)
+  team?: { jobTitle: string | null; prefs: { theme: string; menu: string; text: string }; since: string }; // Mon profil (back-office)
 }
 
 /** Profil saisi pendant l'inscription (envoyé à la vérification du code). */

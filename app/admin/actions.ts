@@ -67,7 +67,7 @@ export async function resetSectionAction(section: string): Promise<{ ok: boolean
   return { ok: true, values: data };
 }
 
-export interface AdminUser { id: string; phone: string; firstName: string | null; lastName: string | null; email: string | null; fixed: boolean; twoFactor?: string[]; lastLoginAt?: string | null; role?: string | null; roleName?: string | null }
+export interface AdminUser { id: string; phone: string; firstName: string | null; lastName: string | null; email: string | null; fixed: boolean; twoFactor?: string[]; lastLoginAt?: string | null; role?: string | null; roleName?: string | null; avatarUrl?: string | null; jobTitle?: string | null }
 
 export async function listAdmins(): Promise<{ items: AdminUser[]; pendingPhones: string[]; roles: { key: string; name: string }[] } | null> {
   const { ok, data } = await authedFetch("/site/admin/admins", { method: "GET" });

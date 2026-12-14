@@ -7,7 +7,7 @@ import type { SiteAccount } from "@/lib/api";
 import { COMMUNES } from "@/lib/accounts";
 import { saveProfileAction, uploadImageAction } from "@/app/mon-espace/actions";
 
-async function compressAvatar(file: File): Promise<string> {
+export async function compressAvatar(file: File): Promise<string> {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });

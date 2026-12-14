@@ -161,7 +161,7 @@ export default async function TeamHome() {
       </section>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Link href="/mon-espace/profil" className="rounded-xl bg-white p-4 text-sm ring-1 ring-slate-200 hover:ring-brand-400"><b className="flex items-center gap-2 text-ink"><Icon name="user" size={16} />Mon profil</b><br /><span className="text-muted">Photo, coordonnées et présentation visibles par les clients.</span></Link>
+        <Link href="/equipe/profil" className="rounded-xl bg-white p-4 text-sm ring-1 ring-slate-200 hover:ring-brand-400"><b className="flex items-center gap-2 text-ink"><Icon name="user" size={16} />Mon profil</b><br /><span className="text-muted">Photo, coordonnées, mot de passe et apparence.</span></Link>
         <Link href="/admin/securite" className="rounded-xl bg-white p-4 text-sm ring-1 ring-slate-200 hover:ring-brand-400"><b className="flex items-center gap-2 text-ink"><Icon name="lock" size={16} />Ma sécurité</b><br /><span className="text-muted">Double authentification de votre accès.</span></Link>
       </div>
     </div>

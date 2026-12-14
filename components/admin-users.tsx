@@ -16,9 +16,13 @@ export function AdminUsers({ items, pendingPhones, roles = [] }: { items: AdminU
       <div className="divide-y divide-slate-100 overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-slate-200">
         {items.map((a) => (
           <div key={a.id} className="flex items-center justify-between gap-3 px-4 py-3">
-            <div className="min-w-0">
+            <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-slate-100 text-sm font-bold text-slate-600">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {a.avatarUrl ? <img src={a.avatarUrl} alt="" className="h-full w-full object-cover" /> : (a.firstName || a.lastName || "M").slice(0, 1).toUpperCase()}
+            </span>
+            <div className="min-w-0 flex-1">
               <Link href={`/admin/utilisateurs/${a.id}`} className="block truncate font-semibold text-ink hover:underline">{[a.firstName, a.lastName].filter(Boolean).join(" ") || a.phone}</Link>
-              <p className="truncate text-sm text-muted">{a.phone}{a.email ? ` · ${a.email}` : ""}</p>
+              <p className="truncate text-sm text-muted">{a.jobTitle ? `${a.jobTitle} · ` : ""}{a.phone}{a.email ? ` · ${a.email}` : ""}</p>
               <p className="mt-1 flex flex-wrap items-center gap-2 text-xs">
                 {a.twoFactor?.length
                   ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700">2FA : {a.twoFactor.join(" + ")}</span>
