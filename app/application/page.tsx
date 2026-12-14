@@ -31,7 +31,7 @@ const STORY: StoryStep[] = [
     points: ["Vous filtrez par ville, type de bien et surface", "Vous passez de la liste à la grille ou à la carte"],
   },
   {
-    screen: "annonce", full: true, alt: "Fiche d’un duplex à louer dans l’application, avec les boutons E-mail, Appelez et WhatsApp",
+    screen: "annonce", full: true, alt: "Fiche d’un appartement de 3 pièces à louer à Cocody dans l’application, avec les boutons E-mail, Appelez et WhatsApp",
     title: "Appelez l’agent qui a publié l’annonce",
     text: "Ouvrez la fiche : photos, loyer, description. En bas de l’écran, un bouton appelle l’agent, un autre lui écrit sur WhatsApp, un autre par e-mail.",
     points: ["Les boutons restent visibles pendant toute la lecture", "Vous partagez la fiche par lien ou par QR code"],
