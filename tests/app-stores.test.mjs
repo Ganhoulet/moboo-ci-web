@@ -1,7 +1,7 @@
 // Lancer : npm run test:app-stores
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { storeConfig, checkEarlyAccess, earlyAccessWhatsappUrl, earlyAccessWhatsappText, gmailListForPlay } from "../lib/app-stores.ts";
+import { storeConfig, checkEarlyAccess, earlyAccessWhatsappUrl, earlyAccessWhatsappText, gmailListForPlay, campaignLabel } from "../lib/app-stores.ts";
 
 const PLAY = "https://play.google.com/store/apps/details?id=ci.moboo";
 const APPLE = "https://apps.apple.com/app/id123";
@@ -58,4 +58,10 @@ test("liste des e-mails à inscrire sur Google Play", () => {
     { email: "e@icloud.com", platform: "ios", status: "new" },
   ];
   assert.deepEqual(gmailListForPlay(items), ["a@gmail.com", "b@gmail.com"]);
+});
+
+test("campagne d'origine (utm) résumée pour le back-office", () => {
+  assert.equal(campaignLabel("?utm_source=facebook&utm_medium=video&utm_campaign=decembre-2026"), "Campagne : source=facebook · support=video · campagne=decembre-2026");
+  assert.equal(campaignLabel("?fbclid=abc"), "");
+  assert.equal(campaignLabel("?utm_source=%3Cscript%3E"), "Campagne : source=script");
 });

@@ -452,7 +452,7 @@ export const DEFAULT_CHROME: ChromeContent = {
         { label: "Espace pro", href: "/compte?mode=identifiant" }, { label: "Devenir hôte", href: "https://resi.moboo.ci" },
       ] },
       { title: "Moboo", links: [
-        { label: "Blog", href: "https://moboo.ci/blog" }, { label: "Réserver", href: "/reserver" }, { label: "Mon espace", href: "/mon-espace" },
+        { label: "Blog", href: "https://moboo.ci/blog" }, { label: "Réserver", href: "/reserver" }, { label: "Application mobile", href: "/application" }, { label: "Mon espace", href: "/mon-espace" },
       ] },
       { title: "L’univers Moboo", links: [
         { label: "Moboo Resi", href: "https://resi.moboo.ci" },

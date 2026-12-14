@@ -74,3 +74,9 @@
 @keyframes flashDown { from { background-color: rgb(239 68 68 / 0.35); } to { background-color: transparent; } }
 @keyframes rowIn { from { opacity: 0; transform: translateY(-6px); background-color: rgb(59 130 246 / 0.12); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ticker-track { animation: none !important; } }
+
+/* Page /application : les téléphones montent à l'ouverture. */
+@keyframes appRise { from { opacity: 0; transform: translateY(48px); } to { opacity: 1; transform: none; } }
+.app-rise { animation: appRise .9s cubic-bezier(.2, .8, .2, 1) backwards; }
+.app-rise-2 { animation-delay: .12s; }
+@media (prefers-reduced-motion: reduce) { .app-rise { animation: none; } }

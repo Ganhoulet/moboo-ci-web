@@ -63,3 +63,12 @@ export function gmailListForPlay(items: { email: string; platform: string | null
   }
   return [...out];
 }
+
+const UTM = [["utm_source", "source"], ["utm_medium", "support"], ["utm_campaign", "campagne"], ["utm_content", "visuel"]] as const;
+
+/** Campagne d'origine lue dans l'adresse (« Campagne : source=facebook · campagne=decembre »), vide sans utm. */
+export function campaignLabel(search: string): string {
+  const q = new URLSearchParams(search);
+  const parts = UTM.map(([k, label]) => [label, (q.get(k) ?? "").replace(/[^\p{L}\p{N} ._-]/gu, "").trim().slice(0, 60)]).filter(([, v]) => v);
+  return parts.length ? `Campagne : ${parts.map(([l, v]) => `${l}=${v}`).join(" · ")}` : "";
+}
