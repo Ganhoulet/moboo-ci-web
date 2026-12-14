@@ -45,6 +45,8 @@ const RULES: [string, Permission[] | "any" | "super"][] = [
   ["/admin/affiches-qr", ["marketing"]],
   ["/admin/canal-videos", ["marketing"]],
   ["/admin/ambassadeurs", ["marketing"]],
+  ["/admin/centre-commercial/budget", ["settings"]],
+  ["/admin/centre-commercial", ["marketing"]],
   ["/admin/centre-marketing/reglages", ["settings"]],
   ["/admin/centre-marketing/canaux", ["settings"]],
   ["/admin/centre-marketing/pixels", ["settings"]],

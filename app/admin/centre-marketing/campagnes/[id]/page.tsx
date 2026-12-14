@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { CampaignEditor } from "@/components/backoffice/campaign-editor";
 import { CampaignActions } from "@/components/backoffice/campaign-actions";
 import { getCampaign } from "../actions";
+import { getTemplates } from "../../../centre-commercial/actions";
 import { CHANNEL, STATUS, when } from "../status";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +14,7 @@ export default async function CampaignPage({ params }: { params: { id: string } 
   if (!c) notFound();
   const [l, cls] = STATUS[c.status] ?? STATUS.draft;
   const editable = c.status === "draft" || c.status === "scheduled";
+  const templates = editable ? await getTemplates() : null;
   const done = c.counts.sent + c.counts.failed;
   const pct = c.total ? Math.round((done / c.total) * 100) : 0;
   return (
@@ -26,8 +28,10 @@ export default async function CampaignPage({ params }: { params: { id: string } 
       </div>
       {c.status === "scheduled" ? <p className="rounded-md bg-sky-50 p-3 text-sm text-sky-900 ring-1 ring-sky-200">Envoi programmé le <strong>{when(c.scheduledAt)}</strong>. Toute modification la remet en brouillon.</p> : null}
 
+      {c.note ? <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200"><strong>{c.note}</strong> {c.nextAt ? `L’envoi reprendra tout seul : ${when(c.nextAt)}.` : "Augmentez le budget dans le Centre commercial, puis touchez « Reprendre l’envoi »."}</p> : null}
+
       {editable ? (
-        <CampaignEditor variables={c.variables} initial={{ id: c.id, name: c.name, channel: c.channel, audience: c.audience, subject: c.subject, body: c.body, waTemplate: c.waTemplate, waLanguage: c.waLanguage, waVars: c.waVars, pushApp: c.pushApp, link: c.link }} />
+        <CampaignEditor variables={c.variables} templates={templates} initial={{ id: c.id, name: c.name, channel: c.channel, audience: c.audience, subject: c.subject, body: c.body, waTemplate: c.waTemplate, waLanguage: c.waLanguage, waVars: c.waVars, pushApp: c.pushApp, link: c.link }} />
       ) : (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-4">
@@ -35,6 +39,14 @@ export default async function CampaignPage({ params }: { params: { id: string } 
               <div key={k} className="rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-200"><p className={"font-display text-2xl font-extrabold tabular-nums " + t}>{v.toLocaleString("fr-FR")}</p><p className="text-xs text-muted">{k}</p></div>
             ))}
           </div>
+          {c.tracking || c.cost ? (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {([
+                ...(c.tracking ? [["Reçus", c.tracking.delivered.toLocaleString("fr-FR")], ["Lus", c.tracking.read.toLocaleString("fr-FR")], ["Non remis par WhatsApp", c.tracking.undelivered.toLocaleString("fr-FR")]] : []),
+                ["Coût estimé", `${(c.cost ?? 0).toLocaleString("fr-FR")} FCFA`],
+              ]).map(([k, v]) => <div key={k} className="rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-200"><p className="font-display text-2xl font-extrabold tabular-nums text-ink">{v}</p><p className="text-xs text-muted">{k}</p></div>)}
+            </div>
+          ) : null}
           <div className="rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-200">
             <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full bg-emerald-500" style={{ width: `${pct}%` }} /></div>
             <p className="mt-2 text-xs text-muted">{CHANNEL[c.channel]} · lancée {when(c.startedAt)}{c.finishedAt ? ` · terminée ${when(c.finishedAt)}` : ""} · {pct} %</p>

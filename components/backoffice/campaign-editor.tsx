@@ -3,7 +3,8 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { smsCounter } from "@/lib/sms";
-import { previewAction, saveCampaignAction, sendCampaignAction, testCampaignAction, type Campaign } from "@/app/admin/centre-marketing/campagnes/actions";
+import { previewAction, saveCampaignAction, sendCampaignAction, testCampaignAction, type Campaign, type Preview } from "@/app/admin/centre-marketing/campagnes/actions";
+import type { Templates } from "@/app/admin/centre-commercial/actions";
 
 const TYPES: [string, string][] = [["particulier", "Particuliers"], ["proprietaire", "Propriétaires"], ["agent", "Agents"], ["entreprise", "Agences / entreprises"], ["etablissement", "Établissements (meublés, espaces)"]];
 const CHANNELS: [Campaign["channel"], string, string][] = [
@@ -23,10 +24,10 @@ const input = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm";
 const label = "text-xs font-semibold uppercase tracking-wide text-muted";
 
 /** Éditeur de campagne : canal, segment (nombre de destinataires en direct), message, test, envoi. */
-export function CampaignEditor({ initial, variables }: { initial: Campaign; variables: Record<string, string> }) {
+export function CampaignEditor({ initial, variables, templates }: { initial: Campaign; variables: Record<string, string>; templates?: Templates | null }) {
   const router = useRouter();
   const [c, setC] = useState<Campaign>(initial);
-  const [count, setCount] = useState<{ count: number; excluded: number; sample: { nom: string; ville: string }[] } | null>(null);
+  const [count, setCount] = useState<Preview | null>(null);
   const [testTo, setTestTo] = useState("");
   const [when, setWhen] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -37,15 +38,29 @@ export function CampaignEditor({ initial, variables }: { initial: Campaign; vari
 
   // Nombre de destinataires, recalculé après chaque changement de segment.
   useEffect(() => {
-    const t = setTimeout(async () => setCount(await previewAction({ channel: c.channel, audience: c.audience, pushApp: c.pushApp })), 400);
+    const t = setTimeout(async () => setCount(await previewAction({ channel: c.channel, audience: c.audience, pushApp: c.pushApp, body: c.channel === "sms" ? c.body : "", waTemplate: c.waTemplate })), 400);
     return () => clearTimeout(t);
-  }, [c.channel, c.audience, c.pushApp]);
+  // Le texte compte pour les SMS (longueur), le modèle pour WhatsApp (catégorie) : le coût en dépend.
+  }, [c.channel, c.audience, c.pushApp, c.waTemplate, c.channel === "sms" ? c.body : ""]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = async () => {
     const r = await saveCampaignAction(c);
     if (!r.ok) setMsg({ ok: false, text: r.error ?? "Erreur" });
     return r;
   };
+
+  const approved = (templates?.items ?? []).filter((t) => t.status === "APPROVED" && t.category !== "AUTHENTICATION");
+  const tpl = approved.find((t) => t.name === c.waTemplate && t.language === c.waLanguage);
+  /** Modèle choisi dans la liste : langue, nombre de variables et valeurs conseillées remplis. */
+  const chooseTemplate = (key: string) => {
+    const t = approved.find((x) => `${x.name}|${x.language}` === key);
+    if (!t) return set({ waTemplate: "", waVars: [] });
+    const advice = templates?.suggestions.find((x) => x.name === t.name)?.vars ?? [];
+    set({ waTemplate: t.name, waLanguage: t.language, waVars: Array.from({ length: t.variables }, (_, i) => advice[i] ?? (i === 0 ? "{{prenom}}" : "")) });
+  };
+  const e = count?.estimate;
+  const money = (n: number) => `${n.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} FCFA`;
+  const tooDear = !!e && e.left !== null && e.cost > e.left;
 
   const varsHelp = (
     <p className="text-[11px] text-muted">
@@ -147,8 +162,17 @@ export function CampaignEditor({ initial, variables }: { initial: Campaign; vari
           <h2 className="font-display font-bold text-ink">Message</h2>
           {c.channel === "whatsapp" ? (
             <>
-              <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-900 ring-1 ring-amber-200">WhatsApp n’accepte, pour les messages d’information, que des modèles validés à l’avance dans le gestionnaire WhatsApp de Meta. Indiquez son nom exact et la valeur de chacune de ses variables (dans l’ordre).</p>
-              <div className="grid grid-cols-[2fr_1fr] gap-2">
+              <p className="rounded-md bg-amber-50 p-2 text-xs text-amber-900 ring-1 ring-amber-200">WhatsApp n’accepte, pour les messages d’information, que des modèles approuvés à l’avance par Meta. Choisissez le modèle, puis vérifiez la valeur de chaque variable.</p>
+              {approved.length ? (
+                <label className="block text-sm font-semibold text-ink">Modèle approuvé
+                  <select value={tpl ? `${tpl.name}|${tpl.language}` : ""} onChange={(ev) => chooseTemplate(ev.target.value)} className={input + " mt-1 font-normal"}>
+                    <option value="">Choisir un modèle…</option>
+                    {approved.map((t) => <option key={`${t.name}|${t.language}`} value={`${t.name}|${t.language}`}>{t.name} ({t.category === "UTILITY" ? "service" : "publicité"})</option>)}
+                  </select>
+                </label>
+              ) : templates ? <p className="text-sm text-slate-700">{templates.ok ? "Aucun modèle de campagne n’est encore approuvé par Meta." : `Modèles non lus : ${templates.error}`} Les textes conseillés sont dans <a href="/admin/centre-commercial/whatsapp" className="font-semibold text-brand-800 underline">Centre commercial › WhatsApp</a>.</p> : null}
+              {tpl ? <p className="whitespace-pre-line rounded-lg bg-emerald-50 p-3 text-sm text-slate-800 ring-1 ring-emerald-200">{tpl.body.replace(/\{\{(\d+)\}\}/g, (m, n) => c.waVars[Number(n) - 1] || m)}</p> : null}
+              <div className={"grid grid-cols-[2fr_1fr] gap-2" + (tpl ? " hidden" : "")}>
                 <input value={c.waTemplate} onChange={(e) => set({ waTemplate: e.target.value.trim() })} placeholder="Nom du modèle (ex. moboo_relance_proprietaires)" className={input + " font-mono"} />
                 <input value={c.waLanguage} onChange={(e) => set({ waLanguage: e.target.value })} placeholder="Langue (fr)" className={input} />
               </div>
@@ -187,6 +211,15 @@ export function CampaignEditor({ initial, variables }: { initial: Campaign; vari
             {count?.excluded ? <p className="text-xs text-muted">{count.excluded} exclus (désinscrits ou sans adresse)</p> : null}
             {count?.sample.length ? <p className="mt-1 text-xs text-muted">Ex. : {count.sample.map((s) => s.nom).filter(Boolean).slice(0, 4).join(", ")}…</p> : null}
           </div>
+          {e ? (
+            <div className="rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-200">
+              <p className={label}>Coût estimé</p>
+              <p className="font-display text-3xl font-extrabold text-ink">{e.priced ? money(e.cost) : "Inconnu"}</p>
+              <p className="text-xs text-muted">{!e.priced ? "Indiquez le prix d’un SMS dans Centre commercial › Budget." : c.channel === "sms" ? `${e.units.toLocaleString("fr-FR")} SMS à ${money(e.unit)}` : `${money(e.unit)} par personne`}</p>
+              {e.left !== null ? <p className={"mt-1 text-xs " + (tooDear ? "font-semibold text-red-700" : "text-muted")}>{tooDear ? `Trop cher : il reste ${money(Math.floor(e.left))} sur le budget du mois.` : `Il reste ${money(Math.floor(e.left))} sur le budget du mois.`}</p> : null}
+              {e.days > 1 && e.perDay ? <p className="mt-1 text-xs text-muted">Envoi étalé sur environ {e.days} jours ({e.perDay.toLocaleString("fr-FR")} personnes par jour).</p> : null}
+            </div>
+          ) : null}
           <div className="space-y-2 rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-200">
             <p className={label}>Envoi de test</p>
             <input value={testTo} onChange={(e) => setTestTo(e.target.value)} placeholder={c.channel === "email" ? "votre@email.ci" : c.channel === "push" ? "Téléphone d’un hôte" : "07 07 12 34 56"} className={input} />
@@ -199,9 +232,10 @@ export function CampaignEditor({ initial, variables }: { initial: Campaign; vari
             <label className="block text-xs text-muted">Programmer pour (facultatif)
               <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className={input} />
             </label>
-            <button type="button" disabled={pending || !count?.count}
+            <button type="button" disabled={pending || !count?.count || tooDear}
               onClick={() => {
-                if (!confirm(when ? `Programmer l’envoi à ${count?.count} destinataires ?` : `Envoyer maintenant à ${count?.count} destinataires ?`)) return;
+                const price = e?.priced ? `\nCoût estimé : ${money(e.cost)}.` : "";
+                if (!confirm(when ? `Programmer l’envoi à ${count?.count} destinataires ?${price}` : `Envoyer maintenant à ${count?.count} destinataires ?${price}`)) return;
                 start(async () => {
                   const r = await save();
                   if (!r.ok || !r.id) return;
