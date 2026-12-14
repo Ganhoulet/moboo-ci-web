@@ -74,7 +74,7 @@ export const getResiPreview = async (id: string) => get<ResiPreview>(`${u(id)}/r
 export const verifyResiAction = async (id: string) => send<ResiCheck>(`${u(id)}/resi/verify`, "GET", undefined, "Vérification impossible.");
 export type PayoutInput = { method: string; number: string; name: string };
 export const activateResiAction = async (id: string, channel: AccessChannel, listingIds?: string[], payout?: PayoutInput | null) =>
-  send<{ result: { created: number; moved: number; already: number; skipped: number; reviews: number }; access: AccessSent | null; verification: ResiCheck }>(
+  send<{ result: { created: number; moved: number; already: number; skipped: number; reviews: number; errors?: string[] }; access: AccessSent | null; verification: ResiCheck }>(
     `${u(id)}/resi/activate`, "POST", { channel, listingIds, ...(payout ? { payout } : {}) }, "Activation impossible.", [userPath(id)]);
 export const sendAccessAction = async (id: string, channel: AccessChannel, resi: boolean) =>
   send<AccessSent>(`${u(id)}/access`, "POST", { channel, resi }, "Envoi impossible.", [userPath(id)]);
