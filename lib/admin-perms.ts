@@ -11,6 +11,7 @@ export type Permission =
 /** Permission(s) exigée(s) par chaque rubrique (préfixe d'adresse ; la plus précise gagne). */
 const RULES: [string, Permission[] | "any" | "super"][] = [
   ["/admin/securite", "any"],
+  ["/admin/profil", "any"],
   ["/admin/utilisateurs/demo-resi", ["users.manage"]],
   ["/admin/utilisateurs", ["users.view", "users.access", "users.manage"]],
   ["/admin/roles", ["roles"]],
