@@ -66,7 +66,7 @@ export interface ResiPreview {
   warnings: string[]; blocked: boolean;
 }
 export interface ResiCheck { ok: boolean; checks: { label: string; ok: boolean; detail: string }[]; residences: { id: string; name: string; photos: number; apartments: number; online: boolean }[] }
-export interface AccessSent { channel: string; sent: boolean; login: string; message: string; waLink: string; expiresInDays: number }
+export interface AccessSent { channel: string; sent: boolean; login: { phone: string; email: string | null }; message: string; waLink: string; expiresInDays: number }
 export type AccessChannel = "whatsapp" | "sms" | "email" | "none";
 
 const u = (id: string) => `/site/admin/users/${encodeURIComponent(id)}`;

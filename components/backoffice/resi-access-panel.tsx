@@ -1,5 +1,6 @@
 "use client";
 
+import { loginText } from "@/lib/resi-login";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -39,7 +40,7 @@ function AccessResult({ r }: { r: AccessSent }) {
       <p className={r.sent ? "font-semibold text-emerald-700" : "font-semibold text-amber-800"}>
         {r.sent ? `✓ Accès envoyé par ${r.channel === "sms" ? "SMS" : r.channel === "email" ? "e-mail" : "WhatsApp"}.` : "Message pas envoyé automatiquement : envoyez-le vous-même avec le bouton ci-dessous."}
       </p>
-      <p className="text-xs text-muted">Identifiant : <strong>{r.login}</strong> · lien valable {r.expiresInDays} jours, une seule fois.</p>
+      <p className="text-xs text-muted">Identifiant : <strong>{loginText(r.login)}</strong> · lien valable {r.expiresInDays} jours, une seule fois.</p>
       <pre className="whitespace-pre-wrap rounded bg-slate-50 p-2 font-sans text-xs text-slate-700">{r.message}</pre>
       <div className="flex flex-wrap gap-2">
         <a href={r.waLink} target="_blank" rel="noopener" className={`${btn} bg-emerald-600 text-white hover:bg-emerald-700`}>Ouvrir dans WhatsApp</a>

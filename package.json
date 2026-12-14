@@ -13,7 +13,8 @@
     "test:app-stores": "node --test tests/app-stores.test.mjs",
     "test:confirmation": "node --test tests/owner-confirm.test.mjs",
     "test:partage": "node --test tests/profile-share.test.mjs",
-    "test:ambassadeurs": "node --test tests/ambassador.test.mjs"
+    "test:ambassadeurs": "node --test tests/ambassador.test.mjs",
+    "test:acces-resi": "node --test tests/resi-login.test.mjs"
   },
   "dependencies": {
     "@sparticuz/chromium": "^158.0.1",
