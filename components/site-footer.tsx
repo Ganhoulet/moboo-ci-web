@@ -47,6 +47,9 @@ export function SiteFooter({ chrome, settings }: { chrome: ChromeContent; settin
           {footer.showApps ? (
             <AppStoreBadges config={storeConfig(settings.mobile_app, { play: footer.playStoreUrl, apple: footer.appStoreUrl })} source="pied-de-page" size="sm" className="mt-5" />
           ) : null}
+          {footer.showApps ? (
+            <Link href="/application" className="mt-3 inline-block text-sm font-semibold text-brand-800 hover:underline">Découvrir l’application Moboo.ci</Link>
+          ) : null}
         </div>
         <div className={`grid grid-cols-2 gap-8 ${footer.columns.length > 4 ? "sm:grid-cols-3 xl:grid-cols-5" : "sm:grid-cols-4"}`}>
           {footer.columns.map((c, i) => (

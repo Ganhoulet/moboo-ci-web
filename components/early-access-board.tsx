@@ -12,16 +12,28 @@ const STATUS: Record<EarlyAccessRequest["status"], [string, string]> = {
 };
 const PLATFORM: Record<string, string> = { android: "Android", ios: "iPhone" };
 
-const waLink = (r: EarlyAccessRequest) => {
+/** D'où vient l'inscription (`source` du formulaire). */
+const SOURCE: Record<string, string> = {
+  "landing-app": "Page Application", "landing-app-bas": "Page Application (bas)", "pied-de-page": "Pied de page", accueil: "Accueil", publier: "Page Publier",
+};
+type Links = { android: string; ios: string };
+
+const inviteText = (r: EarlyAccessRequest, links: Links) => {
+  if (r.platform !== "ios") return `Bonjour ${r.name}, merci pour votre inscription à l’accès anticipé de l’app Moboo.ci. Votre adresse ${r.email} est ajoutée aux testeurs. ${links.android ? `Installez l’application ici : ${links.android}` : "Nous vous envoyons le lien d’installation très vite."}`;
+  return links.ios
+    ? `Bonjour ${r.name}, l’app Moboo.ci est disponible sur iPhone. Installez-la ici : ${links.ios}`
+    : `Bonjour ${r.name}, merci pour votre inscription à l’app Moboo.ci sur iPhone. Nous vous prévenons dès sa sortie sur l’App Store.`;
+};
+const waLink = (r: EarlyAccessRequest, links: Links) => {
   const n = r.phone.replace(/\D/g, "");
   const to = n.length === 10 && n.startsWith("0") ? `225${n}` : n; // numéro ivoirien sans indicatif
-  const text = r.platform === "ios"
-    ? `Bonjour ${r.name}, merci pour votre inscription à l’app Moboo.ci sur iPhone. Nous vous prévenons dès sa sortie sur l’App Store.`
-    : `Bonjour ${r.name}, merci pour votre inscription à l’accès anticipé de l’app Moboo.ci. Votre adresse ${r.email} est ajoutée aux testeurs : installez l’application ici :`;
-  return `https://wa.me/${to}?text=${encodeURIComponent(text)}`;
+  return `https://wa.me/${to}?text=${encodeURIComponent(inviteText(r, links))}`;
 };
+/** Ouvre la messagerie de l'équipe avec le message prêt : rien ne part tout seul. */
+const mailLink = (r: EarlyAccessRequest, links: Links) =>
+  `mailto:${encodeURIComponent(r.email)}?subject=${encodeURIComponent("Votre accès à l’application Moboo.ci")}&body=${encodeURIComponent(inviteText(r, links))}`;
 
-export function EarlyAccessBoard({ items, whatsapp }: { items: EarlyAccessRequest[]; whatsapp: string }) {
+export function EarlyAccessBoard({ items, whatsapp, links }: { items: EarlyAccessRequest[]; whatsapp: string; links: Links }) {
   const [platform, setPlatform] = useState<"" | "android" | "ios">("");
   const [status, setStatus] = useState<"" | EarlyAccessRequest["status"]>("");
   const [copied, setCopied] = useState<string | null>(null);
@@ -64,6 +76,12 @@ export function EarlyAccessBoard({ items, whatsapp }: { items: EarlyAccessReques
         {toPlay.length ? <textarea readOnly value={toPlay.join("\n")} rows={Math.min(6, toPlay.length)} className="input mt-3 font-mono text-xs" aria-label="E-mails à inscrire" /> : null}
       </section>
 
+      {!links.android ? (
+        <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">
+          Le lien d’installation Android n’est pas renseigné : les messages WhatsApp et e-mail partent sans lien. Collez le lien du test (Play Console › Test fermé › Testeurs) dans <a href="/admin/application/reglages" className="font-semibold underline">Réglages › Boutiques</a>, sans cocher le lien direct.
+        </p>
+      ) : null}
+
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {([["", "Toutes plateformes"], ["android", "Android"], ["ios", "iPhone"]] as const).map(([k, l]) => (
           <button key={k} type="button" onClick={() => setPlatform(k)} className={"rounded-full px-3.5 py-1.5 font-semibold " + (platform === k ? "bg-brand-700 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200")}>{l}</button>
@@ -78,17 +96,18 @@ export function EarlyAccessBoard({ items, whatsapp }: { items: EarlyAccessReques
 
       <div className="overflow-x-auto rounded-lg bg-white shadow-sm ring-1 ring-slate-200">
         {shown.length ? (
-          <table className="w-full min-w-[760px] text-left text-sm">
+          <table className="w-full min-w-[900px] text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase text-muted">
-              <tr><th className="px-4 py-2">Nom</th><th className="px-4 py-2">Téléphone</th><th className="px-4 py-2">E-mail</th><th className="px-4 py-2">Plateforme</th><th className="px-4 py-2">Date</th><th className="px-4 py-2">Statut</th><th className="px-4 py-2"></th></tr>
+              <tr><th className="px-4 py-2">Nom</th><th className="px-4 py-2">Téléphone</th><th className="px-4 py-2">E-mail</th><th className="px-4 py-2">Plateforme</th><th className="px-4 py-2">Origine</th><th className="px-4 py-2">Date</th><th className="px-4 py-2">Statut</th><th className="px-4 py-2"></th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {shown.map((r) => (
                 <tr key={r.id} className="align-top">
                   <td className="px-4 py-3 font-semibold text-ink">{r.name}</td>
-                  <td className="px-4 py-3 whitespace-nowrap"><a href={waLink(r)} target="_blank" rel="noopener noreferrer" className="text-brand-800 hover:underline" title="Écrire sur WhatsApp">{r.phone}</a></td>
+                  <td className="px-4 py-3 whitespace-nowrap"><a href={waLink(r, links)} target="_blank" rel="noopener noreferrer" className="text-brand-800 hover:underline" title="Écrire sur WhatsApp">{r.phone}</a></td>
                   <td className="px-4 py-3"><button type="button" onClick={() => copy(r.email, r.id)} className="text-left hover:underline" title="Copier l’adresse">{copied === r.id ? "✓ Copié" : r.email}</button></td>
                   <td className="px-4 py-3">{PLATFORM[r.platform ?? "android"]}</td>
+                  <td className="px-4 py-3 text-slate-600">{SOURCE[r.source] ?? r.source}{r.message ? <span className="mt-0.5 block max-w-[16rem] text-xs text-muted">{r.message}</span> : null}</td>
                   <td className="px-4 py-3 whitespace-nowrap text-slate-600">{new Date(r.createdAt).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</td>
                   <td className="px-4 py-3">
                     <select value={r.status} disabled={pending} onChange={(e) => run(() => earlyAccessStatusAction(r.id, e.target.value as EarlyAccessRequest["status"]))}
@@ -97,7 +116,8 @@ export function EarlyAccessBoard({ items, whatsapp }: { items: EarlyAccessReques
                     </select>
                   </td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
-                    <a href={waLink(r)} target="_blank" rel="noopener noreferrer" className="mr-3 text-xs font-semibold text-brand-800 hover:underline">WhatsApp</a>
+                    <a href={waLink(r, links)} target="_blank" rel="noopener noreferrer" className="mr-3 text-xs font-semibold text-brand-800 hover:underline">WhatsApp</a>
+                    <a href={mailLink(r, links)} className="mr-3 text-xs font-semibold text-brand-800 hover:underline">E-mail</a>
                     <button type="button" disabled={pending} onClick={() => { if (confirm(`Supprimer la demande de ${r.name} ? Action définitive.`)) run(() => earlyAccessDeleteAction(r.id)); }}
                       className="text-xs font-semibold text-slate-500 hover:text-red-600">Supprimer</button>
                   </td>

@@ -124,7 +124,7 @@ export async function deleteVideosAction(ids: string[]): Promise<{ ok: boolean; 
 // ─── Accès anticipé (boutons Google Play / App Store du site) ─────────────────
 export interface EarlyAccessRequest {
   id: string; name: string; phone: string; email: string; platform: "android" | "ios" | null;
-  status: "new" | "contacted" | "added" | "rejected"; source: string; createdAt: string; handledAt: string | null;
+  status: "new" | "contacted" | "added" | "rejected"; source: string; message?: string | null; createdAt: string; handledAt: string | null;
 }
 export const getEarlyAccess = async () => {
   const { ok, data } = await authedFetch("/site/admin/beta-access", { method: "GET" });

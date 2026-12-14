@@ -14,6 +14,7 @@ export const EDITABLE_PAGES = [
   { slug: "site-diaspora", path: "/diaspora", label: "Diaspora" },
   { slug: "site-garantie-arrivee", path: "/garantie-arrivee", label: "Garantie arrivée" },
   { slug: "site-telecharger", path: "/telecharger", label: "Télécharger l’application" },
+  { slug: "site-application", path: "/application", label: "Application Moboo.ci (accès anticipé)" },
   { slug: "site-aide", path: "/aide", label: "Centre d’aide" },
   { slug: "site-agents-immobiliers", path: "/agents-immobiliers", label: "Agents immobiliers" },
   { slug: "site-programmes-neufs", path: "/programmes-neufs", label: "Programmes neufs" },
