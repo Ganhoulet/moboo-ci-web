@@ -23,7 +23,7 @@ const DURATIONS = [
 ];
 
 /** Panneau d'actions de la fiche utilisateur (suspendre, bannir, réactiver, déconnecter…). */
-export function UserActions({ a, canManage, sessions }: { a: Account; canManage: boolean; sessions: number }) {
+export function UserActions({ a, canManage, canHelp = canManage, sessions }: { a: Account; canManage: boolean; canHelp?: boolean; sessions: number }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<Msg>(null);
@@ -39,11 +39,19 @@ export function UserActions({ a, canManage, sessions }: { a: Account; canManage:
       if (r.ok) { setMode(null); setReason(""); router.refresh(); }
     });
 
-  if (!canManage) return <p className="text-sm text-muted">Votre rôle permet de consulter cette fiche, pas de la modifier.</p>;
+  if (!canManage && !canHelp) return <p className="text-sm text-muted">Votre rôle permet de consulter cette fiche, pas de la modifier.</p>;
   if (a.accountStatus === "deleted") return <p className="text-sm text-muted">Compte supprimé : aucune action possible.</p>;
   if (a.accountStatus === "deleting") return <p className="text-sm text-muted">Suppression en cours : utilisez le bandeau en haut de la fiche pour l’annuler ou la terminer.</p>;
   const btn = "w-full rounded-md border px-3 py-2 text-left text-sm font-semibold transition disabled:opacity-50";
   const blocked = a.accountStatus !== "active";
+  // Droit limité (commerciaux) : corriger le nom, le numéro et l'e-mail, rien d'autre.
+  if (!canManage) return (
+    <div className="space-y-2">
+      <button type="button" disabled={pending} className={`${btn} border-slate-300 text-slate-700 hover:bg-slate-50`} onClick={() => setMode(mode === "edit" ? null : "edit")}>✎ Corriger le nom, le numéro ou l’e-mail…</button>
+      {mode === "edit" ? <EditProfile a={a} limited pending={pending} onSave={(patch, ok) => Object.keys(patch).length ? run(() => updateUserAction(a.id, patch), ok) : setMsg({ ok: false, text: ok })} onCancel={() => setMode(null)} /> : null}
+      {msg ? <p className={"text-sm font-medium " + (msg.ok ? "text-emerald-700" : "text-red-600")}>{msg.text}</p> : null}
+    </div>
+  );
 
   return (
     <div className="space-y-2">
@@ -131,8 +139,8 @@ function readImage(file: File): Promise<string> {
 }
 
 /** Modifier toute la fiche : identité, téléphone, e-mail, photo, rôle, réseaux sociaux. */
-function EditProfile({ a, pending, onSave, onCancel }: {
-  a: Account; pending: boolean; onCancel: () => void;
+function EditProfile({ a, pending, limited = false, onSave, onCancel }: {
+  a: Account; pending: boolean; limited?: boolean; onCancel: () => void;
   onSave: (patch: Record<string, string>, ok: string) => void;
 }) {
   const initial = Object.fromEntries(PROFILE_KEYS.map((k) => [k, String((a as any)[k] ?? "")])) as Record<string, string>;
@@ -156,7 +164,7 @@ function EditProfile({ a, pending, onSave, onCancel }: {
   };
   return (
     <form className="space-y-2 rounded-md bg-slate-50 p-3 ring-1 ring-slate-200" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-      <div className="flex items-center gap-3">
+      {limited ? null : <div className="flex items-center gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {a.avatarUrl ? <img src={a.avatarUrl} alt="" className="h-12 w-12 rounded-full object-cover" /> : <span className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-200 text-lg">👤</span>}
         <label className="cursor-pointer rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
@@ -173,7 +181,7 @@ function EditProfile({ a, pending, onSave, onCancel }: {
           }} />
         </label>
         {photo.text ? <span className={"text-xs " + (photo.ok ? "text-emerald-700" : "text-red-600")}>{photo.text}</span> : null}
-      </div>
+      </div>}
       <div className="grid grid-cols-2 gap-2">{f("firstName", "Prénom")}{f("lastName", "Nom")}</div>
       {f("phone", "Téléphone (sert à se connecter)", "tel", "07 00 00 00 00")}
       {a.isAdmin ? <p className="text-xs text-slate-500">Le numéro d’un administrateur ne se change pas ici.</p> : null}
@@ -183,6 +191,7 @@ function EditProfile({ a, pending, onSave, onCancel }: {
         <input type="checkbox" className="mt-0.5" checked={direct} onChange={(e) => setDirect(e.target.checked)} />
         <span><strong>Remplacer directement</strong> (le client vous a donné la bonne adresse) — sinon la nouvelle adresse ne s’applique qu’après confirmation depuis cette boîte. Le changement est inscrit au journal.</span>
       </label>
+      {limited ? f("whatsapp", "WhatsApp", "tel") : <>
       <div className="grid grid-cols-2 gap-2">{f("username", "Identifiant")}{f("whatsapp", "WhatsApp")}</div>
       {f("companyName", "Société / établissement")}
       <div className="grid grid-cols-2 gap-2">{f("city", "Ville")}{f("commune", "Commune")}</div>
@@ -213,6 +222,7 @@ function EditProfile({ a, pending, onSave, onCancel }: {
         <summary className="cursor-pointer font-semibold text-slate-600">Informations professionnelles (réseaux sociaux)</summary>
         <div className="mt-2 grid grid-cols-2 gap-2">{SOCIALS.map(([k, l]) => <div key={k}>{f(k, l, "url", "https://")}</div>)}</div>
       </details>
+      </>}
       <div className="flex gap-2">
         <button disabled={pending} className="rounded-md bg-brand-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-800">Enregistrer</button>
         <button type="button" className="rounded-md px-3 py-1.5 text-sm text-slate-600 hover:bg-white" onClick={onCancel}>Annuler</button>

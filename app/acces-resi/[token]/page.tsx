@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { API_URL } from "@/lib/api";
+import { loginText, type ResiLogin } from "@/lib/resi-login";
 import { ChoosePassword } from "./form";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Choisir mon mot de passe | Moboo.ci", robots: { index: false, follow: false } };
 
-interface Peek { firstName: string; login: string; resi: boolean; download: string }
+interface Peek { firstName: string; login: ResiLogin; resi: boolean; download: string }
 
 async function peek(token: string): Promise<{ ok: true; data: Peek } | { ok: false; error: string }> {
   try {
@@ -30,9 +31,9 @@ export default async function AccesResiPage({ params }: { params: { token: strin
       </h1>
       {p.ok ? (
         <>
-          <p className="mt-2 text-sm text-muted">Votre identifiant : <strong className="text-ink">{p.data.login}</strong>. Le même mot de passe servira sur Moboo.ci{p.data.resi ? " et dans l’application Moboo Resi" : ""}.</p>
+          <p className="mt-2 text-sm text-muted">Votre identifiant : <strong className="text-ink">{loginText(p.data.login)}</strong>. Le même mot de passe servira sur Moboo.ci{p.data.resi ? " et dans l’application Moboo Resi" : ""}.</p>
           <div className="mt-6 rounded-xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
-            <ChoosePassword token={params.token} login={p.data.login} resi={p.data.resi} download={p.data.download} />
+            <ChoosePassword token={params.token} login={loginText(p.data.login)} resi={p.data.resi} download={p.data.download} />
           </div>
         </>
       ) : (

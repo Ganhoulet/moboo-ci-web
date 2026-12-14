@@ -31,6 +31,8 @@ export default async function AdminUserPage({ params }: { params: { id: string }
   const a = d.account;
   const s = d.stats;
   const canManage = can(me?.permissions, "users.manage");
+  // Droit limité (commerciaux) : activer Moboo Resi et aider à se connecter, jamais sur un compte de l'équipe.
+  const canHelp = canManage || (can(me?.permissions, "users.access") && !a.isAdmin && a.id !== me?.id);
   const risk = can(me?.permissions, "moderation") ? await getAccountRisk(a.id) : null;
   const listingsTotal = Object.values(s.listings as Record<string, number>).reduce((x, y) => x + y, 0);
   const kpis: [string, string | number][] = [
@@ -177,13 +179,13 @@ export default async function AdminUserPage({ params }: { params: { id: string }
 
         <div className="space-y-4">
           <Card title="Actions">
-            <UserActions a={a} canManage={canManage} sessions={d.sessions.length} />
+            <UserActions a={a} canManage={canManage} canHelp={canHelp} sessions={d.sessions.length} />
           </Card>
           <Card title="Moboo Resi">
-            <ResiPanel id={a.id} resi={d.resi} emailFake={!!a.emailIssue} canManage={canManage && a.accountStatus === "active"} phone={a.phone} />
+            <ResiPanel id={a.id} resi={d.resi} emailFake={!!a.emailIssue} canManage={canHelp && a.accountStatus === "active"} phone={a.phone} />
           </Card>
           <Card title="Mot de passe">
-            <PasswordPanel id={a.id} hasPassword={!!a.hasPassword} emailFake={!!a.emailIssue} resiLinked={!!d.resi} canManage={canManage && !a.isAdmin && a.accountStatus === "active"} />
+            <PasswordPanel id={a.id} hasPassword={!!a.hasPassword} emailFake={!!a.emailIssue} resiLinked={!!d.resi} canManage={canHelp && !a.isAdmin && a.accountStatus === "active"} />
           </Card>
           <Card title="Notes internes">
             <NotesPanel type="account" id={a.id} initial={d.notes} meId={me?.id} />
