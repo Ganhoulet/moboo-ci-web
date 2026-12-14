@@ -12,11 +12,24 @@ export interface StoreConfig {
   playHref: string | null;
   appleHref: string | null;
   appleSoon: boolean;
+  /** Test fermé ouvert par un groupe Google : le visiteur rejoint le groupe, puis installe. null : l'équipe ajoute les adresses. */
+  testers: TesterLinks | null;
 }
 
-type MobileApp = { playStoreUrl?: unknown; playStoreDirect?: unknown; appStoreUrl?: unknown; appStoreSoon?: unknown } | undefined;
+export interface TesterLinks { groupUrl: string; testUrl: string }
+
+type MobileApp = { playStoreUrl?: unknown; playStoreDirect?: unknown; playTestGroupUrl?: unknown; playTestUrl?: unknown; appStoreUrl?: unknown; appStoreSoon?: unknown } | undefined;
 
 const url = (v: unknown) => (typeof v === "string" && /^https:\/\//.test(v.trim()) ? v.trim() : "");
+
+const startsWith = (v: unknown, prefix: string) => (url(v).startsWith(prefix) ? url(v) : "");
+
+/** Les deux liens du test fermé, ou null tant qu'il en manque un (ou que l'adresse n'est pas celle de Google). */
+export function testerLinks(mobile: MobileApp): TesterLinks | null {
+  const groupUrl = startsWith(mobile?.playTestGroupUrl, "https://groups.google.com/");
+  const testUrl = startsWith(mobile?.playTestUrl, "https://play.google.com/");
+  return groupUrl && testUrl && mobile?.playStoreDirect !== true ? { groupUrl, testUrl } : null;
+}
 
 /** `overrides` : liens propres à un bloc (pied de page, bloc « Application »), prioritaires. */
 export function storeConfig(mobile: MobileApp, overrides: { play?: string; apple?: string } = {}): StoreConfig {
@@ -24,7 +37,8 @@ export function storeConfig(mobile: MobileApp, overrides: { play?: string; apple
   const apple = url(overrides.apple) || url(mobile?.appStoreUrl);
   const playDirect = mobile?.playStoreDirect === true;
   const appleSoon = mobile?.appStoreSoon !== false || !apple;
-  return { playHref: playDirect && play ? play : null, appleHref: appleSoon ? null : apple, appleSoon };
+  const playHref = playDirect && play ? play : null;
+  return { playHref, appleHref: appleSoon ? null : apple, appleSoon, testers: playHref ? null : testerLinks(mobile) };
 }
 
 /** Message WhatsApp pré-rédigé envoyé à l'équipe après l'inscription (comme Resi et Event). */

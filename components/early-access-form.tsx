@@ -2,14 +2,14 @@
 
 import { useState, useTransition } from "react";
 import { requestEarlyAccess } from "@/app/early-access-actions";
-import { campaignLabel, type StoreConfig, type StorePlatform } from "@/lib/app-stores";
+import { campaignLabel, type StoreConfig, type StorePlatform, type TesterLinks } from "@/lib/app-stores";
 
 /**
  * Formulaire d'accès anticipé à l'app Moboo.ci (nom, WhatsApp, e-mail). Une seule
  * version pour tout le site : la fenêtre des badges (EarlyAccessDialog) et la page
  * /application. `onClose` ajoute le bouton « Fermer » après l'envoi (fenêtre).
  */
-export function EarlyAccessForm({ platform, source, onClose }: { platform: StorePlatform; source: string; onClose?: () => void }) {
+export function EarlyAccessForm({ platform, source, testers = null, onClose }: { platform: StorePlatform; source: string; testers?: TesterLinks | null; onClose?: () => void }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -18,7 +18,9 @@ export function EarlyAccessForm({ platform, source, onClose }: { platform: Store
   const [waUrl, setWaUrl] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const ios = platform === "ios";
+  const steps = ios ? null : testers;
 
+  if (waUrl && steps) return <TesterSteps links={steps} email={email.trim().toLowerCase()} waUrl={waUrl} onClose={onClose} />;
   if (waUrl) {
     return (
       <div className="py-3 text-center" role="status">
@@ -44,6 +46,8 @@ export function EarlyAccessForm({ platform, source, onClose }: { platform: Store
         const r = await requestEarlyAccess({ name, phone, email, platform, source, website, campaign: campaignLabel(window.location.search) });
         if (!r.ok) { setErr(r.error); return; }
         setWaUrl(r.whatsappUrl);
+        // Avec le groupe Google, la personne continue seule : on ne l'envoie pas sur WhatsApp.
+        if (steps) return;
         // Relais WhatsApp pré-rédigé vers l'équipe (comme Resi et Event) ; le bouton reste affiché si le navigateur bloque l'ouverture.
         try { window.open(r.whatsappUrl, "_blank", "noopener"); } catch { /* bouton ci-dessus */ }
       });
@@ -51,7 +55,9 @@ export function EarlyAccessForm({ platform, source, onClose }: { platform: Store
       <p className="mt-1 text-sm text-muted">
         {ios
           ? "L’application n’est pas encore sur l’App Store. Inscrivez-vous : vous ferez partie des premiers à la recevoir sur votre iPhone."
-          : "L’application est en test fermé sur Google Play. Inscrivez-vous : vous ferez partie des premiers à recevoir la version anticipée."}
+          : steps
+            ? "L’application est en test fermé sur Google Play. Inscrivez-vous : les deux liens pour l’installer s’affichent juste après."
+            : "L’application est en test fermé sur Google Play. Inscrivez-vous : vous ferez partie des premiers à recevoir la version anticipée."}
       </p>
       <label className="mt-4 block text-sm font-semibold">Nom et prénom
         <input value={name} onChange={(e) => setName(e.target.value)} className="input mt-1" autoComplete="name" maxLength={120} required />
@@ -73,6 +79,33 @@ export function EarlyAccessForm({ platform, source, onClose }: { platform: Store
       <button disabled={pending} className="btn-primary mt-4 w-full bg-brand-800 hover:bg-brand-900 disabled:opacity-60">{pending ? "Envoi…" : "M’inscrire à l’accès anticipé"}</button>
       <p className="mt-2 text-center text-xs text-muted">Vos coordonnées servent uniquement à vous donner accès à l’application.</p>
     </form>
+  );
+}
+
+/** Après l'inscription Android : rejoindre le groupe Google des testeurs, puis installer. L'ordre compte pour Google Play. */
+export function TesterSteps({ links, email, waUrl, onClose }: { links: TesterLinks; email: string; waUrl: string; onClose?: () => void }) {
+  const [joined, setJoined] = useState(false);
+  const main = "mt-3 flex w-full items-center justify-center rounded-xl px-4 py-3 text-center font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ";
+  const on = "bg-brand-800 text-white hover:bg-brand-900", off = "bg-white text-brand-800 ring-1 ring-inset ring-brand-800 hover:bg-brand-50";
+  return (
+    <div className="py-1 text-left" role="status">
+      <p className="font-display text-lg font-bold">Vous êtes inscrit. Encore deux étapes</p>
+      <ol className="mt-4 space-y-5">
+        <li>
+          <p className="font-semibold">1. Rejoignez le groupe des testeurs</p>
+          <p className="mt-1 text-sm text-muted">Connectez-vous avec <span className="break-all font-semibold text-ink">{email}</span>, touchez « Rejoindre le groupe », puis revenez sur cette page.</p>
+          <a href={links.groupUrl} target="_blank" rel="noopener noreferrer" onClick={() => setJoined(true)} className={main + (joined ? off : on)}>Rejoindre le groupe</a>
+        </li>
+        <li>
+          <p className="font-semibold">2. Installez l’application</p>
+          <p className="mt-1 text-sm text-muted">Avec la même adresse, acceptez de devenir testeur, puis ouvrez Google Play.</p>
+          <a href={links.testUrl} target="_blank" rel="noopener noreferrer" className={main + (joined ? on : off)}>Installer l’application</a>
+        </li>
+      </ol>
+      <p className="mt-4 text-xs text-muted">Google Play dit que l’application n’est pas disponible ? Vérifiez l’adresse utilisée et réessayez dans quelques minutes.</p>
+      <a href={waUrl} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-sm font-semibold text-brand-800 underline underline-offset-4">Demander de l’aide sur WhatsApp</a>
+      {onClose ? <button type="button" onClick={onClose} className="mt-3 block w-full rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">Fermer</button> : null}
+    </div>
   );
 }
 
@@ -101,7 +134,7 @@ export function EarlyAccessPanel({ config, source, className = "" }: { config: S
         const href = t.key === "ios" ? config.appleHref : config.playHref;
         return (
           <div key={t.key} hidden={platform !== t.key} className="relative mt-4">
-            {href ? <StoreOpen platform={t.key} href={href} /> : <EarlyAccessForm platform={t.key} source={source} />}
+            {href ? <StoreOpen platform={t.key} href={href} /> : <EarlyAccessForm platform={t.key} source={source} testers={config.testers} />}
           </div>
         );
       })}

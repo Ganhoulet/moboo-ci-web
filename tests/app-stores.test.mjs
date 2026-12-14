@@ -7,8 +7,8 @@ const PLAY = "https://play.google.com/store/apps/details?id=ci.moboo";
 const APPLE = "https://apps.apple.com/app/id123";
 
 test("par défaut (test fermé) : les deux boutons ouvrent le formulaire, App Store « Bientôt »", () => {
-  assert.deepEqual(storeConfig(undefined), { playHref: null, appleHref: null, appleSoon: true });
-  assert.deepEqual(storeConfig({ playStoreUrl: PLAY, appStoreUrl: APPLE }), { playHref: null, appleHref: null, appleSoon: true });
+  assert.deepEqual(storeConfig(undefined), { playHref: null, appleHref: null, appleSoon: true, testers: null });
+  assert.deepEqual(storeConfig({ playStoreUrl: PLAY, appStoreUrl: APPLE }), { playHref: null, appleHref: null, appleSoon: true, testers: null });
 });
 
 test("lien direct Google Play une fois l'app publique", () => {
@@ -20,9 +20,19 @@ test("lien direct Google Play une fois l'app publique", () => {
 });
 
 test("badge « Bientôt » retiré quand l'app est sur l'App Store", () => {
-  assert.deepEqual(storeConfig({ appStoreUrl: APPLE, appStoreSoon: false }), { playHref: null, appleHref: APPLE, appleSoon: false });
+  assert.deepEqual(storeConfig({ appStoreUrl: APPLE, appStoreSoon: false }), { playHref: null, appleHref: APPLE, appleSoon: false, testers: null });
   // Sans lien App Store, le badge reste.
   assert.equal(storeConfig({ appStoreSoon: false }).appleSoon, true);
+});
+
+test("test fermé par groupe Google : il faut les deux liens, chez Google", () => {
+  const G = "https://groups.google.com/g/testeurs-moboo", T = "https://play.google.com/apps/testing/com.moboo.ci.app";
+  assert.deepEqual(storeConfig({ playTestGroupUrl: G, playTestUrl: T }).testers, { groupUrl: G, testUrl: T });
+  assert.equal(storeConfig({ playTestGroupUrl: G }).testers, null);
+  assert.equal(storeConfig({ playTestUrl: T }).testers, null);
+  assert.equal(storeConfig({ playTestGroupUrl: "https://exemple.com/g/x", playTestUrl: T }).testers, null);
+  // Application publique : le lien direct l'emporte, plus d'étapes de test.
+  assert.equal(storeConfig({ playTestGroupUrl: G, playTestUrl: T, playStoreUrl: PLAY, playStoreDirect: true }).testers, null);
 });
 
 test("refuse les liens non https", () => {

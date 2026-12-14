@@ -7,7 +7,7 @@ import type { BookingLook } from "@/components/residence-booking";
 
 export interface SiteSettings {
   /** Boutons Google Play / App Store de l'app Moboo.ci (Application mobile › Réglages › Boutiques). */
-  mobile_app: { playStoreUrl: string; playStoreDirect: boolean; appStoreUrl: string; appStoreSoon: boolean };
+  mobile_app: { playStoreUrl: string; playStoreDirect: boolean; playTestGroupUrl?: string; playTestUrl?: string; appStoreUrl: string; appStoreSoon: boolean };
   general: {
     containerWidth: string; backToTop: boolean; favoritesLoginRequired: boolean;
     excerptEnabled: boolean; excerptWords: number; readMoreText: string;
