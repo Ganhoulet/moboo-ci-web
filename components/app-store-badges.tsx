@@ -38,12 +38,12 @@ export function AppStoreBadges({ config, source, size = "md", className = "" }: 
         </button>
       )}
       {/* Portail : la fenêtre passe au-dessus de l’en-tête, quel que soit le bloc qui contient les boutons. */}
-      {open ? createPortal(<EarlyAccessDialog platform={open} source={source} onClose={() => setOpen(null)} />, document.body) : null}
+      {open ? createPortal(<EarlyAccessDialog platform={open} source={source} testers={config.testers} onClose={() => setOpen(null)} />, document.body) : null}
     </div>
   );
 }
 
-function EarlyAccessDialog({ platform, source, onClose }: { platform: StorePlatform; source: string; onClose: () => void }) {
+function EarlyAccessDialog({ platform, source, testers, onClose }: { platform: StorePlatform; source: string; testers: StoreConfig["testers"]; onClose: () => void }) {
   const ios = platform === "ios";
 
   useEffect(() => {
@@ -59,7 +59,7 @@ function EarlyAccessDialog({ platform, source, onClose }: { platform: StorePlatf
           <p id="ea-title" className="font-display text-lg font-bold">{ios ? "L’app Moboo.ci arrive sur iPhone" : "Accès anticipé à l’app Moboo.ci"}</p>
           <button type="button" aria-label="Fermer" onClick={onClose} className="text-2xl leading-none text-slate-400 hover:text-ink">×</button>
         </div>
-        <EarlyAccessForm platform={platform} source={source} onClose={onClose} />
+        <EarlyAccessForm platform={platform} source={source} testers={testers} onClose={onClose} />
       </div>
     </div>
   );

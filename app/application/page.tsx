@@ -95,11 +95,15 @@ const AUDIENCE = [
 const faq = (c: StoreConfig) => [
   { q: "Pourquoi laisser mes coordonnées au lieu de télécharger tout de suite ?", a: c.playHref
     ? "Sur Android, ce n’est plus nécessaire : le lien Google Play est sur cette page. Sur iPhone, vos coordonnées nous servent à vous prévenir si l’application n’est pas encore sortie."
+    : c.testers
+    ? "L’application est en test fermé sur Google Play : il faut être testeur pour l’installer. Après votre inscription, deux liens s’affichent : vous rejoignez le groupe des testeurs, puis vous installez l’application."
     : "L’application est en test fermé sur Google Play : seules les adresses que nous ajoutons à la liste peuvent l’installer. Vous laissez votre adresse Gmail, nous l’ajoutons, puis nous vous envoyons le lien d’installation." },
   { q: "Pourquoi faut-il une adresse Gmail sur Android ?", a: "Google Play reconnaît les testeurs à leur compte Google. Donnez l’adresse utilisée sur votre téléphone Android, sinon le lien ne s’ouvrira pas." },
   { q: "Et pour iPhone ?", a: c.appleHref ? "L’application est sur l’App Store : choisissez « iPhone » en haut de cette page pour ouvrir le lien." : "La version iPhone est en préparation. Inscrivez-vous en choisissant « iPhone » : nous vous écrirons dès sa sortie sur l’App Store." },
   { q: "L’application est-elle payante ?", a: "Non. L’installer, chercher un bien et contacter un annonceur est gratuit. Les forfaits concernent les professionnels qui veulent publier davantage ou mettre leurs annonces en avant." },
-  { q: "Que faites-vous de mes coordonnées ?", a: "Elles servent uniquement à vous donner accès à l’application : ajouter votre adresse aux testeurs et vous envoyer le lien." },
+  { q: "Que faites-vous de mes coordonnées ?", a: c.testers
+    ? "Elles servent uniquement à vous donner accès à l’application et à vous aider si l’installation ne marche pas."
+    : "Elles servent uniquement à vous donner accès à l’application : ajouter votre adresse aux testeurs et vous envoyer le lien." },
 ];
 
 async function ApplicationContent() {
@@ -223,7 +227,7 @@ async function ApplicationContent() {
           <div>
             <h2 className="max-w-[16ch] font-display text-[2rem] min-[380px]:text-4xl font-extrabold leading-[1.06] tracking-tight sm:text-5xl">Votre prochain logement est <span className="whitespace-nowrap">peut-être</span> déjà sur la carte.</h2>
             <p className="mt-5 max-w-[46ch] text-lg text-brand-100">
-              {stores.playHref ? "Installez l’application et commencez votre recherche." : "Laissez vos coordonnées : nous ajoutons votre adresse, puis nous vous envoyons le lien d’installation."}
+              {stores.playHref ? "Installez l’application et commencez votre recherche." : stores.testers ? "Laissez vos coordonnées : les liens pour installer l’application s’affichent juste après." : "Laissez vos coordonnées : nous ajoutons votre adresse, puis nous vous envoyons le lien d’installation."}
             </p>
           </div>
           <div className="rounded-[1.75rem] bg-white p-5 text-ink sm:p-7"><EarlyAccessPanel config={stores} source="landing-app-bas" /></div>

@@ -16,9 +16,11 @@ const PLATFORM: Record<string, string> = { android: "Android", ios: "iPhone" };
 const SOURCE: Record<string, string> = {
   "landing-app": "Page Application", "landing-app-bas": "Page Application (bas)", "pied-de-page": "Pied de page", accueil: "Accueil", publier: "Page Publier",
 };
-type Links = { android: string; ios: string };
+/** `group` : lien du groupe Google des testeurs (vide : l'équipe ajoute les adresses à la main). */
+type Links = { android: string; ios: string; group: string };
 
 const inviteText = (r: EarlyAccessRequest, links: Links) => {
+  if (r.platform !== "ios" && links.group) return `Bonjour ${r.name}, merci pour votre inscription à l’accès anticipé de l’app Moboo.ci. Deux étapes, avec l’adresse ${r.email} :\n1. Rejoignez le groupe des testeurs : ${links.group}\n2. Installez l’application : ${links.android}`;
   if (r.platform !== "ios") return `Bonjour ${r.name}, merci pour votre inscription à l’accès anticipé de l’app Moboo.ci. Votre adresse ${r.email} est ajoutée aux testeurs. ${links.android ? `Installez l’application ici : ${links.android}` : "Nous vous envoyons le lien d’installation très vite."}`;
   return links.ios
     ? `Bonjour ${r.name}, l’app Moboo.ci est disponible sur iPhone. Installez-la ici : ${links.ios}`
@@ -66,7 +68,7 @@ export function EarlyAccessBoard({ items, whatsapp, links }: { items: EarlyAcces
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-semibold text-ink">E-mails à inscrire sur Google Play</h2>
-            <p className="text-xs text-muted">Demandes Android pas encore ajoutées (ni refusées), une adresse par ligne : à coller dans Play Console › Test fermé › Testeurs.</p>
+            <p className="text-xs text-muted">Demandes Android pas encore ajoutées (ni refusées), une adresse par ligne{links.group ? ". Avec le groupe Google, chacun le rejoint seul : cette liste sert seulement à ajouter quelqu’un vous-même au groupe." : " : à coller dans Play Console › Test fermé › Testeurs."}</p>
           </div>
           <button type="button" disabled={!toPlay.length} onClick={() => copy(toPlay.join("\n"), "play")}
             className="rounded-lg bg-brand-800 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-900 disabled:opacity-50">
@@ -78,7 +80,7 @@ export function EarlyAccessBoard({ items, whatsapp, links }: { items: EarlyAcces
 
       {!links.android ? (
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">
-          Le lien d’installation Android n’est pas renseigné : les messages WhatsApp et e-mail partent sans lien. Collez le lien du test (Play Console › Test fermé › Testeurs) dans <a href="/admin/application/reglages" className="font-semibold underline">Réglages › Boutiques</a>, sans cocher le lien direct.
+          Le lien d’installation Android n’est pas renseigné : les messages WhatsApp et e-mail partent sans lien. Collez le lien du test fermé (Play Console › Test fermé › Testeurs), et le lien du groupe Google si vous en avez un, dans <a href="/admin/application/reglages" className="font-semibold underline">Réglages › Boutiques</a>, sans cocher le lien direct.
         </p>
       ) : null}
 
