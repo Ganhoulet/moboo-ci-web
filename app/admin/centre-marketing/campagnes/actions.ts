@@ -13,12 +13,18 @@ export interface Campaign {
   subject: string; body: string; waTemplate: string; waLanguage: string; waVars: string[]; pushApp: "resi" | "event"; link: string;
 }
 export interface CampaignRow extends Campaign {
-  id: string; status: "draft" | "scheduled" | "sending" | "sent" | "cancelled"; scheduledAt: string | null; startedAt: string | null; finishedAt: string | null;
+  id: string; status: "draft" | "scheduled" | "sending" | "paused" | "sent" | "cancelled"; nextAt?: string | null; note?: string | null; scheduledAt: string | null; startedAt: string | null; finishedAt: string | null;
   total: number; sent: number; failed: number; createdAt: string; createdBy: string | null;
 }
 export interface CampaignDetail extends CampaignRow {
+  /** Accusés WhatsApp ; null : canal sans accusé. Absents tant que l'API n'est pas à jour. */
+  tracking?: { delivered: number; read: number; undelivered: number } | null; cost?: number;
   counts: { pending: number; sent: number; failed: number }; errors: { address: string; error: string | null }[]; variables: Record<string, string>;
 }
+
+/** Coût estimé d'une campagne WhatsApp ou SMS (FCFA). */
+export interface Estimate { category: string | null; unit: number; units: number; cost: number; priced: boolean; left: number | null; budget: number; days: number; perDay: number | null }
+export interface Preview { count: number; excluded: number; sample: { nom: string; ville: string }[]; estimate?: Estimate | null }
 
 const err = (d: any) => (Array.isArray(d?.error?.message) ? d.error.message.join(" ") : d?.error?.message ?? d?.message) || "Action impossible.";
 const done = () => revalidatePath("/admin/centre-marketing/campagnes", "layout");
@@ -31,7 +37,7 @@ export async function getCampaign(id: string): Promise<CampaignDetail | null> {
   const r = await authedFetch(`/site/admin/broadcasts/${encodeURIComponent(id)}`, { method: "GET" });
   return r.ok ? r.data : null;
 }
-export async function previewAction(c: Pick<Campaign, "channel" | "audience" | "pushApp">): Promise<{ count: number; excluded: number; sample: { nom: string; ville: string }[] } | null> {
+export async function previewAction(c: Pick<Campaign, "channel" | "audience" | "pushApp" | "body" | "waTemplate">): Promise<Preview | null> {
   const r = await authedFetch("/site/admin/broadcasts/preview", { method: "POST", body: JSON.stringify(c) });
   return r.ok ? r.data : null;
 }
@@ -54,6 +60,11 @@ export async function sendCampaignAction(id: string, at: string | null): Promise
 export async function cancelCampaignAction(id: string): Promise<void> {
   await authedFetch(`/site/admin/broadcasts/${encodeURIComponent(id)}/cancel`, { method: "POST" });
   done();
+}
+export async function resumeCampaignAction(id: string): Promise<{ ok: boolean; error?: string }> {
+  const r = await authedFetch(`/site/admin/broadcasts/${encodeURIComponent(id)}/resume`, { method: "POST" });
+  done();
+  return r.ok ? { ok: true } : { ok: false, error: err(r.data) };
 }
 export async function duplicateCampaignAction(id: string): Promise<{ id?: string }> {
   const r = await authedFetch(`/site/admin/broadcasts/${encodeURIComponent(id)}/duplicate`, { method: "POST" });

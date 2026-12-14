@@ -32,7 +32,9 @@ export function AdminNav({ items }: { items: AdminNavItem[] }) {
   }, [pathname]);
   const on = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(href + "/"));
   // Rubrique ouverte : celle de la page affichée (parente ou l'une de ses sous-rubriques).
-  const openGroup = items.find((it) => on(it.href))?.group;
+  // La plus précise l'emporte : /admin/centre-marketing/campagnes est rangé dans « Centre commercial ».
+  const openGroup = items.filter((it) => on(it.href)).sort((a, b) => b.href.length - a.href.length)[0]?.group;
+  const parentOn = (it: AdminNavItem) => (it.group ? it.group === openGroup : on(it.href));
   // Sous-rubrique active : la plus précise (ex. /admin/affiches-qr/seo plutôt que /admin/affiches-qr).
   const activeChild = items.filter((it) => it.child && on(it.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
   const childOn = (href: string) => href === activeChild;
@@ -48,8 +50,8 @@ export function AdminNav({ items }: { items: AdminNavItem[] }) {
         ) : (
           <Go key={`p:${it.href}`} href={it.href}
             className={"flex items-center gap-3 border-l-4 px-4 py-3 text-sm font-semibold transition " +
-              (on(it.href) || (it.group && it.group === openGroup) ? "border-sky-400 bg-brand-700 text-white" : "border-transparent text-slate-300 hover:bg-white/5 hover:text-white")}>
-            <span className={on(it.href) ? "text-white" : "text-slate-400"}>{ADMIN_ICONS[it.icon] ?? ADMIN_ICONS.gauge}</span>
+              (parentOn(it) ? "border-sky-400 bg-brand-700 text-white" : "border-transparent text-slate-300 hover:bg-white/5 hover:text-white")}>
+            <span className={parentOn(it) ? "text-white" : "text-slate-400"}>{ADMIN_ICONS[it.icon] ?? ADMIN_ICONS.gauge}</span>
             <span className="flex-1">{it.label}</span>
             <Badge n={it.badge} />
             {it.group && !it.child ? <span className="text-xs opacity-70">{it.group === openGroup ? "▾" : "▸"}</span> : null}
@@ -60,7 +62,7 @@ export function AdminNav({ items }: { items: AdminNavItem[] }) {
         {items.filter((it) => !it.child || it.group === openGroup).map((it) => (
           <Go key={`${it.child ? "c" : "p"}:${it.href}`} href={it.href}
             className={"inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-semibold " +
-              ((it.child ? childOn(it.href) : on(it.href)) ? "bg-brand-700 text-white" : "bg-white/10 text-slate-200")}>
+              ((it.child ? childOn(it.href) : parentOn(it)) ? "bg-brand-700 text-white" : "bg-white/10 text-slate-200")}>
             {ADMIN_ICONS[it.icon] ?? ADMIN_ICONS.gauge}
             {it.label}
             {it.badge ? <span className="rounded-full bg-amber-500 px-1.5 text-[11px] font-bold text-white">{it.badge}</span> : null}
