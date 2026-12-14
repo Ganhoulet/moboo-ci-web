@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getSession, displayName } from "@/lib/session";
+import { getSession, displayName, initials } from "@/lib/session";
+import { boCss, menuColor } from "@/lib/bo-theme";
 import { authedFetch } from "@/lib/server-api";
 import type { SiteAccount } from "@/lib/api";
 import { AdminNav, type AdminNavItem } from "@/components/admin-nav";
+import { logoutAction } from "@/app/compte/actions";
 import { getAdminSettings } from "./actions";
 import { TwoFactorSettings } from "@/components/two-factor-settings";
 import { headers } from "next/headers";
@@ -59,6 +61,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
 
   const perms = account.permissions ?? [];
+  // Apparence choisie dans « Mon profil » (thème, taille du texte, couleur du menu).
+  const css = boCss(account.team?.prefs);
   const path = headers().get("x-moboo-path") ?? "/admin";
   // Back-office complet : réservé aux rôles qui ont la case « Accès au back-office complet »
   // (Rôles et permissions). Avant la mise à jour de l'API, les rôles qui gèrent les rôles ET
@@ -90,7 +94,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     const ok = canAccess(perms, path);
     const avatar = mine?.avatarUrl ?? account.avatarUrl ?? null;
     return (
-      <div className="min-h-[calc(100dvh-4rem)] bg-slate-50 pb-20 lg:pb-8">
+      <div className="bo min-h-[calc(100dvh-4rem)] bg-slate-50 pb-20 lg:pb-8">
+        {css ? <style dangerouslySetInnerHTML={{ __html: css }} /> : null}
         <div className="mx-auto flex max-w-[1500px] gap-6 px-3 pt-4 sm:px-6 lg:pt-6">
           {/* Colonne de gauche (ordinateur) : qui je suis, puis le menu de mes rubriques. */}
           <aside className="hidden w-64 shrink-0 lg:block print:hidden">
@@ -98,20 +103,20 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-brand-800">Espace équipe Moboo</p>
                 <div className="mt-3 flex items-center gap-3">
-                  <Link href="/mon-espace/profil" className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-800 text-sm font-bold text-white" title="Mon profil (photo, coordonnées)">
+                  <Link href="/equipe/profil" className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-800 text-sm font-bold text-white" title="Mon profil (photo, coordonnées)">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : (displayName(account) || "M").slice(0, 2).toUpperCase()}
                   </Link>
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-ink">{displayName(account)}</p>
-                    <p className="truncate text-xs text-muted">{account.adminRole?.name ?? "Équipe"}{mine?.team ? ` · ${mine.team.name}` : ""}</p>
+                    <p className="truncate text-xs text-muted">{account.team?.jobTitle ?? account.adminRole?.name ?? "Équipe"}{mine?.team ? ` · ${mine.team.name}` : ""}</p>
                   </div>
                 </div>
                 {specialty ? <p className="mt-2 text-[11px] font-medium leading-snug text-slate-500">{specialty}</p> : null}
               </div>
               <div className="rounded-2xl bg-white p-2 shadow-sm ring-1 ring-slate-200"><TeamSidebar groups={groups} /></div>
               <div className="space-y-0.5 px-1 text-sm">
-                <Link href="/mon-espace/profil" className="flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-slate-600 hover:bg-white hover:text-ink"><Icon name="user" size={16} />Mon profil</Link>
+                <Link href="/equipe/profil" className="flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-slate-600 hover:bg-white hover:text-ink"><Icon name="user" size={16} />Mon profil</Link>
                 <Link href="/admin/securite" className="flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-slate-600 hover:bg-white hover:text-ink"><Icon name="lock" size={16} />Sécurité</Link>
                 {!amOnly ? <a href="/admin?complet=1" className="flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-slate-600 hover:bg-white hover:text-ink"><Icon name="layout" size={16} />Back-office complet</a> : null}
               </div>
@@ -122,7 +127,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             {/* Barre du haut : identité (téléphone), alertes sonores, raccourcis. */}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-3 lg:hidden">
-                <Link href="/mon-espace/profil" className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-800 text-sm font-bold text-white">
+                <Link href="/equipe/profil" className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-800 text-sm font-bold text-white">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {avatar ? <img src={avatar} alt="" className="h-full w-full object-cover" /> : (displayName(account) || "M").slice(0, 2).toUpperCase()}
                 </Link>
@@ -133,7 +138,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               </div>
               <div className="ml-auto flex flex-wrap items-center gap-2 text-xs font-semibold">
                 <SoundAlerts />
-                <Link href="/mon-espace/profil" className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-ink ring-1 ring-slate-200 lg:hidden"><Icon name="user" size={14} />Profil</Link>
+                <Link href="/equipe/profil" className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-ink ring-1 ring-slate-200 lg:hidden"><Icon name="user" size={14} />Profil</Link>
                 {!amOnly ? <a href="/admin?complet=1" className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-white lg:hidden"><Icon name="layout" size={14} />Back-office</a> : null}
               </div>
             </div>
@@ -371,6 +376,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/sante", label: "Santé du site", icon: "gauge", group: "sante" },
     { href: "/admin/sante/taches", label: "Tâches en arrière-plan", icon: "gauge", child: true, group: "sante" },
     { href: "/admin/migration", label: "Migration WordPress", icon: "history" },
+    { href: "/admin/profil", label: "Mon profil", icon: "users" },
     { href: "/admin/securite", label: "Ma sécurité (2FA)", icon: "shield" },
   ];
   // Menu limité aux rubriques du rôle ; une adresse ouverte directement sans droit affiche « Accès refusé ».
@@ -378,19 +384,28 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const allowed = canAccess(perms, path);
 
   return (
-    <div className="bg-slate-100">
+    <div className="bo bg-slate-100">
+      {css ? <style dangerouslySetInnerHTML={{ __html: css }} /> : null}
       <div className="mx-auto flex min-h-[calc(100dvh-4rem)] max-w-[1600px] flex-col lg:flex-row">
-        <aside className="shrink-0 bg-[#1f2327] lg:w-64 print:hidden">
+        <aside className="shrink-0 lg:w-64 print:hidden" style={{ backgroundColor: menuColor(account.team?.prefs?.menu) }}>
           <div className="hidden items-baseline gap-2 px-4 py-4 lg:flex">
             <span className="font-display text-lg font-black text-white">Moboo</span>
             <span className="text-xs font-semibold text-slate-400">Back-office</span>
           </div>
+          {/* Qui est connecté : ouvre « Mon profil ». */}
+          <Link href="/admin/profil" title="Mon profil" className="mx-3 mb-3 mt-3 flex items-center gap-3 rounded-xl bg-white/10 p-2.5 transition hover:bg-white/20 lg:mt-0">
+            <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-700 text-sm font-bold text-white">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {account.avatarUrl ? <img src={account.avatarUrl} alt="" className="h-full w-full object-cover" /> : initials(account)}
+            </span>
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-semibold text-white">{displayName(account)}</span>
+              <span className="block truncate text-xs text-slate-300">{account.team?.jobTitle ?? account.adminRole?.name ?? "Mon profil"}</span>
+            </span>
+          </Link>
           <div className="px-4 pb-3 lg:pt-1"><SoundAlerts compact /></div>
           <AdminNav items={visible} />
-          <p className="hidden px-4 py-5 text-xs text-slate-500 lg:block">
-            Connecté : {displayName(account)}
-            {account.adminRole ? <><br /><span className="text-slate-400">Rôle : {account.adminRole.name}</span></> : null}
-          </p>
+          <form action={logoutAction} className="hidden px-4 py-5 lg:block"><button type="submit" className="text-sm font-semibold text-slate-400 hover:text-white">Se déconnecter</button></form>
         </aside>
         <main className="min-w-0 flex-1 p-3 sm:p-6">
           {allowed ? children : (
