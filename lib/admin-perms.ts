@@ -3,7 +3,7 @@
 // « Accès refusé » au lieu d'une page vide.
 
 export type Permission =
-  | "users.view" | "users.manage" | "users.access" | "backoffice" | "roles" | "audit" | "moderation" | "listings" | "realestate"
+  | "users.view" | "users.manage" | "users.access" | "users.create" | "users.edit" | "users.assign" | "backoffice" | "roles" | "audit" | "moderation" | "listings" | "realestate"
   | "verifications" | "billing" | "finance" | "disputes" | "services" | "analytics" | "marketing" | "seo" | "pages" | "app" | "settings" | "accounts" | "accounts.all" | "inbox"
   // Fonctions du poste d'account manager (réglables par rôle).
   | "am.bookings" | "am.studio" | "am.links" | "am.assist" | "am.reco" | "am.prospect" | "am.impersonate" | "am.support";
@@ -13,7 +13,8 @@ const RULES: [string, Permission[] | "any" | "super"][] = [
   ["/admin/securite", "any"],
   ["/admin/profil", "any"],
   ["/admin/utilisateurs/demo-resi", ["users.manage"]],
-  ["/admin/utilisateurs", ["users.view", "users.access", "users.manage"]],
+  ["/admin/utilisateurs/nouveau", ["users.create", "users.manage"]],
+  ["/admin/utilisateurs", ["users.view", "users.access", "users.edit", "users.create", "users.assign", "users.manage"]],
   ["/admin/roles", ["roles"]],
   ["/admin/administrateurs", ["roles"]],
   ["/admin/journal", ["audit"]],

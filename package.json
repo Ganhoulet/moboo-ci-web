@@ -14,7 +14,8 @@
     "test:confirmation": "node --test tests/owner-confirm.test.mjs",
     "test:partage": "node --test tests/profile-share.test.mjs",
     "test:ambassadeurs": "node --test tests/ambassador.test.mjs",
-    "test:acces-resi": "node --test tests/resi-login.test.mjs"
+    "test:acces-resi": "node --test tests/resi-login.test.mjs",
+    "test:utilisateurs": "node --test tests/users-perms.test.mjs"
   },
   "dependencies": {
     "@sparticuz/chromium": "^158.0.1",

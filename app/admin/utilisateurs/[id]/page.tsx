@@ -4,7 +4,8 @@ import { authedFetch } from "@/lib/server-api";
 import type { SiteAccount } from "@/lib/api";
 import { formatXOF } from "@/lib/api";
 import { can } from "@/lib/admin-perms";
-import { getUser } from "../../backoffice-actions";
+import { getUser, getUserLinks, listAccountManagers } from "../../backoffice-actions";
+import { UserLinksPanel } from "@/components/backoffice/user-links-panel";
 import { Avatar, Card, Pill, TYPE_LABEL, ago, fmtDate, fmtDateTime } from "@/components/backoffice/ui";
 import { UserActions, SessionRevoke } from "@/components/backoffice/user-actions";
 import { PasswordPanel, ResiPanel } from "@/components/backoffice/resi-access-panel";
@@ -31,6 +32,10 @@ export default async function AdminUserPage({ params }: { params: { id: string }
   const a = d.account;
   const s = d.stats;
   const canManage = can(me?.permissions, "users.manage");
+  // « users.edit » : toute la fiche sans suspendre ni bannir ; jamais un compte de l'équipe sans « users.manage ».
+  const canEdit = canManage || (can(me?.permissions, "users.edit") && !a.isAdmin && a.id !== me?.id);
+  const canAssign = can(me?.permissions, "users.manage") || (can(me?.permissions, "users.assign") && !a.isAdmin && a.id !== me?.id);
+  const [links, managers] = await Promise.all([getUserLinks(a.id), canAssign ? listAccountManagers() : Promise.resolve([])]);
   // Droit limité (commerciaux) : activer Moboo Resi et aider à se connecter, jamais sur un compte de l'équipe.
   const canHelp = canManage || (can(me?.permissions, "users.access") && !a.isAdmin && a.id !== me?.id);
   const risk = can(me?.permissions, "moderation") ? await getAccountRisk(a.id) : null;
@@ -179,7 +184,10 @@ export default async function AdminUserPage({ params }: { params: { id: string }
 
         <div className="space-y-4">
           <Card title="Actions">
-            <UserActions a={a} canManage={canManage} canHelp={canHelp} sessions={d.sessions.length} />
+            <UserActions a={a} canManage={canManage} canEdit={canEdit} canHelp={canHelp} sessions={d.sessions.length} />
+          </Card>
+          <Card title="Rattachements">
+            <UserLinksPanel id={a.id} links={links} managers={managers} canAssign={canAssign && a.accountStatus !== "deleted"} />
           </Card>
           <Card title="Moboo Resi">
             <ResiPanel id={a.id} resi={d.resi} emailFake={!!a.emailIssue} canManage={canHelp && a.accountStatus === "active"} phone={a.phone} />

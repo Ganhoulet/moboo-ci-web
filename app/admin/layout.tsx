@@ -198,6 +198,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/statistiques/prix", label: "Indice des prix", icon: "gauge", child: true, group: "stats" },
     // Utilisateurs (façon WordPress) : comptes, fiche 360°, rôles, journal.
     { href: "/admin/utilisateurs", label: "Utilisateurs", icon: "users", group: "utilisateurs" },
+    { href: "/admin/utilisateurs/nouveau", label: "Ajouter un utilisateur", icon: "users", child: true, group: "utilisateurs" },
     { href: "/admin/utilisateurs/suppressions", label: "Demandes de suppression", icon: "users", child: true, group: "utilisateurs" },
     { href: "/admin/utilisateurs/diagnostic", label: "Diagnostic de connexion", icon: "users", child: true, group: "utilisateurs" },
     { href: "/admin/utilisateurs/demo-resi", label: "Compte démo Moboo Resi", icon: "users", child: true, group: "utilisateurs" },
