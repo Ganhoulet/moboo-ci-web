@@ -7,6 +7,7 @@ import { previewAction, saveCampaignAction, sendCampaignAction, testCampaignActi
 import type { Templates } from "@/app/admin/centre-commercial/actions";
 import { CAMPAIGN_PRESETS, type CampaignPreset } from "@/lib/campaign-presets";
 import { ListingPicker } from "./listing-picker";
+import { AB_METRIC_LABEL, FOLLOW_LABEL } from "@/lib/campaign-follow";
 
 const KINDS: [string, string][] = [["rent", "Location"], ["sale", "Vente"], ["land", "Terrain"], ["furnished", "Meublé"], ["event", "Espace"]];
 const splitPlaces = (v: string) => v.split(",").map((x) => x.trimStart()).filter((x, i, arr) => x || i === arr.length - 1);
@@ -27,10 +28,11 @@ const SOURCES: [NonNullable<Campaign["audience"]["source"]>, string, string][] =
 ];
 
 const input = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm";
+const AB_CHANNELS: Campaign["channel"][] = ["email", "whatsapp"];
 const label = "text-xs font-semibold uppercase tracking-wide text-muted";
 
 /** Éditeur de campagne : canal, segment (nombre de destinataires en direct), message, test, envoi. */
-export function CampaignEditor({ initial, variables, templates }: { initial: Campaign; variables: Record<string, string>; templates?: Templates | null }) {
+export function CampaignEditor({ initial, variables, templates, parent }: { initial: Campaign; variables: Record<string, string>; templates?: Templates | null; parent?: { id: string; name: string; channel: string } | null }) {
   const router = useRouter();
   const [c, setC] = useState<Campaign>(initial);
   const [count, setCount] = useState<Preview | null>(null);
@@ -51,6 +53,14 @@ export function CampaignEditor({ initial, variables, templates }: { initial: Cam
     setC({ ...c, name: c.name || `${p.public} — ${p.title}`, audience: p.audience, ...presetText(p, c.channel === "push" ? "email" : c.channel), ...(c.channel === "push" ? { channel: "email" } : {}) });
   };
   const ids = c.listingIds ?? [];
+  const followup = a.source === "followup";
+  const ab = (c.abPercent ?? 0) > 0;
+  const v = c.abVariant ?? {};
+  const setV = (p: Partial<NonNullable<Campaign["abVariant"]>>) => set({ abVariant: { ...v, ...p } });
+  /** Allumer le test : message B prérempli avec le message A (à modifier). */
+  const toggleAb = (on: boolean) => set(on
+    ? { abPercent: 20, abHours: 4, abMetric: c.channel === "email" ? "click" : "read", abVariant: c.channel === "email" ? { subject: c.subject, body: c.body } : { waTemplate: "", waLanguage: c.waLanguage || "fr", waVars: [] } }
+    : { abPercent: 0, abVariant: null });
 
   // Nombre de destinataires, recalculé après chaque changement de segment.
   useEffect(() => {
@@ -120,8 +130,8 @@ export function CampaignEditor({ initial, variables, templates }: { initial: Cam
           <p className={label}>Canal</p>
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
             {CHANNELS.map(([k, l, d]) => (
-              <button key={k} type="button" onClick={() => set({ channel: k, ...(preset && k !== "push" ? presetText(preset, k) : {}) })}
-                className={"rounded-lg p-3 text-left ring-1 " + (c.channel === k ? "bg-brand-50 ring-2 ring-brand-600" : "bg-white ring-slate-200 hover:bg-slate-50")}>
+              <button key={k} type="button" disabled={followup && k === "push"} onClick={() => set({ channel: k, ...(preset && k !== "push" ? presetText(preset, k) : {}), ...(!AB_CHANNELS.includes(k) ? { abPercent: 0 } : {}) })}
+                className={"rounded-lg p-3 text-left ring-1 disabled:opacity-40 " + (c.channel === k ? "bg-brand-50 ring-2 ring-brand-600" : "bg-white ring-slate-200 hover:bg-slate-50")}>
                 <p className="font-semibold text-ink">{l}</p><p className="text-xs text-muted">{d}</p>
               </button>
             ))}
@@ -130,7 +140,12 @@ export function CampaignEditor({ initial, variables, templates }: { initial: Cam
 
         <section className="space-y-3 rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-200">
           <h2 className="font-display font-bold text-ink">Destinataires</h2>
-          {c.channel === "push" ? (
+          {followup ? (
+            <div className="space-y-2 rounded-md bg-sky-50 p-3 text-sm text-sky-900 ring-1 ring-sky-200">
+              <p><strong>Relance</strong> de {parent ? <a href={`/admin/centre-marketing/campagnes/${parent.id}`} className="font-semibold underline">« {parent.name} »</a> : "la campagne d’origine"} : les personnes qui {FOLLOW_LABEL[a.followIf ?? "all"]}.</p>
+              <p className="text-xs">L’adresse (e-mail ou téléphone) est reprise de leur compte : vous pouvez relancer par un autre canal. Les désinscrits sont toujours exclus. Laissez au moins 24 h aux gens pour ouvrir ou lire avant de relancer.</p>
+            </div>
+          ) : c.channel === "push" ? (
             <div className="flex gap-2">
               {(["resi", "event"] as const).map((app) => (
                 <button key={app} type="button" onClick={() => set({ pushApp: app })} className={"rounded-md px-3 py-2 text-sm font-semibold ring-1 " + (c.pushApp === app ? "bg-ink text-white ring-ink" : "bg-white ring-slate-300")}>
@@ -290,6 +305,62 @@ export function CampaignEditor({ initial, variables, templates }: { initial: Cam
           )}
           {varsHelp}
         </section>
+        {AB_CHANNELS.includes(c.channel) ? (
+          <section className="space-y-3 rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-200">
+            <label className="flex items-start gap-2">
+              <input type="checkbox" className="mt-1" checked={ab} onChange={(ev) => toggleAb(ev.target.checked)} />
+              <span><span className="font-display font-bold text-ink">Tester deux messages</span>
+                <span className="block text-xs text-muted">Une petite partie des destinataires reçoit le message A, une autre le message B. Après le délai choisi, le reste reçoit automatiquement celui qui a le mieux marché.</span></span>
+            </label>
+            {ab ? (
+              <>
+                <div className="grid gap-2 sm:grid-cols-3">
+                  <label className="text-sm">Part testée
+                    <select value={c.abPercent} onChange={(ev) => set({ abPercent: Number(ev.target.value) })} className={input}>
+                      {[10, 20, 30, 50].map((n) => <option key={n} value={n}>{n} % (moitié A, moitié B)</option>)}
+                    </select>
+                  </label>
+                  <label className="text-sm">Choix du meilleur après
+                    <select value={c.abHours ?? 4} onChange={(ev) => set({ abHours: Number(ev.target.value) })} className={input}>
+                      {[2, 4, 12, 24, 48].map((n) => <option key={n} value={n}>{n} h</option>)}
+                    </select>
+                  </label>
+                  <label className="text-sm">Le meilleur est celui qui a le plus de
+                    <select value={c.abMetric || (c.channel === "email" ? "click" : "read")} onChange={(ev) => set({ abMetric: ev.target.value })} className={input} disabled={c.channel === "whatsapp"}>
+                      {(c.channel === "email" ? ["click", "open"] : ["read"]).map((m) => <option key={m} value={m}>{AB_METRIC_LABEL[m]}</option>)}
+                    </select>
+                  </label>
+                </div>
+                <p className="text-sm font-semibold text-ink">Message B</p>
+                {c.channel === "email" ? (
+                  <>
+                    <input value={v.subject ?? ""} onChange={(ev) => setV({ subject: ev.target.value })} placeholder="Objet B" className={input} />
+                    <textarea value={v.body ?? ""} onChange={(ev) => setV({ body: ev.target.value })} rows={6} placeholder="Texte B" className={input} />
+                    <p className="text-[11px] text-muted">Changez surtout l’objet : c’est lui qui fait ouvrir. Les clics se mesurent sur le bouton et les biens mis en avant. Certaines messageries ouvrent les e-mails toutes seules : les clics sont la mesure la plus sûre.</p>
+                  </>
+                ) : (
+                  <>
+                    <select value={v.waTemplate ? `${v.waTemplate}|${v.waLanguage ?? "fr"}` : ""} onChange={(ev) => {
+                      const t = approved.find((x) => `${x.name}|${x.language}` === ev.target.value);
+                      const advice = templates?.suggestions.find((x) => x.name === t?.name)?.vars ?? [];
+                      setV(t ? { waTemplate: t.name, waLanguage: t.language, waVars: Array.from({ length: t.variables }, (_, i) => advice[i] ?? c.waVars[i] ?? "") } : { waTemplate: "", waVars: [] });
+                    }} className={input}>
+                      <option value="">Choisir le modèle B…</option>
+                      {approved.map((t) => <option key={`${t.name}|${t.language}`} value={`${t.name}|${t.language}`}>{t.name}</option>)}
+                    </select>
+                    {(v.waVars ?? []).map((x, i) => (
+                      <div key={i} className="flex items-center gap-2">
+                        <span className="w-10 text-xs text-muted">{`{{${i + 1}}}`}</span>
+                        <input value={x} onChange={(ev) => { const w = [...(v.waVars ?? [])]; w[i] = ev.target.value; setV({ waVars: w }); }} className={input} />
+                      </div>
+                    ))}
+                    <p className="text-[11px] text-muted">Le modèle B doit avoir la même forme que le A (image, boutons) : seuls le texte et les variables changent. Il peut aussi être le même modèle avec d’autres variables.</p>
+                  </>
+                )}
+              </>
+            ) : null}
+          </section>
+        ) : null}
         {c.channel !== "push" ? <ListingPicker ids={ids} chosen={count?.listings ?? []} onChange={(v) => set({ listingIds: v })} whatsapp={c.channel === "whatsapp"} /> : null}
       </div>
 
@@ -325,7 +396,7 @@ export function CampaignEditor({ initial, variables, templates }: { initial: Cam
             </label>
             <button type="button" disabled={pending || !count?.count || tooDear}
               onClick={() => {
-                const price = e?.priced ? `\nCoût estimé : ${money(e.cost)}.` : "";
+                const price = (e?.priced ? `\nCoût estimé : ${money(e.cost)}.` : "") + (ab ? `\nTest : ${c.abPercent} % reçoivent A ou B, le reste reçoit le meilleur après ${c.abHours ?? 4} h.` : "");
                 if (!confirm(when ? `Programmer l’envoi à ${count?.count} destinataires ?${price}` : `Envoyer maintenant à ${count?.count} destinataires ?${price}`)) return;
                 start(async () => {
                   const r = await save();
