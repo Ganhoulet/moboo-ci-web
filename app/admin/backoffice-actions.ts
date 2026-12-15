@@ -118,6 +118,16 @@ export const setUserAgencyAction = async (id: string, agency: string, role?: str
 export const leaveUserAgencyAction = async (id: string) =>
   send(`${u(id)}/agency`, "DELETE", undefined, "Retrait impossible.", [userPath(id)]);
 
+/* ─── Actions groupées (cases à cocher) ─────────────────────────────────── */
+
+export interface BulkInput {
+  action: "type" | "suspend" | "reactivate" | "manager" | "campaign"; ids?: string[]; all?: boolean; filters?: Record<string, string>;
+  accountType?: string; reason?: string; days?: number; hideListings?: boolean; managerId?: string | null; channel?: string; name?: string;
+}
+export interface BulkResult { ok: boolean; done?: number; total?: number; errors?: { id: string; name: string; error: string }[]; campaignId?: string }
+export const bulkUsersAction = async (input: BulkInput) =>
+  send<BulkResult>("/site/admin/users/bulk", "POST", input, "Action impossible.", ["/admin/utilisateurs"]);
+
 /* ─── Notes internes ───────────────────────────────────────────────────── */
 
 export interface AdminNote { id: string; body: string; authorId: string | null; authorName: string | null; createdAt: string }

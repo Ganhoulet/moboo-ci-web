@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { listUsers } from "../backoffice-actions";
+import { listAccountManagers, listUsers } from "../backoffice-actions";
+import { UsersTable } from "@/components/backoffice/users-table";
 import { authedFetch } from "@/lib/server-api";
 import type { SiteAccount } from "@/lib/api";
 import { can } from "@/lib/admin-perms";
-import { Avatar, Pill, TYPE_LABEL, ago, fmtDate } from "@/components/backoffice/ui";
+import { TYPE_LABEL } from "@/components/backoffice/ui";
 
 type SP = Record<string, string | undefined>;
 const STATUS_TABS = [
@@ -15,7 +16,15 @@ const STATUS_TABS = [
 export default async function AdminUsersPage({ searchParams }: { searchParams: SP }) {
   const sp = searchParams;
   const [data, meRes] = await Promise.all([listUsers(sp), authedFetch("/site/auth/me", { method: "GET" })]);
-  const canCreate = can((meRes.data as SiteAccount)?.permissions, "users.create", "users.manage");
+  const perms = (meRes.data as SiteAccount)?.permissions;
+  const canCreate = can(perms, "users.create", "users.manage");
+  const bulk = {
+    edit: can(perms, "users.edit"), manage: can(perms, "users.manage"),
+    assign: can(perms, "users.assign", "users.manage", "accounts.all"), marketing: can(perms, "marketing"),
+  };
+  const managers = bulk.assign ? await listAccountManagers() : [];
+  // Filtres de la liste (pour « toute la liste filtrée » : export, campagne).
+  const filters = Object.fromEntries(Object.entries(sp).filter(([k, v]) => k !== "page" && typeof v === "string" && v)) as Record<string, string>;
   const href = (patch: SP) => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries({ ...sp, page: undefined, ...patch })) if (v) p.set(k, v);
@@ -73,45 +82,7 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: S
         <p className="rounded-lg bg-white p-6 text-sm text-red-600 ring-1 ring-slate-200">Impossible de charger les utilisateurs.</p>
       ) : data.items.length ? (
         <>
-          <div className="overflow-x-auto rounded-lg bg-white shadow-sm ring-1 ring-slate-200">
-            <table className="w-full min-w-[56rem] text-sm">
-              <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-                <tr>
-                  <th className="px-4 py-2.5 font-semibold">Compte</th>
-                  <th className="px-4 py-2.5 font-semibold">Type</th>
-                  <th className="px-4 py-2.5 font-semibold">Annonces</th>
-                  <th className="px-4 py-2.5 font-semibold">Statut</th>
-                  <th className="px-4 py-2.5 font-semibold">Inscrit</th>
-                  <th className="px-4 py-2.5 font-semibold">Dernière connexion</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {data.items.map((u) => (
-                  <tr key={u.id} className="hover:bg-slate-50/60">
-                    <td className="px-4 py-3">
-                      <Link href={`/admin/utilisateurs/${u.id}`} className="flex items-center gap-3">
-                        <Avatar name={u.name} url={u.avatarUrl} />
-                        <span className="min-w-0">
-                          <span className="flex items-center gap-1.5 font-semibold text-brand-800 hover:underline">
-                            {u.name || u.phone}
-                            {u.verified ? <span title="Compte vérifié" className="text-sky-600">✔</span> : null}
-                            {u.isAdmin ? <span className="rounded bg-ink px-1.5 py-0.5 text-[10px] font-bold uppercase text-white">Admin</span> : null}
-                            {u.emailIssue ? <span title={u.emailIssue} className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-800">E-mail fictif</span> : null}
-                          </span>
-                          <span className="block truncate text-xs text-muted">{u.phone}{u.email ? ` · ${u.email}` : ""}{u.username ? ` · @${u.username}` : ""}</span>
-                        </span>
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3 text-slate-600">{TYPE_LABEL[u.accountType] ?? u.accountType}{u.companyName ? <span className="block text-xs text-muted">{u.companyName}</span> : null}</td>
-                    <td className="px-4 py-3 text-slate-600">{u.listings}</td>
-                    <td className="px-4 py-3"><Pill s={u.status} /></td>
-                    <td className="px-4 py-3 text-slate-600">{fmtDate(u.createdAt)}</td>
-                    <td className="px-4 py-3 text-slate-600">{ago(u.lastLoginAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <UsersTable items={data.items} total={data.total} filters={filters} managers={managers} can={bulk} />
           <div className="flex items-center justify-between text-sm text-slate-600">
             <span>{data.total.toLocaleString("fr-FR")} compte(s) · page {data.page} / {pages}</span>
             <div className="flex gap-2">

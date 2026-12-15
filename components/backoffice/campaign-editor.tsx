@@ -54,6 +54,7 @@ export function CampaignEditor({ initial, variables, templates, parent }: { init
   };
   const ids = c.listingIds ?? [];
   const followup = a.source === "followup";
+  const chosen = a.source === "accounts";
   const ab = (c.abPercent ?? 0) > 0;
   const v = c.abVariant ?? {};
   const setV = (p: Partial<NonNullable<Campaign["abVariant"]>>) => set({ abVariant: { ...v, ...p } });
@@ -130,7 +131,7 @@ export function CampaignEditor({ initial, variables, templates, parent }: { init
           <p className={label}>Canal</p>
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
             {CHANNELS.map(([k, l, d]) => (
-              <button key={k} type="button" disabled={followup && k === "push"} onClick={() => set({ channel: k, ...(preset && k !== "push" ? presetText(preset, k) : {}), ...(!AB_CHANNELS.includes(k) ? { abPercent: 0 } : {}) })}
+              <button key={k} type="button" disabled={(followup || chosen) && k === "push"} onClick={() => set({ channel: k, ...(preset && k !== "push" ? presetText(preset, k) : {}), ...(!AB_CHANNELS.includes(k) ? { abPercent: 0 } : {}) })}
                 className={"rounded-lg p-3 text-left ring-1 disabled:opacity-40 " + (c.channel === k ? "bg-brand-50 ring-2 ring-brand-600" : "bg-white ring-slate-200 hover:bg-slate-50")}>
                 <p className="font-semibold text-ink">{l}</p><p className="text-xs text-muted">{d}</p>
               </button>
@@ -144,6 +145,12 @@ export function CampaignEditor({ initial, variables, templates, parent }: { init
             <div className="space-y-2 rounded-md bg-sky-50 p-3 text-sm text-sky-900 ring-1 ring-sky-200">
               <p><strong>Relance</strong> de {parent ? <a href={`/admin/centre-marketing/campagnes/${parent.id}`} className="font-semibold underline">« {parent.name} »</a> : "la campagne d’origine"} : les personnes qui {FOLLOW_LABEL[a.followIf ?? "all"]}.</p>
               <p className="text-xs">L’adresse (e-mail ou téléphone) est reprise de leur compte : vous pouvez relancer par un autre canal. Les désinscrits sont toujours exclus. Laissez au moins 24 h aux gens pour ouvrir ou lire avant de relancer.</p>
+            </div>
+          ) : chosen ? (
+            <div className="space-y-2 rounded-md bg-sky-50 p-3 text-sm text-sky-900 ring-1 ring-sky-200">
+              <p><strong>{(a.accountIds ?? []).length.toLocaleString("fr-FR")} compte(s) choisi(s)</strong> dans <a href="/admin/utilisateurs" className="font-semibold underline">Utilisateurs</a>.</p>
+              <p className="text-xs">Les adresses sont relues au moment de l’envoi ; les comptes suspendus et les désinscrits sont exclus.</p>
+              <button type="button" onClick={() => window.confirm("Remplacer cette liste par un public par critères ?") && setC({ ...c, audience: {} })} className="text-xs font-semibold text-sky-800 underline">Choisir un autre public</button>
             </div>
           ) : c.channel === "push" ? (
             <div className="flex gap-2">
