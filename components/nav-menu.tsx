@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AccountAvatar } from "./account-avatar";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { safeHref, type MenuItem, type MenuStyle } from "@/lib/menus";
@@ -236,8 +237,7 @@ export function MobileMenu({ items, tone, className = "", account }: { items: Me
                   <>
                     <Link href="/mon-espace" onClick={close} className="flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-slate-50">
                       <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-800 text-sm font-bold text-white">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        {account.avatarUrl ? <img src={account.avatarUrl} alt="" className="h-full w-full object-cover" /> : account.initials}
+                        <AccountAvatar src={account.avatarUrl} initials={account.initials} />
                       </span>
                       <span className="min-w-0"><span className="block truncate font-semibold text-ink">{account.name}</span><span className="block text-xs text-muted">Mon espace et mon profil</span></span>
                     </Link>

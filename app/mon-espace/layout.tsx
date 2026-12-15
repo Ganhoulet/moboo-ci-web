@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { AccountAvatar } from "@/components/account-avatar";
 import { redirect } from "next/navigation";
 import { getSession, displayName, initials } from "@/lib/session";
 import { ADVERTISER_MENU, accountLabel, isAdvertiser, isPublisher } from "@/lib/accounts";
@@ -28,7 +29,8 @@ export default async function EspaceLayout({ children }: { children: React.React
   // Profil à jour (modifié depuis un autre appareil) ; l'instantané du cookie en secours.
   const account: SiteAccount = me.ok ? (me.data as SiteAccount) : snapshot;
   // Pas encore de profil : on le choisit d'abord (l'espace en dépend).
-  if (!account.onboarded) redirect("/inscription");
+  // Les comptes de l'équipe Moboo (admins) n'ont pas besoin de choisir un profil pour ouvrir leur espace.
+  if (!account.onboarded && !account.isAdmin && !snapshot.isAdmin) redirect("/inscription");
   // Photo ou nom changés ailleurs : l'en-tête du site lit le cookie, on le remet à jour.
   const stale = me.ok && (account.avatarUrl ?? null) !== (snapshot.avatarUrl ?? null);
 
@@ -63,12 +65,7 @@ export default async function EspaceLayout({ children }: { children: React.React
     <>
       <div className="rounded-2xl bg-white p-4 shadow-card">
         <div className="flex items-center gap-3">
-          {account.avatarUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={account.avatarUrl} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" />
-          ) : (
-            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand-800 font-bold text-white">{initials(account)}</span>
-          )}
+          <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-800 font-bold text-white"><AccountAvatar src={account.avatarUrl} initials={initials(account)} /></span>
           <div className="min-w-0">
             <p className="truncate font-display font-bold text-ink">{name}</p>
             <p className="truncate text-xs text-muted">{accountLabel(account, roleNames(settings))}</p>
