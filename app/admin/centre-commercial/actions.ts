@@ -24,8 +24,11 @@ export interface LogRow {
   id: string; at: string; channel: Channel; use: string; label: string; category: string | null; to: string; template: string | null; campaignId: string | null;
   units: number; cost: number; status: "sent" | "delivered" | "read" | "failed"; error: string | null; deliveredAt: string | null; readAt: string | null;
 }
-export interface WaTemplate { name: string; status: string; language: string; category: string; body: string; variables: number }
-export interface WaSuggestion { name: string; usage: string; category: string; body: string; vars: string[] }
+export interface WaButton { type: string; text: string; url?: string; dynamic: boolean }
+/** Forme d'un modèle : image d'en-tête, boutons, carrousel (absente tant que l'API n'est pas à jour). */
+export interface WaShape { header: string | null; buttons: WaButton[]; cards: number; cardVars: number; cardButtons: WaButton[] }
+export interface WaTemplate { name: string; status: string; language: string; category: string; body: string; variables: number; shape?: WaShape }
+export interface WaSuggestion { name: string; usage: string; category: string; body: string; vars: string[]; buttons?: string[]; header?: string; button?: string }
 export interface Templates { ok: boolean; error?: string; items: WaTemplate[]; missing: WaSuggestion[]; suggestions: WaSuggestion[] }
 
 export async function getOverview(days = "30"): Promise<Overview | null> {

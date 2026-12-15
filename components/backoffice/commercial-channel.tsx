@@ -72,7 +72,7 @@ function TemplatesCard({ tpl, prices }: { tpl: Templates; prices: { waMarketing:
               return (
                 <li key={`${t.name}:${t.language}`} className="min-w-0 space-y-1.5 rounded-lg p-3 ring-1 ring-slate-200">
                   <div className="flex flex-wrap items-center justify-between gap-2"><code className="break-all text-sm font-semibold text-ink">{t.name}</code><span className={"rounded px-1.5 py-0.5 text-[11px] font-semibold " + cls}>{l}</span></div>
-                  <p className="text-xs text-muted">{CATEGORY[t.category] ?? t.category} · environ {fcfa(price(t.category))} par personne</p>
+                  <p className="text-xs text-muted">{CATEGORY[t.category] ?? t.category} · environ {fcfa(price(t.category))} par personne{t.shape?.header === "IMAGE" ? " · image" : ""}{t.shape?.cards ? ` · carrousel de ${t.shape.cards} cartes` : ""}{t.shape?.buttons.length ? ` · ${t.shape.buttons.length} bouton${t.shape.buttons.length > 1 ? "s" : ""}` : ""}</p>
                   <p className="line-clamp-4 whitespace-pre-line text-sm text-slate-700">{t.body}</p>
                 </li>
               );
@@ -87,6 +87,8 @@ function TemplatesCard({ tpl, prices }: { tpl: Templates; prices: { waMarketing:
               <li key={t.name} className="min-w-0 space-y-1.5 rounded-lg p-3 ring-1 ring-slate-200">
                 <p className="text-sm font-semibold text-ink">{t.usage}</p>
                 <p className="text-xs text-muted">Nom : <code className="break-all">{t.name}</code> · {CATEGORY[t.category] ?? t.category}</p>
+                {t.header ? <p className="text-xs text-slate-700"><strong>En-tête :</strong> {t.header}</p> : null}
+                {t.button ? <p className="text-xs text-slate-700"><strong>Bouton :</strong> {t.button}</p> : null}
                 <p className="whitespace-pre-line text-sm text-slate-700">{t.body}</p>
               </li>
             ))}
