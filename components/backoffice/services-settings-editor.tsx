@@ -38,6 +38,9 @@ const Num = ({ value, onChange, min = 0, max }: { value: number; onChange: (n: n
 const Text = ({ value, onChange, area }: { value: string; onChange: (s: string) => void; area?: boolean }) =>
   area ? <textarea className={input} rows={2} value={value} onChange={(e) => onChange(e.target.value)} /> : <input className={input} value={value} onChange={(e) => onChange(e.target.value)} />;
 
+/** Services qui ont leur propre écran dans l’application : visibles même éteints (« Bientôt disponible »). */
+const APP_NATIVE = ["loyer", "edl", "foncier"];
+
 function SoonEditor({ soon, onChange, name }: { soon: Soon; onChange: (s: Soon) => void; name: string }) {
   return (
     <div className="rounded-lg bg-amber-50 p-3 ring-1 ring-amber-200">
@@ -170,13 +173,13 @@ export function ServicesSettingsEditor({ initial, initialTab }: { initial: Servi
                     <span className="text-2xl">{t.icon}</span>
                     <p className="flex-1 font-display font-bold text-ink">{SITE_LABEL[k] ?? k}{isMissionKey(k) ? <span className="ml-2 rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-800">MISSION MOBOO PRO{t.dispatch === "agents" ? " · AGENTS DE LA ZONE" : " · ATTRIBUÉE PAR MOBOO"}</span> : null} <a href={`/services/${SITE_SLUG[k]}`} target="_blank" rel="noreferrer" className="ml-1 text-xs font-normal text-brand-700 underline">voir la page</a></p>
                     <button type="button" onClick={() => setTile(k, { enabled: !t.enabled })} className={"rounded-full px-3 py-1 text-xs font-bold " + (t.enabled ? "bg-emerald-100 text-emerald-800 hover:bg-emerald-200" : "bg-slate-200 text-slate-700 hover:bg-slate-300")} title={t.enabled ? "Cliquer pour masquer" : "Cliquer pour afficher"}>{t.enabled ? "● Visible" : "○ Masqué"}</button>
-                    {t.enabled ? <button type="button" onClick={() => setTile(k, { app: t.app === false })} className={"rounded-full px-3 py-1 text-xs font-bold " + (t.app !== false ? "bg-sky-100 text-sky-800 hover:bg-sky-200" : "bg-slate-200 text-slate-700 hover:bg-slate-300")} title="Carrousel de l’accueil de l’application Moboo.ci (sans nouvelle version)">{t.app !== false ? "📱 Dans l’application" : "📱 Pas dans l’application"}</button> : null}
+                    {t.enabled || APP_NATIVE.includes(k) ? <button type="button" onClick={() => setTile(k, { app: t.app === false })} className={"rounded-full px-3 py-1 text-xs font-bold " + (t.app !== false ? "bg-sky-100 text-sky-800 hover:bg-sky-200" : "bg-slate-200 text-slate-700 hover:bg-slate-300")} title="Carrousel de l’accueil de l’application Moboo.ci (sans nouvelle version)">{t.app !== false ? "📱 Dans l’application" : "📱 Pas dans l’application"}</button> : null}
                     {!serviceOn(k) ? <span className="rounded bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">service désactivé dans son onglet</span> : null}
                     <button type="button" aria-label="Monter" disabled={i === 0} onClick={() => moveTile(k, -1)} className="rounded px-2 py-1 text-sm ring-1 ring-slate-300 disabled:opacity-30">↑</button>
                     <button type="button" aria-label="Descendre" disabled={i === cfg.site.order.length - 1} onClick={() => moveTile(k, 1)} className="rounded px-2 py-1 text-sm ring-1 ring-slate-300 disabled:opacity-30">↓</button>
                   </div>
                   <Check label="Afficher sur le site (décochez pour le masquer partout, sans le supprimer)" checked={t.enabled} onChange={(enabled) => setTile(k, { enabled })} />
-                  {t.enabled ? <Check label="Afficher dans le carrousel « Services Moboo » de l’accueil de l’application (changement visible à la prochaine ouverture, sans mise à jour)" checked={t.app !== false} onChange={(app) => setTile(k, { app })} /> : null}
+                  {t.enabled || APP_NATIVE.includes(k) ? <Check label={APP_NATIVE.includes(k) ? "Afficher dans le carrousel de l’application. Tant que le service n’est pas activé dans son onglet, l’application affiche « Bientôt disponible » (avec le compte à rebours si une date est réglée)." : "Afficher dans le carrousel « Services Moboo » de l’accueil de l’application (changement visible à la prochaine ouverture, sans mise à jour)"} checked={t.app !== false} onChange={(app) => setTile(k, { app })} /> : null}
                   {t.enabled ? (
                     <div className="grid gap-3 sm:grid-cols-[90px_1fr_1fr]">
                       <Field label="Icône"><Text value={t.icon} onChange={(icon) => setTile(k, { icon })} /></Field>
