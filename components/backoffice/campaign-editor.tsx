@@ -5,6 +5,11 @@ import { useRouter } from "next/navigation";
 import { smsCounter } from "@/lib/sms";
 import { previewAction, saveCampaignAction, sendCampaignAction, testCampaignAction, type Campaign, type Preview } from "@/app/admin/centre-marketing/campagnes/actions";
 import type { Templates } from "@/app/admin/centre-commercial/actions";
+import { CAMPAIGN_PRESETS, type CampaignPreset } from "@/lib/campaign-presets";
+import { ListingPicker } from "./listing-picker";
+
+const KINDS: [string, string][] = [["rent", "Location"], ["sale", "Vente"], ["land", "Terrain"], ["furnished", "Meublé"], ["event", "Espace"]];
+const splitPlaces = (v: string) => v.split(",").map((x) => x.trimStart()).filter((x, i, arr) => x || i === arr.length - 1);
 
 const TYPES: [string, string][] = [["particulier", "Particuliers"], ["proprietaire", "Propriétaires"], ["agent", "Agents"], ["entreprise", "Agences / entreprises"], ["etablissement", "Établissements (meublés, espaces)"]];
 const CHANNELS: [Campaign["channel"], string, string][] = [
@@ -18,6 +23,7 @@ const SOURCES: [NonNullable<Campaign["audience"]["source"]>, string, string][] =
   ["site", "Comptes du site", "Agents, agences, propriétaires, particuliers…"],
   ["clients", "Clients ayant réservé", "Résidences et espaces réservés via Moboo.ci"],
   ["hosts", "Hôtes Moboo Resi / Event", "Propriétaires et gérants des applications"],
+  ["seekers", "Personnes qui cherchent", "Demandes déposées et recherches enregistrées"],
 ];
 
 const input = "w-full rounded-md border border-slate-300 px-3 py-2 text-sm";
@@ -35,13 +41,23 @@ export function CampaignEditor({ initial, variables, templates }: { initial: Cam
   const a = c.audience;
   const set = (p: Partial<Campaign>) => setC({ ...c, ...p });
   const setA = (p: Partial<Campaign["audience"]>) => setC({ ...c, audience: { ...c.audience, ...p } });
+  const [preset, setPreset] = useState<CampaignPreset | null>(null);
+  /** Texte d'une campagne prête pour un canal (le canal choisi reste le même). */
+  const presetText = (p: CampaignPreset, channel: Campaign["channel"]): Partial<Campaign> =>
+    channel === "sms" ? { body: p.sms } : channel === "whatsapp" ? { waTemplate: p.whatsapp.template, waLanguage: "fr", waVars: p.whatsapp.vars, waButtons: p.whatsapp.buttons ?? [], waHeader: p.whatsapp.header ?? "" }
+      : { subject: p.email.subject, body: p.email.body, link: p.email.link ?? c.link };
+  const applyPreset = (p: CampaignPreset) => {
+    setPreset(p);
+    setC({ ...c, name: c.name || `${p.public} — ${p.title}`, audience: p.audience, ...presetText(p, c.channel === "push" ? "email" : c.channel), ...(c.channel === "push" ? { channel: "email" } : {}) });
+  };
+  const ids = c.listingIds ?? [];
 
   // Nombre de destinataires, recalculé après chaque changement de segment.
   useEffect(() => {
-    const t = setTimeout(async () => setCount(await previewAction({ channel: c.channel, audience: c.audience, pushApp: c.pushApp, body: c.channel === "sms" ? c.body : "", waTemplate: c.waTemplate })), 400);
+    const t = setTimeout(async () => setCount(await previewAction({ channel: c.channel, audience: c.audience, pushApp: c.pushApp, body: c.channel === "sms" ? c.body : "", waTemplate: c.waTemplate, listingIds: ids })), 400);
     return () => clearTimeout(t);
   // Le texte compte pour les SMS (longueur), le modèle pour WhatsApp (catégorie) : le coût en dépend.
-  }, [c.channel, c.audience, c.pushApp, c.waTemplate, c.channel === "sms" ? c.body : ""]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [c.channel, c.audience, c.pushApp, c.waTemplate, c.channel === "sms" ? c.body : "", ids.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = async () => {
     const r = await saveCampaignAction(c);
@@ -56,8 +72,16 @@ export function CampaignEditor({ initial, variables, templates }: { initial: Cam
     const t = approved.find((x) => `${x.name}|${x.language}` === key);
     if (!t) return set({ waTemplate: "", waVars: [] });
     const advice = templates?.suggestions.find((x) => x.name === t.name)?.vars ?? [];
-    set({ waTemplate: t.name, waLanguage: t.language, waVars: Array.from({ length: t.variables }, (_, i) => advice[i] ?? (i === 0 ? "{{prenom}}" : "")) });
+    const s = templates?.suggestions.find((x) => x.name === t.name);
+    const shape = t.shape;
+    set({
+      waTemplate: t.name, waLanguage: t.language, waVars: Array.from({ length: t.variables }, (_, i) => advice[i] ?? (i === 0 ? "{{prenom}}" : "")),
+      waButtons: (shape?.buttons ?? []).map((b, i) => (b.dynamic ? s?.buttons?.[i] ?? c.waButtons?.[i] ?? "" : "")),
+      waHeader: shape?.header === "IMAGE" ? c.waHeader || "auto" : "",
+    });
   };
+  const shape = tpl?.shape;
+  const withPhoto = (count?.listings ?? []).filter((l) => l.photoOk).length;
   const e = count?.estimate;
   const money = (n: number) => `${n.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} FCFA`;
   const tooDear = !!e && e.left !== null && e.cost > e.left;
@@ -72,13 +96,31 @@ export function CampaignEditor({ initial, variables, templates }: { initial: Cam
   return (
     <div className="grid gap-5 xl:grid-cols-[1fr_320px]">
       <div className="space-y-5">
+        {!c.id ? (
+          <section className="space-y-3 rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-200">
+            <div>
+              <h2 className="font-display font-bold text-ink">Partir d’une campagne prête</h2>
+              <p className="text-xs text-muted">Destinataires et texte remplis pour vous, selon le canal choisi. Relisez-les avant l’envoi.</p>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+              {CAMPAIGN_PRESETS.map((p) => (
+                <button key={p.key} type="button" onClick={() => applyPreset(p)} aria-pressed={preset?.key === p.key}
+                  className={"rounded-lg p-3 text-left ring-1 " + (preset?.key === p.key ? "bg-brand-50 ring-2 ring-brand-600" : "bg-white ring-slate-200 hover:bg-slate-50")}>
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">{p.public}</p>
+                  <p className="text-sm font-semibold text-ink">{p.title}</p>
+                </button>
+              ))}
+            </div>
+            {preset ? <p className="rounded-md bg-slate-50 p-2 text-xs text-slate-700">{preset.hint}{preset.listings ? " Choisissez les biens plus bas." : ""}{c.channel === "whatsapp" ? ` Modèle WhatsApp conseillé : « ${preset.whatsapp.template} ».` : ""}</p> : null}
+          </section>
+        ) : null}
         <section className="space-y-3 rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-200">
           <label className={label} htmlFor="cname">Nom de la campagne (interne)</label>
           <input id="cname" value={c.name} onChange={(e) => set({ name: e.target.value })} placeholder="Ex. Relance propriétaires Cocody — octobre" className={input} />
           <p className={label}>Canal</p>
           <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
             {CHANNELS.map(([k, l, d]) => (
-              <button key={k} type="button" onClick={() => set({ channel: k })}
+              <button key={k} type="button" onClick={() => set({ channel: k, ...(preset && k !== "push" ? presetText(preset, k) : {}) })}
                 className={"rounded-lg p-3 text-left ring-1 " + (c.channel === k ? "bg-brand-50 ring-2 ring-brand-600" : "bg-white ring-slate-200 hover:bg-slate-50")}>
                 <p className="font-semibold text-ink">{l}</p><p className="text-xs text-muted">{d}</p>
               </button>
@@ -98,9 +140,9 @@ export function CampaignEditor({ initial, variables, templates }: { initial: Cam
             </div>
           ) : (
             <>
-            <div className="grid gap-2 sm:grid-cols-3">
+            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
               {SOURCES.map(([k, l, d]) => (
-                <button key={k} type="button" onClick={() => setC({ ...c, audience: k === "site" ? {} : k === "clients" ? { source: k, clientKind: "all" } : { source: k, hostApp: "all" } })}
+                <button key={k} type="button" onClick={() => setC({ ...c, audience: k === "site" ? {} : k === "clients" ? { source: k, clientKind: "all" } : k === "seekers" ? { source: k, seekKind: "any", seekWithinDays: 90 } : { source: k, hostApp: "all" } })}
                   className={"rounded-lg p-3 text-left ring-1 " + ((a.source ?? "site") === k ? "bg-brand-50 ring-2 ring-brand-600" : "bg-white ring-slate-200 hover:bg-slate-50")}>
                   <p className="text-sm font-semibold text-ink">{l}</p><p className="text-xs text-muted">{d}</p>
                 </button>
@@ -115,6 +157,21 @@ export function CampaignEditor({ initial, variables, templates }: { initial: Cam
                 </label>
                 <label className="text-sm">Réservation dans les derniers (jours, facultatif)<input type="number" min={1} value={a.bookedWithinDays ?? ""} onChange={(e) => setA({ bookedWithinDays: Number(e.target.value) || undefined })} className={input} /></label>
                 <p className="text-[11px] text-muted sm:col-span-2">Seuls les clients qui ont réservé <strong>via Moboo.ci</strong> (site, application) sont visés : les clients que les hôtes saisissent eux-mêmes dans leur application restent les leurs. Une réservation annulée ne compte pas.</p>
+              </div>
+            ) : a.source === "seekers" ? (
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="text-sm">Cherchent
+                  <select value={a.seekKind ?? "any"} onChange={(e) => setA({ seekKind: e.target.value as "rent" | "sale" | "furnished" | "any" })} className={input}>
+                    <option value="any">À louer, à acheter ou un meublé</option><option value="rent">À louer</option><option value="sale">À acheter</option><option value="furnished">Un meublé</option>
+                  </select>
+                </label>
+                <label className="text-sm">Villes, communes ou quartiers
+                  <input value={(a.places ?? []).join(", ")} onChange={(e) => setA({ places: splitPlaces(e.target.value) })} placeholder="Cocody, Riviera, Yopougon" className={input} />
+                </label>
+                <label className="text-sm">Budget à partir de (FCFA)<input type="number" min={0} step={5000} value={a.budgetMin ?? ""} onChange={(e) => setA({ budgetMin: Number(e.target.value) || undefined })} className={input} /></label>
+                <label className="text-sm">Budget jusqu’à (FCFA)<input type="number" min={0} step={5000} value={a.budgetMax ?? ""} onChange={(e) => setA({ budgetMax: Number(e.target.value) || undefined })} className={input} /></label>
+                <label className="text-sm">Demandes des derniers (jours)<input type="number" min={1} value={a.seekWithinDays ?? 90} onChange={(e) => setA({ seekWithinDays: Number(e.target.value) || undefined })} className={input} /></label>
+                <p className="self-end text-[11px] text-muted">Demandes « Je cherche » et recherches enregistrées avec alerte. Chaque personne reçoit ce qu’elle cherche dans {"{{recherche}}"} et le lien de sa recherche dans {"{{lien_recherche}}"}.</p>
               </div>
             ) : a.source === "hosts" ? (
               <div className="flex flex-wrap gap-2">
@@ -136,7 +193,7 @@ export function CampaignEditor({ initial, variables, templates }: { initial: Cam
               <div className="space-y-2">
                 <div>
                   <label className={label} htmlFor="places">Villes ou communes</label>
-                  <input id="places" value={(a.places ?? []).join(", ")} onChange={(e) => setA({ places: e.target.value.split(",").map((x) => x.trimStart()).filter((x, i, arr) => x || i === arr.length - 1) })} placeholder="Cocody, Yopougon, Bouaké" className={input} />
+                  <input id="places" value={(a.places ?? []).join(", ")} onChange={(e) => setA({ places: splitPlaces(e.target.value) })} placeholder="Cocody, Yopougon, Bouaké" className={input} />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <label className="text-sm">Vérifiés
@@ -145,6 +202,17 @@ export function CampaignEditor({ initial, variables, templates }: { initial: Cam
                   <label className="text-sm">Annonces en ligne
                     <select value={a.listings ?? "any"} onChange={(e) => setA({ listings: e.target.value as "with" | "without" | "any" })} className={input}><option value="any">Peu importe</option><option value="with">Au moins une</option><option value="without">Aucune</option></select>
                   </label>
+                </div>
+                <div>
+                  <p className="text-sm">Ont en ligne au moins un bien de type</p>
+                  <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                    {KINDS.map(([k, l]) => (
+                      <label key={k} className="flex items-center gap-1.5 text-sm">
+                        <input type="checkbox" checked={a.listingKinds?.includes(k as never) ?? false} onChange={(e) => setA({ listingKinds: (e.target.checked ? [...(a.listingKinds ?? []), k] : (a.listingKinds ?? []).filter((x) => x !== k)) as typeof a.listingKinds })} /> {l}
+                      </label>
+                    ))}
+                  </div>
+                  <input value={(a.listingPlaces ?? []).join(", ")} onChange={(e) => setA({ listingPlaces: splitPlaces(e.target.value) })} placeholder="Situé à… (commune ou quartier, facultatif)" aria-label="Lieu des biens" className={input + " mt-1"} />
                 </div>
                 <div className="grid grid-cols-3 gap-2 text-sm">
                   <label>Inscrits depuis moins de (j)<input type="number" min={1} value={a.signedUpWithinDays ?? ""} onChange={(e) => setA({ signedUpWithinDays: Number(e.target.value) || undefined })} className={input} /></label>
@@ -172,6 +240,27 @@ export function CampaignEditor({ initial, variables, templates }: { initial: Cam
                 </label>
               ) : templates ? <p className="text-sm text-slate-700">{templates.ok ? "Aucun modèle de campagne n’est encore approuvé par Meta." : `Modèles non lus : ${templates.error}`} Les textes conseillés sont dans <a href="/admin/centre-commercial/whatsapp" className="font-semibold text-brand-800 underline">Centre commercial › WhatsApp</a>.</p> : null}
               {tpl ? <p className="whitespace-pre-line rounded-lg bg-emerald-50 p-3 text-sm text-slate-800 ring-1 ring-emerald-200">{tpl.body.replace(/\{\{(\d+)\}\}/g, (m, n) => c.waVars[Number(n) - 1] || m)}</p> : null}
+              {shape?.header === "IMAGE" ? (
+                <div className="space-y-2 rounded-md bg-slate-50 p-3 ring-1 ring-slate-200">
+                  <p className="text-sm font-semibold text-ink">Image d’en-tête</p>
+                  <label className="flex items-center gap-2 text-sm"><input type="radio" checked={c.waHeader === "auto"} onChange={() => set({ waHeader: "auto" })} /> Photo du 1er bien mis en avant</label>
+                  <label className="flex items-center gap-2 text-sm"><input type="radio" checked={c.waHeader !== "auto"} onChange={() => set({ waHeader: "" })} /> Une image à cette adresse :</label>
+                  {c.waHeader !== "auto" ? <input value={c.waHeader ?? ""} onChange={(e) => set({ waHeader: e.target.value.trim() })} placeholder="https://… (JPEG ou PNG)" className={input} /> : null}
+                  {c.waHeader === "auto" && !withPhoto ? <p className="text-xs font-semibold text-amber-800">Choisissez un bien avec une photo JPEG ou PNG plus bas.</p> : null}
+                </div>
+              ) : null}
+              {shape?.buttons.some((b) => b.dynamic) ? (
+                <div className="space-y-2 rounded-md bg-slate-50 p-3 ring-1 ring-slate-200">
+                  <p className="text-sm font-semibold text-ink">Boutons</p>
+                  {shape.buttons.map((b, i) => b.dynamic ? (
+                    <label key={i} className="block text-sm">« {b.text} » : <code className="text-xs">{b.url}</code>
+                      <input value={c.waButtons?.[i] ?? ""} onChange={(e) => { const w = [...(c.waButtons ?? [])]; while (w.length <= i) w.push(""); w[i] = e.target.value; set({ waButtons: w }); }} placeholder="{{bien_chemin}}" className={input + " font-mono"} />
+                    </label>
+                  ) : null)}
+                  <p className="text-[11px] text-muted">Seule la fin du lien change ({"{{1}}"}). {"{{bien_chemin}}"} : la fiche du 1er bien ; {"{{chemin_recherche}}"} : la recherche de la personne.</p>
+                </div>
+              ) : null}
+              {shape?.cards ? <p className={"rounded-md p-3 text-sm ring-1 " + (withPhoto >= shape.cards ? "bg-emerald-50 text-emerald-900 ring-emerald-200" : "bg-amber-50 text-amber-900 ring-amber-200")}>Carrousel de {shape.cards} cartes : une par bien mis en avant (photo, titre, prix, commune, bouton vers la fiche). {withPhoto >= shape.cards ? `${withPhoto} biens prêts.` : `Choisissez au moins ${shape.cards} biens avec photo JPEG ou PNG (${withPhoto} pour l’instant).`}</p> : null}
               <div className={"grid grid-cols-[2fr_1fr] gap-2" + (tpl ? " hidden" : "")}>
                 <input value={c.waTemplate} onChange={(e) => set({ waTemplate: e.target.value.trim() })} placeholder="Nom du modèle (ex. moboo_relance_proprietaires)" className={input + " font-mono"} />
                 <input value={c.waLanguage} onChange={(e) => set({ waLanguage: e.target.value })} placeholder="Langue (fr)" className={input} />
@@ -201,6 +290,7 @@ export function CampaignEditor({ initial, variables, templates }: { initial: Cam
           )}
           {varsHelp}
         </section>
+        {c.channel !== "push" ? <ListingPicker ids={ids} chosen={count?.listings ?? []} onChange={(v) => set({ listingIds: v })} whatsapp={c.channel === "whatsapp"} /> : null}
       </div>
 
       <aside className="space-y-4">
@@ -210,6 +300,7 @@ export function CampaignEditor({ initial, variables, templates }: { initial: Cam
             <p className="font-display text-3xl font-extrabold text-ink">{count ? count.count.toLocaleString("fr-FR") : "…"}</p>
             {count?.excluded ? <p className="text-xs text-muted">{count.excluded} exclus (désinscrits ou sans adresse)</p> : null}
             {count?.sample.length ? <p className="mt-1 text-xs text-muted">Ex. : {count.sample.map((s) => s.nom).filter(Boolean).slice(0, 4).join(", ")}…</p> : null}
+            {count?.sample[0]?.recherche ? <p className="mt-1 text-xs text-muted">{count.sample[0].nom} cherche {count.sample[0].recherche}.</p> : null}
           </div>
           {e ? (
             <div className="rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-200">

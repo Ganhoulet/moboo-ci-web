@@ -55,6 +55,19 @@ export default async function CampaignPage({ params }: { params: { id: string } 
             <p className="text-xs font-semibold uppercase tracking-wide text-muted">Message</p>
             {c.channel === "whatsapp" ? <p className="mt-1">Modèle <code>{c.waTemplate}</code> ({c.waLanguage}) · variables : {c.waVars.join(" · ") || "aucune"}</p> : <><p className="mt-1 font-semibold">{c.subject}</p><p className="mt-1 whitespace-pre-line text-slate-700">{c.body}</p></>}
           </div>
+          {c.listings?.length ? (
+            <div className="rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-200">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted">Biens mis en avant</p>
+              <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+                {c.listings.map((l) => (
+                  <li key={l.id}><a href={l.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-md p-2 ring-1 ring-slate-200 hover:bg-slate-50">
+                    {l.photo ? <img src={l.photo} alt="" className="h-12 w-16 shrink-0 rounded object-cover" /> : null}
+                    <span className="min-w-0"><span className="block truncate text-sm font-semibold text-ink">{l.title}</span><span className="block truncate text-xs text-muted">{[l.commune, l.price].filter(Boolean).join(" · ")}</span></span>
+                  </a></li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           {c.errors.length ? (
             <div className="rounded-lg bg-white p-4 shadow-sm ring-1 ring-slate-200">
               <p className="text-xs font-semibold uppercase tracking-wide text-muted">Échecs (20 premiers)</p>
