@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const BASE = "/admin/centre-commercial";
-const TABS = [["", "Vue d’ensemble"], ["/whatsapp", "WhatsApp"], ["/email", "E-mail"], ["/sms", "SMS"], ["/automatisations", "Automatisations"], ["/journal", "Journal"], ["/budget", "Budget"]] as const;
+const TABS = [["", "Vue d’ensemble"], ["/conversations", "Conversations"], ["/whatsapp", "WhatsApp"], ["/email", "E-mail"], ["/sms", "SMS"], ["/automatisations", "Automatisations"], ["/journal", "Journal"], ["/budget", "Budget"]] as const;
 
 /** Onglets du centre commercial (défilants sur téléphone). */
 export function CommercialTabs() {

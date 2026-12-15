@@ -15,6 +15,7 @@ import { getModerationSummary } from "./backoffice-actions";
 import { getDisputeCounts } from "./litiges/actions";
 import { getServicesBadges } from "./services/actions";
 import { getAm } from "./comptes/actions";
+import { getInboxCount } from "./centre-commercial/conversations/actions";
 import { TeamMobileNav, TeamSidebar } from "@/components/backoffice/team-nav";
 import { Icon } from "@/components/team-icons";
 import { SoundAlerts } from "@/components/backoffice/sound-alerts";
@@ -166,6 +167,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const disputes = can(perms, "disputes") ? await getDisputeCounts() : null;
   const svc = can(perms, "services") ? await getServicesBadges() : { edl: 0, leads: 0, missions: 0 };
   const am = can(perms, "accounts") ? await getAm<{ urgent: number; pending: number }>("/badge").catch(() => null) : null;
+  const inbox = can(perms, "inbox") ? await getInboxCount().catch(() => null) : null;
   const items: AdminNavItem[] = [
     { href: "/admin", label: "Tableau de bord", icon: "dashboard" },
     // Espace équipe (ep.moboo.ci) : la vue allégée de chaque membre de l'équipe, selon son rôle.
@@ -248,6 +250,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/affiches-qr/modele", label: "Modèle des affiches SEO", icon: "megaphone", child: true, group: "terrain" },
     // Centre commercial : WhatsApp, e-mail et SMS (campagnes, relances, coûts) au même endroit.
     { href: "/admin/centre-commercial", label: "Centre commercial", icon: "megaphone", group: "commercial" },
+    ...(can(perms, "inbox") ? [{ href: "/admin/centre-commercial/conversations", label: "Conversations", icon: "megaphone", child: true, group: "commercial", badge: inbox?.unread ?? 0 }] : []),
     ...[
       ["/admin/centre-commercial/whatsapp", "WhatsApp"],
       ["/admin/centre-commercial/email", "E-mail"],
