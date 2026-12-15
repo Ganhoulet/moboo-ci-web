@@ -24,7 +24,8 @@ const time = (iso: string) => {
     : d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" });
 };
 const full = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
-const local = (phone: string) => (phone.startsWith("+225") ? `0${phone.slice(4)}` : phone);
+/** Numéro lisible : +2250748038392 → 07 48 03 83 92 ; ancien format à 8 chiffres et étrangers tels quels. */
+const local = (phone: string) => (/^\+225\d{10}$/.test(phone) ? phone.slice(4).replace(/(\d{2})(?=\d)/g, "$1 ") : /^\+225\d{8}$/.test(phone) ? phone.slice(4).replace(/(\d{2})(?=\d)/g, "$1 ") : phone);
 /** Numéro affiché : format actuel à 10 chiffres (WhatsApp donne parfois l’ancien format à 8 chiffres). */
 const shown = (c: { phone: string; phoneModern?: string | null }) => local(c.phoneModern || c.phone);
 const who = (c: { name: string | null; account?: string | null; phone: string; phoneModern?: string | null }) => c.account || c.name || shown(c);
