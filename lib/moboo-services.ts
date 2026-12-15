@@ -11,6 +11,8 @@ export interface RechargePack { id: string; label: string; amount: number; price
 export interface SiteTile {
   enabled: boolean; icon: string; title: string; tagline: string; landingTitle: string; landingIntro: string;
   price: string; audience: string[]; dispatch: "moboo" | "agents"; proModules: string;
+  /** Carrousel « Services Moboo » de l’accueil de l’application (absent = oui). */
+  app?: boolean;
 }
 
 export interface ServicesConfig {

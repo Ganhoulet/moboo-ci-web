@@ -15,6 +15,8 @@ export const isMissionKey = (k: string): k is MissionKey => (MISSION_KEYS as str
 export interface SiteTile {
   enabled: boolean; icon: string; title: string; tagline: string; landingTitle: string; landingIntro: string;
   price: string; audience: string[]; dispatch: "moboo" | "agents"; proModules: string;
+  /** Carrousel « Services Moboo » de l’accueil de l’application (absent = oui). */
+  app?: boolean;
 }
 export interface ServiceTile extends SiteTile { key: ServiceKey }
 export interface SiteServicesData { items: ServiceTile[]; solvency: { incomeMultiple: number; codeTtlMin: number }; /** false : API injoignable (liste vide par défaut). */ ok?: boolean }
