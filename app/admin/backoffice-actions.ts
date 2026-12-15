@@ -83,6 +83,41 @@ export const setPasswordAction = async (id: string, password: string) =>
 export const uploadAvatarAction = async (id: string, image: string) =>
   send<{ avatarUrl: string }>(`${u(id)}/avatar`, "POST", { image }, "Photo non enregistrée.", [userPath(id)]);
 
+/* ─── Créer un utilisateur, rattachements (account manager, agence) ───── */
+
+export interface CreateUserInput {
+  firstName?: string; lastName?: string; phone: string; whatsapp?: string; email?: string;
+  accountType: string; accountSubtype?: string; companyName?: string; city?: string; commune?: string;
+  serviceAreas?: string; channel: "whatsapp" | "sms" | "email" | "none"; managerId?: string;
+}
+export interface CreateUserResult {
+  ok: boolean; error?: string; existingId?: string; id?: string;
+  access?: { channel: string; sent: Record<string, boolean>; message: string; waLink: string; expiresInDays: number } | null; accessError?: string | null;
+}
+export async function createUserAction(input: CreateUserInput): Promise<CreateUserResult> {
+  const { ok, data } = await authedFetch("/site/admin/users", { method: "POST", body: JSON.stringify(input) });
+  const d = data as any;
+  if (!ok) return { ok: false, error: errMsg(d, "Création impossible."), existingId: d?.existingId ?? d?.error?.existingId };
+  revalidatePath("/admin/utilisateurs");
+  return { ok: true, id: d?.id, access: d?.access ?? null, accessError: d?.accessError ?? null };
+}
+
+export interface AccountManagerOption { id: string; name: string; accounts: number }
+export interface UserLinks {
+  manager: { id: string; name: string; since: string } | null;
+  agency: { id: string; name: string; role: string } | null;
+  members: { id: string; accountId: string | null; role: string; name: string; phone: string }[];
+  canJoinAgency: boolean;
+}
+export const listAccountManagers = async () => (await get<AccountManagerOption[]>("/site/admin/user-managers")) ?? [];
+export const getUserLinks = async (id: string) => get<UserLinks>(`${u(id)}/links`);
+export const setUserManagerAction = async (id: string, managerId: string | null) =>
+  send(`${u(id)}/manager`, "PUT", { managerId }, "Affectation impossible.", [userPath(id)]);
+export const setUserAgencyAction = async (id: string, agency: string, role?: string) =>
+  send<{ agency: { id: string; name: string } }>(`${u(id)}/agency`, "PUT", { agency, role }, "Rattachement impossible.", [userPath(id)]);
+export const leaveUserAgencyAction = async (id: string) =>
+  send(`${u(id)}/agency`, "DELETE", undefined, "Retrait impossible.", [userPath(id)]);
+
 /* ─── Notes internes ───────────────────────────────────────────────────── */
 
 export interface AdminNote { id: string; body: string; authorId: string | null; authorName: string | null; createdAt: string }

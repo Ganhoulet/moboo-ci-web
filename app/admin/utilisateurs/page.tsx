@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { listUsers } from "../backoffice-actions";
+import { authedFetch } from "@/lib/server-api";
+import type { SiteAccount } from "@/lib/api";
+import { can } from "@/lib/admin-perms";
 import { Avatar, Pill, TYPE_LABEL, ago, fmtDate } from "@/components/backoffice/ui";
 
 type SP = Record<string, string | undefined>;
@@ -11,7 +14,8 @@ const STATUS_TABS = [
 /** Back-office → Utilisateurs (façon WordPress « Tous les utilisateurs »). */
 export default async function AdminUsersPage({ searchParams }: { searchParams: SP }) {
   const sp = searchParams;
-  const data = await listUsers(sp);
+  const [data, meRes] = await Promise.all([listUsers(sp), authedFetch("/site/auth/me", { method: "GET" })]);
+  const canCreate = can((meRes.data as SiteAccount)?.permissions, "users.create", "users.manage");
   const href = (patch: SP) => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries({ ...sp, page: undefined, ...patch })) if (v) p.set(k, v);
@@ -25,9 +29,12 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: S
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="font-display text-2xl font-extrabold text-ink">Utilisateurs</h1>
-        <p className="text-sm text-muted">Tous les comptes du site : ouvrez une fiche pour voir l’historique complet, suspendre, bannir ou ajouter une note interne.</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-extrabold text-ink">Utilisateurs</h1>
+          <p className="text-sm text-muted">Tous les comptes du site : ouvrez une fiche pour voir l’historique complet, suspendre, bannir ou ajouter une note interne.</p>
+        </div>
+        {canCreate ? <Link href="/admin/utilisateurs/nouveau" className="shrink-0 rounded-md bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800">+ Ajouter un utilisateur</Link> : null}
       </div>
 
       <div className="flex flex-wrap gap-x-1 gap-y-2 text-sm">

@@ -15,6 +15,7 @@ interface Account {
   city: string | null; commune: string | null; whatsapp: string | null; accountType: string;
   accountSubtype?: string | null; accountRole?: string | null; avatarUrl?: string | null; emailIssue?: string | null;
   facebook?: string | null; instagram?: string | null; tiktok?: string | null; linkedin?: string | null;
+  bio?: string | null; serviceAreas?: string[] | null;
 }
 
 const DURATIONS = [
@@ -23,7 +24,7 @@ const DURATIONS = [
 ];
 
 /** Panneau d'actions de la fiche utilisateur (suspendre, bannir, réactiver, déconnecter…). */
-export function UserActions({ a, canManage, canHelp = canManage, sessions }: { a: Account; canManage: boolean; canHelp?: boolean; sessions: number }) {
+export function UserActions({ a, canManage, canEdit = canManage, canHelp = canManage, sessions }: { a: Account; canManage: boolean; canEdit?: boolean; canHelp?: boolean; sessions: number }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<Msg>(null);
@@ -39,11 +40,19 @@ export function UserActions({ a, canManage, canHelp = canManage, sessions }: { a
       if (r.ok) { setMode(null); setReason(""); router.refresh(); }
     });
 
-  if (!canManage && !canHelp) return <p className="text-sm text-muted">Votre rôle permet de consulter cette fiche, pas de la modifier.</p>;
+  if (!canManage && !canHelp && !canEdit) return <p className="text-sm text-muted">Votre rôle permet de consulter cette fiche, pas de la modifier.</p>;
   if (a.accountStatus === "deleted") return <p className="text-sm text-muted">Compte supprimé : aucune action possible.</p>;
   if (a.accountStatus === "deleting") return <p className="text-sm text-muted">Suppression en cours : utilisez le bandeau en haut de la fiche pour l’annuler ou la terminer.</p>;
   const btn = "w-full rounded-md border px-3 py-2 text-left text-sm font-semibold transition disabled:opacity-50";
   const blocked = a.accountStatus !== "active";
+  // « users.edit » sans « users.manage » : toute la fiche, sans suspendre ni bannir.
+  if (!canManage && canEdit) return (
+    <div className="space-y-2">
+      <button type="button" disabled={pending} className={`${btn} border-slate-300 text-slate-700 hover:bg-slate-50`} onClick={() => setMode(mode === "edit" ? null : "edit")}>✎ Modifier le profil…</button>
+      {mode === "edit" ? <EditProfile a={a} pending={pending} onSave={(patch, ok) => Object.keys(patch).length ? run(() => updateUserAction(a.id, patch), ok) : setMsg({ ok: false, text: ok })} onCancel={() => setMode(null)} /> : null}
+      {msg ? <p className={"text-sm font-medium " + (msg.ok ? "text-emerald-700" : "text-red-600")}>{msg.text}</p> : null}
+    </div>
+  );
   // Droit limité (commerciaux) : corriger le nom, le numéro et l'e-mail, rien d'autre.
   if (!canManage) return (
     <div className="space-y-2">
@@ -119,7 +128,7 @@ export function UserActions({ a, canManage, canHelp = canManage, sessions }: { a
 }
 
 const SOCIALS: [string, string][] = [["facebook", "Facebook"], ["instagram", "Instagram"], ["tiktok", "TikTok"], ["linkedin", "LinkedIn"]];
-const PROFILE_KEYS = ["firstName", "lastName", "phone", "email", "username", "whatsapp", "companyName", "city", "commune", "accountType", "accountSubtype", "accountRole", "facebook", "instagram", "tiktok", "linkedin"] as const;
+const PROFILE_KEYS = ["firstName", "lastName", "phone", "email", "username", "whatsapp", "companyName", "city", "commune", "serviceAreas", "bio", "accountType", "accountSubtype", "accountRole", "facebook", "instagram", "tiktok", "linkedin"] as const;
 
 /** Lit une image choisie sur l'ordinateur, réduite à 800 px (photo de profil). */
 function readImage(file: File): Promise<string> {
@@ -143,7 +152,10 @@ function EditProfile({ a, pending, limited = false, onSave, onCancel }: {
   a: Account; pending: boolean; limited?: boolean; onCancel: () => void;
   onSave: (patch: Record<string, string>, ok: string) => void;
 }) {
-  const initial = Object.fromEntries(PROFILE_KEYS.map((k) => [k, String((a as any)[k] ?? "")])) as Record<string, string>;
+  const initial = Object.fromEntries(PROFILE_KEYS.map((k) => {
+    const x = (a as any)[k];
+    return [k, Array.isArray(x) ? x.join(", ") : String(x ?? "")];
+  })) as Record<string, string>;
   const [v, setV] = useState<Record<string, string>>(initial);
   const [direct, setDirect] = useState(!!a.emailIssue);
   const [photo, setPhoto] = useState<{ busy: boolean; text?: string; ok?: boolean }>({ busy: false });
@@ -195,6 +207,10 @@ function EditProfile({ a, pending, limited = false, onSave, onCancel }: {
       <div className="grid grid-cols-2 gap-2">{f("username", "Identifiant")}{f("whatsapp", "WhatsApp")}</div>
       {f("companyName", "Société / établissement")}
       <div className="grid grid-cols-2 gap-2">{f("city", "Ville")}{f("commune", "Commune")}</div>
+      {f("serviceAreas", "Communes et zones couvertes (séparées par des virgules)", "text", "Cocody, Riviera, Bingerville")}
+      <label className="block text-xs font-semibold text-slate-600">Présentation
+        <textarea value={v.bio} rows={2} onChange={(e) => setV({ ...v, bio: e.target.value })} className="input mt-0.5 text-sm font-normal" />
+      </label>
       <label className="block text-xs font-semibold text-slate-600">Type de compte
         <select value={v.accountType} onChange={(e) => setV({ ...v, accountType: e.target.value, accountSubtype: "", accountRole: "" })} className="input mt-0.5 text-sm font-normal">
           {Object.entries(TYPE_LABEL).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
