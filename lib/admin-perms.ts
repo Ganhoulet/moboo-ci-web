@@ -4,7 +4,7 @@
 
 export type Permission =
   | "users.view" | "users.manage" | "users.access" | "backoffice" | "roles" | "audit" | "moderation" | "listings" | "realestate"
-  | "verifications" | "billing" | "finance" | "disputes" | "services" | "analytics" | "marketing" | "seo" | "pages" | "app" | "settings" | "accounts" | "accounts.all"
+  | "verifications" | "billing" | "finance" | "disputes" | "services" | "analytics" | "marketing" | "seo" | "pages" | "app" | "settings" | "accounts" | "accounts.all" | "inbox"
   // Fonctions du poste d'account manager (réglables par rôle).
   | "am.bookings" | "am.studio" | "am.links" | "am.assist" | "am.reco" | "am.prospect" | "am.impersonate" | "am.support";
 
@@ -46,6 +46,7 @@ const RULES: [string, Permission[] | "any" | "super"][] = [
   ["/admin/canal-videos", ["marketing"]],
   ["/admin/ambassadeurs", ["marketing"]],
   ["/admin/centre-commercial/budget", ["settings"]],
+  ["/admin/centre-commercial/conversations", ["inbox"]],
   ["/admin/centre-commercial", ["marketing"]],
   ["/admin/centre-marketing/reglages", ["settings"]],
   ["/admin/centre-marketing/canaux", ["settings"]],
