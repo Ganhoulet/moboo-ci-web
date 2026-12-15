@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { MobooLogo } from "./logo";
-import { MobileMenu } from "./nav-menu";
+import { MobileMenu, type MenuAccount } from "./nav-menu";
 import { MobileSearchReveal } from "./mobile-search-reveal";
 import type { SiteSettings } from "@/lib/settings";
 import type { MenuItem } from "@/lib/menus";
@@ -29,11 +29,18 @@ function SearchPill({ placeholder }: { placeholder: string }) {
  * En-tête du téléphone (back-office → En-têtes → Téléphone) : collé en haut pendant le défilement,
  * façon application (menu ☰ + recherche), ou logo + boutons avec la recherche dessous.
  */
-export function MobileHeader({ settings, menu, actions }: { settings: SiteSettings; menu: MenuItem[]; actions: React.ReactNode }) {
+export function MobileHeader({ settings, menu, actions, account }: { settings: SiteSettings; menu: MenuItem[]; actions: React.ReactNode; account?: MenuAccount | null }) {
   const { header, branding } = settings;
   const color = BG[header.mobileHeaderColor] ?? BG.brand;
   const tone = header.mobileHeaderColor === "white" ? "light" : "dark";
-  const search = <SearchPill placeholder={header.mobileSearchPlaceholder || "Commune, quartier, ville…"} />;
+  // Connecté : la photo reste à côté de la recherche (sinon le profil disparaît dès que la recherche s'affiche).
+  const me = account ? (
+    <Link href="/mon-espace" aria-label="Mon espace" className={"grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full text-xs font-bold " + (tone === "dark" ? "bg-white text-brand-900" : "bg-brand-800 text-white")}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {account.avatarUrl ? <img src={account.avatarUrl} alt="" className="h-full w-full object-cover" /> : account.initials}
+    </Link>
+  ) : null;
+  const search = <><SearchPill placeholder={header.mobileSearchPlaceholder || "Commune, quartier, ville…"} />{me}</>;
   // « Au défilement » : sur l'accueil, la recherche du haut n'apparaît qu'après celle de la page.
   const reveal = header.mobileSearchReveal !== "always";
   const logo = (
@@ -45,14 +52,14 @@ export function MobileHeader({ settings, menu, actions }: { settings: SiteSettin
     return (
       <header className={`print:hidden sticky top-0 z-40 md:hidden ${color}`}>
         <div className="flex h-14 items-center justify-between gap-3 px-4">{logo}{actions}</div>
-        <MobileSearchReveal reveal={reveal} search={<div className="flex min-w-0 flex-1 px-4 pb-3">{search}</div>} />
+        <MobileSearchReveal reveal={reveal} search={<div className="flex min-w-0 flex-1 items-center gap-2 px-4 pb-3">{search}</div>} />
       </header>
     );
   }
   return (
     <header className={`print:hidden sticky top-0 z-40 md:hidden ${color}`}>
       <div className="flex min-h-[56px] items-center gap-3 px-4 py-2">
-        {menu.length ? <MobileMenu items={menu} tone={tone} className={tone === "dark" ? "border-transparent" : ""} /> : null}
+        {menu.length ? <MobileMenu items={menu} tone={tone} account={account ?? null} className={tone === "dark" ? "border-transparent" : ""} /> : null}
         <MobileSearchReveal reveal={reveal} search={search}
           idle={<div className="flex min-w-0 flex-1 items-center justify-between gap-3">{logo}{actions}</div>} />
       </div>

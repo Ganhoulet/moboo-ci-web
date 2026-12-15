@@ -120,6 +120,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                 <Link href="/equipe/profil" className="flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-slate-600 hover:bg-white hover:text-ink"><Icon name="user" size={16} />Mon profil</Link>
                 <Link href="/admin/securite" className="flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-slate-600 hover:bg-white hover:text-ink"><Icon name="lock" size={16} />Sécurité</Link>
                 {!amOnly ? <a href="/admin?complet=1" className="flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-slate-600 hover:bg-white hover:text-ink"><Icon name="layout" size={16} />Back-office complet</a> : null}
+                <form action={logoutAction}><button type="submit" className="flex w-full items-center gap-2.5 rounded-lg px-3 py-1.5 text-left text-slate-600 hover:bg-white hover:text-red-600">Se déconnecter</button></form>
               </div>
             </div>
           </aside>
@@ -141,6 +142,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                 <SoundAlerts />
                 <Link href="/equipe/profil" className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-ink ring-1 ring-slate-200 lg:hidden"><Icon name="user" size={14} />Profil</Link>
                 {!amOnly ? <a href="/admin?complet=1" className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 text-white lg:hidden"><Icon name="layout" size={14} />Back-office</a> : null}
+                <form action={logoutAction} className="lg:hidden"><button type="submit" className="inline-flex items-center rounded-full bg-white px-3 py-1.5 text-red-600 ring-1 ring-slate-200">Se déconnecter</button></form>
               </div>
             </div>
             <div className="mt-3 lg:hidden"><TeamMobileNav groups={groups} /></div>
@@ -417,7 +419,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </Link>
           <div className="px-4 pb-3 lg:pt-1"><SoundAlerts compact /></div>
           <AdminNav items={visible} />
-          <form action={logoutAction} className="hidden px-4 py-5 lg:block"><button type="submit" className="text-sm font-semibold text-slate-400 hover:text-white">Se déconnecter</button></form>
+          <form action={logoutAction} className="px-4 pb-4 pt-2 lg:py-5"><button type="submit" className="text-sm font-semibold text-slate-300 hover:text-white">Se déconnecter</button></form>
         </aside>
         <main className="min-w-0 flex-1 p-3 sm:p-6">
           {allowed ? children : (

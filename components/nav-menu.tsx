@@ -5,6 +5,10 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { safeHref, type MenuItem, type MenuStyle } from "@/lib/menus";
 import { SiteIcon } from "@/components/site-icon";
+import { logoutAction } from "@/app/compte/actions";
+
+/** Compte connecté, montré en bas du menu ☰ du téléphone (profil, back-office, déconnexion). */
+export interface MenuAccount { name: string; initials: string; avatarUrl?: string | null; isAdmin?: boolean }
 
 type Tone = "light" | "dark";
 const ALIGN = { left: "justify-start", center: "justify-center", right: "justify-end" } as const;
@@ -175,7 +179,7 @@ export function NavMenu({ items, style, tone, align = "left", className = "" }: 
  * Menu du téléphone : bouton ☰ + panneau avec sous-menus en accordéon.
  * Le panneau est rendu dans <body> : l'en-tête (flou, collant) l'enfermerait sinon dans ses 64 px.
  */
-export function MobileMenu({ items, tone, className = "" }: { items: MenuItem[]; tone: Tone; className?: string }) {
+export function MobileMenu({ items, tone, className = "", account }: { items: MenuItem[]; tone: Tone; className?: string; account?: MenuAccount | null }) {
   const [open, setOpen] = useState(false);
   const [exp, setExp] = useState<string | null>(null);
   useEffect(() => {
@@ -225,6 +229,29 @@ export function MobileMenu({ items, tone, className = "" }: { items: MenuItem[];
                 );
               })}
             </div>
+            {/* Compte : toujours joignable sur téléphone, même quand la recherche cache la photo. */}
+            {account === undefined ? null : (
+              <div className="border-t border-slate-100 px-3 py-3">
+                {account ? (
+                  <>
+                    <Link href="/mon-espace" onClick={close} className="flex items-center gap-3 rounded-xl px-2 py-2.5 hover:bg-slate-50">
+                      <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-800 text-sm font-bold text-white">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {account.avatarUrl ? <img src={account.avatarUrl} alt="" className="h-full w-full object-cover" /> : account.initials}
+                      </span>
+                      <span className="min-w-0"><span className="block truncate font-semibold text-ink">{account.name}</span><span className="block text-xs text-muted">Mon espace et mon profil</span></span>
+                    </Link>
+                    <Link href="/mon-espace/profil" onClick={close} className="block px-2 py-2.5 text-sm font-semibold text-ink">Mon profil</Link>
+                    {account.isAdmin ? <a href="/admin?complet=1" className="block px-2 py-2.5 text-sm font-semibold text-ink">Back-office</a> : null}
+                    <form action={logoutAction}>
+                      <button type="submit" className="w-full px-2 py-2.5 text-left text-sm font-semibold text-red-600">Se déconnecter</button>
+                    </form>
+                  </>
+                ) : (
+                  <Link href="/compte" onClick={close} className="block rounded-xl bg-brand-800 px-4 py-3 text-center text-sm font-semibold text-white">Se connecter</Link>
+                )}
+              </div>
+            )}
           </div>
         </div>,
         document.body,
