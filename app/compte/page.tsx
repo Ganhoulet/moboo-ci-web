@@ -21,7 +21,7 @@ export default async function ComptePage({ searchParams }: { searchParams: { bie
   // Page à ouvrir après la connexion (ex. publication d'une annonce depuis /publier).
   const next = searchParams.next ? safeNext(searchParams.next) : undefined;
   const suite = next ? `?${new URLSearchParams({ next, ...(searchParams.profil ? { type: searchParams.profil } : {}), ...(searchParams.tel ? { tel: searchParams.tel } : {}) }).toString()}` : "";
-  if (account) redirect(account.onboarded ? (next ?? `/mon-espace${searchParams.bienvenue ? "?bienvenue=1" : ""}`) : `/inscription${suite}`);
+  if (account) redirect(account.onboarded || account.isAdmin ? (next ?? `/mon-espace${searchParams.bienvenue ? "?bienvenue=1" : ""}`) : `/inscription${suite}`);
   const publishing = !!next?.startsWith("/mon-espace/annonces/nouvelle");
   const { auth } = await getSiteSettings(); // méthodes de connexion (back-office)
 

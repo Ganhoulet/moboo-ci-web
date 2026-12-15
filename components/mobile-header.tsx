@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AccountAvatar } from "./account-avatar";
 import { MobooLogo } from "./logo";
 import { MobileMenu, type MenuAccount } from "./nav-menu";
 import { MobileSearchReveal } from "./mobile-search-reveal";
@@ -36,8 +37,7 @@ export function MobileHeader({ settings, menu, actions, account }: { settings: S
   // Connecté : la photo reste à côté de la recherche (sinon le profil disparaît dès que la recherche s'affiche).
   const me = account ? (
     <Link href="/mon-espace" aria-label="Mon espace" className={"grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full text-xs font-bold " + (tone === "dark" ? "bg-white text-brand-900" : "bg-brand-800 text-white")}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {account.avatarUrl ? <img src={account.avatarUrl} alt="" className="h-full w-full object-cover" /> : account.initials}
+      <AccountAvatar src={account.avatarUrl} initials={account.initials} />
     </Link>
   ) : null;
   const search = <><SearchPill placeholder={header.mobileSearchPlaceholder || "Commune, quartier, ville…"} />{me}</>;

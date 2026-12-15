@@ -22,7 +22,7 @@ export async function verifyTwoFactorAction(method: TwoFactorMethod, code: strin
     setSession(data, data.account);
     clearPendingTwoFactor();
     revalidatePath("/", "layout");
-    const next = p.next === "/mon-espace" && !data.account.onboarded ? "/inscription" : p.next;
+    const next = p.next === "/mon-espace" && !data.account.onboarded && !data.account.isAdmin ? "/inscription" : p.next;
     return { ok: true, redirectTo: next };
   } catch {
     return { ok: false, error: "Service indisponible. Réessayez plus tard." };

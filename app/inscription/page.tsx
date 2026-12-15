@@ -5,6 +5,7 @@ import { getSession } from "@/lib/session";
 import { SignupWizard } from "@/components/signup-wizard";
 import type { AccountType } from "@/lib/accounts";
 import Link from "next/link";
+import { logoutAction } from "@/app/compte/actions";
 import { getSiteSettings, roleName } from "@/lib/settings";
 import { firebaseConfigFrom } from "@/lib/firebase-phone";
 
@@ -23,7 +24,7 @@ export default async function InscriptionPage({ searchParams }: { searchParams: 
   if (searchParams.type === "annonceur") redirect("/annonceurs/inscription");
   const next = searchParams.next ? safeNext(searchParams.next) : undefined;
   // Compte déjà configuré : l'inscription n'a plus lieu d'être (sauf changement de profil).
-  if (account?.onboarded && searchParams.profil !== "modifier") redirect(next ?? "/mon-espace");
+  if ((account?.onboarded || account?.isAdmin) && searchParams.profil !== "modifier") redirect(next ?? "/mon-espace");
   // Profil choisi sur la page « Publier » : propriétaire, agent ou agence.
   const preset = ({ proprietaire: "proprietaire", agent: "agent", agence: "entreprise" } as Record<string, AccountType>)[searchParams.type ?? ""];
 
@@ -82,6 +83,12 @@ export default async function InscriptionPage({ searchParams }: { searchParams: 
               roleLabels={Object.fromEntries(["particulier", "proprietaire", "agent", "entreprise", "etablissement"].map((k) => [k, roleName(settings, k)]))}
               firebase={firebaseConfigFrom(auth)} />
           </div>
+          {/* Connecté mais sans profil : on peut toujours se déconnecter (ou changer de compte). */}
+          {account ? (
+            <form action={logoutAction} className="mt-4 text-center">
+              <button type="submit" className="text-sm font-semibold text-slate-500 underline hover:text-red-600">Se déconnecter</button>
+            </form>
+          ) : null}
         </div>
       </div>
     </div>

@@ -113,7 +113,7 @@ export async function passwordLoginAction(_prev: PasswordState, formData: FormDa
     if (!data?.accessToken || !data?.account) return { error: "Connexion impossible. Réessayez." };
     setSession(data, data.account);
     revalidatePath("/", "layout");
-    return { redirectTo: next ?? (data.account.onboarded ? "/mon-espace" : "/inscription") };
+    return { redirectTo: next ?? (data.account.onboarded || data.account.isAdmin ? "/mon-espace" : "/inscription") };
   } catch {
     return { error: "Service indisponible. Réessayez plus tard." };
   }
@@ -140,7 +140,7 @@ export async function googleLoginAction(credential: string, nextPath?: string): 
     setSession(data, data.account);
     if ((data as any)?.isNew) flashTrack("signup");
     revalidatePath("/", "layout");
-    return { status: "ok", redirectTo: next ?? (data.account.onboarded ? "/mon-espace" : "/inscription") };
+    return { status: "ok", redirectTo: next ?? (data.account.onboarded || data.account.isAdmin ? "/mon-espace" : "/inscription") };
   } catch {
     return { status: "error", error: "Service indisponible. Réessayez plus tard." };
   }
