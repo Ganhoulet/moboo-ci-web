@@ -143,7 +143,7 @@ export async function residencesPage(opts: { q?: string; page?: number; perPage?
 }
 
 /** Espaces événementiels réservables (publiés depuis Moboo Event), paginés. */
-export async function espacesPage(opts: { q?: string; page?: number; perPage?: number; date?: string; days?: number; guests?: number; priceMax?: number; near?: NearQuery }): Promise<PagedProperties> {
+export async function espacesPage(opts: { q?: string; type?: string; page?: number; perPage?: number; date?: string; days?: number; guests?: number; priceMax?: number; near?: NearQuery }): Promise<PagedProperties> {
   const { items, total, page, perPage, correctedQuery } = await listEspaces({ ...opts, page: opts.page ?? 1, perPage: opts.perPage ?? 24 });
   return { items: items.map(withDistance(mapEspace)), total, page, perPage, correctedQuery };
 }

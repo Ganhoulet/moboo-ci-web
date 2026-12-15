@@ -22,5 +22,5 @@ export function MobileSearchReveal({ reveal, search, idle }: { reveal: boolean; 
     return () => io.disconnect();
   }, [reveal, path]);
   if (!show) return idle ? <>{idle}</> : null;
-  return <div className="flex min-w-0 flex-1 animate-[fadeIn_.2s_ease-out]">{search}</div>;
+  return <div className="flex min-w-0 flex-1 items-center gap-2 animate-[fadeIn_.2s_ease-out]">{search}</div>;
 }

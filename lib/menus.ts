@@ -3,6 +3,8 @@
 // emplacement (en-tête, téléphone, bas de page) ; un élément de 1er niveau peut
 // être un menu déroulant simple ou un méga menu (colonnes + carte mise en avant).
 
+import { fixEspaceHref } from "./espace-types";
+
 export interface MenuItem {
   id: string;
   label: string;
@@ -116,9 +118,9 @@ export const DEFAULT_MENUS: SiteMenu[] = [
       L("meubles", "Meublés", "/annonces?transaction=furnished", { badge: "Séjour" }),
       L("espaces", "Espaces", "/annonces?transaction=event", {
         children: [
-          L("espaces-1", "Salles de fête", "/annonces?transaction=event&q=salle", { description: "Mariages, anniversaires, baptêmes" }),
-          L("espaces-2", "Espaces de réunion", "/annonces?transaction=event&q=réunion", { description: "Séminaires et formations" }),
-          L("espaces-3", "Réserver en ligne", "/reserver", { description: "Disponibilités en temps réel" }),
+          L("espaces-1", "Salles de fête", "/annonces?transaction=event&espace=salle_mariage", { description: "Mariages, anniversaires, baptêmes" }),
+          L("espaces-2", "Espaces de réunion", "/annonces?transaction=event&espace=conference", { description: "Séminaires et formations" }),
+          L("espaces-3", "Tous les espaces", "/annonces?transaction=event", { description: "Maquis, clubs, jardins, rooftops…" }),
         ],
       }),
       L("pros", "Professionnels", "/professionnels", {
@@ -158,8 +160,18 @@ export function menuAt(menus: SiteMenu[], locations: Partial<Record<MenuLocation
   return menus.find((m) => m.id === id)?.items ?? [];
 }
 
+/** Liens du menu « Espaces » enregistrés avant le filtre par type : corrigés à l'affichage. */
+function fixEspaceLinks(items: MenuItem[], parent?: string): MenuItem[] {
+  return items.map((i) => ({
+    ...i,
+    href: fixEspaceHref(i.href, parent),
+    ...(i.children ? { children: fixEspaceLinks(i.children, i.href) } : {}),
+  }));
+}
+
 /** Lien « Aide » toujours présent dans le menu : ajouté en dernier si le menu du back-office ne mène pas déjà à /aide. */
 export function withHelpLink(items: MenuItem[]): MenuItem[] {
+  items = fixEspaceLinks(items);
   const has = (list: MenuItem[]): boolean => list.some((i) => /^\/aide\/?$/.test(String(i.href || "").trim()) || has(i.children ?? []));
   return has(items) ? items : [...items, { id: "aide", label: "Aide", href: "/aide" }];
 }

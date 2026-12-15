@@ -2,15 +2,21 @@ import Link from "next/link";
 import { MobooLogo } from "./logo";
 import { FavoritesNavButton } from "./favorites-nav-button";
 import { MessagesBell } from "./live-notifications";
-import { getSession, initials } from "@/lib/session";
+import { getSession, initials, displayName } from "@/lib/session";
 import type { SiteSettings } from "@/lib/settings";
 import type { MenuItem, MenuStyle } from "@/lib/menus";
-import { MobileMenu, NavMenu } from "./nav-menu";
+import { MobileMenu, NavMenu, type MenuAccount } from "./nav-menu";
 import { MobileHeader } from "./mobile-header";
 import { MobileZoneGate } from "./mobile-zone-gate";
 import { zonesFrom } from "@/lib/mobile-zones";
 
 type Tone = "light" | "dark";
+
+/** Compte connecté pour le menu ☰ du téléphone (null = pas connecté). */
+function menuAccount(): MenuAccount | null {
+  const a = getSession();
+  return a ? { name: displayName(a) || "Mon compte", initials: initials(a), avatarUrl: a.avatarUrl ?? null, isAdmin: !!a.isAdmin } : null;
+}
 
 /** Menus composés dans le back-office (Apparence → Menus). */
 export interface HeaderNav { items: MenuItem[]; mobile: MenuItem[]; style: MenuStyle }
@@ -52,7 +58,7 @@ function Actions({ settings, tone, mobile }: { settings: SiteSettings; tone: Ton
           </Link>
         </>
       )}
-      {mobile ? <MobileMenu items={mobile} tone={tone} /> : null}
+      {mobile ? <MobileMenu items={mobile} tone={tone} account={menuAccount()} /> : null}
     </div>
   );
 }
@@ -88,7 +94,7 @@ export function SiteHeader({ settings, nav }: { settings: SiteSettings; nav: Hea
   const phone = header.mobileHeaderStyle === "search" || header.mobileHeaderStyle === "logo_search"
     ? (
       <MobileZoneGate zones={zonesFrom(header.mobileHeaderZones, ["home", "results", "pros", "account", "publish", "content"])} fallback={header.mobileHeaderElsewhere === "classic" ? compact : null}>
-        <MobileHeader settings={settings} menu={nav.mobile} actions={<Actions settings={settings} tone={mobileTone} mobile={header.mobileHeaderStyle === "logo_search" ? nav.mobile : undefined} />} />
+        <MobileHeader settings={settings} menu={nav.mobile} account={menuAccount()} actions={<Actions settings={settings} tone={mobileTone} mobile={header.mobileHeaderStyle === "logo_search" ? nav.mobile : undefined} />} />
       </MobileZoneGate>
     )
     : null;

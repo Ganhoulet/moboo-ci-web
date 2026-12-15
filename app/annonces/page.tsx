@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { ESPACE_FILTERS, espaceFilter } from "@/lib/espace-types";
+import { listEspaces } from "@/lib/api";
 import { withSeoOverride } from "@/lib/seo";
 import Link from "next/link";
 import { NearMe } from "@/components/near-me";
@@ -53,6 +55,7 @@ async function AnnoncesPageContent({
     radius?: string;
     q?: string;
     reservable?: string;
+    espace?: string;
     priceMin?: string;
     priceMax?: string;
     propertyType?: string;
@@ -92,6 +95,8 @@ async function AnnoncesPageContent({
   let correctedQuery: string | undefined;
 
   const isReservableTab = active === "furnished" || active === "event";
+  // Espaces : filtre par type (salles de fête, réunion, maquis…), réglé dans Moboo Event.
+  const espace = active === "event" ? espaceFilter(searchParams.espace) : undefined;
   // Recherche de disponibilités (barre hybride de l'accueil).
   const DAY = /^\d{4}-\d{2}-\d{2}$/;
   const guests = Math.max(0, Math.floor(Number(searchParams.guests) || 0)) || undefined;
@@ -108,7 +113,7 @@ async function AnnoncesPageContent({
     // Moboo Event (feuille de route §4 : Moboo.ci n'en est que la vitrine).
     const res = active === "furnished"
       ? await residencesPage({ q, page, perPage: PER_PAGE, ...stay, priceMax, near })
-      : await espacesPage({ q, page, perPage: PER_PAGE, ...event, priceMax, near });
+      : await espacesPage({ q, type: espace?.v, page, perPage: PER_PAGE, ...event, priceMax, near });
     items = res.items;
     total = res.total;
     correctedQuery = res.correctedQuery;
@@ -173,7 +178,13 @@ async function AnnoncesPageContent({
   const nearOn = !!near || (await isOn("recherche.autour-de-moi"));
   // Titre façon Zillow : « Biens à louer à Cocody », « 832 biens disponibles ».
   const what = reservable ? "Biens réservables" : ({ all: "Annonces", rent: "Biens à louer", sale: "Biens à vendre", furnished: "Meublés à réserver", event: "Espaces à réserver" } as Record<string, string>)[active] ?? "Annonces";
-  const heading = pills ? `${what}${q ? ` à ${correctedQuery ?? q}` : ""}` : reservable ? "Biens réservables" : "Annonces";
+  // Pastilles des types d'espaces : seulement ceux qui ont des espaces publiés, avec leur nombre.
+  const espaceChips = active === "event"
+    ? (await Promise.all(ESPACE_FILTERS.map(async (t) => ({ ...t, n: (await listEspaces({ type: t.v, perPage: 1 })).total }))))
+      .filter((t) => t.n > 0 || t.v === espace?.v)
+    : [];
+  const what2 = espace ? `${espace.l} à réserver` : what;
+  const heading = pills ? `${what2}${q ? ` à ${correctedQuery ?? q}` : ""}` : reservable ? "Biens réservables" : espace ? what2 : "Annonces";
 
   const titleBlock = (
     <div className="flex flex-wrap items-end justify-between gap-3">
@@ -189,6 +200,20 @@ async function AnnoncesPageContent({
           <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200">
             Résultats pour <strong>« {correctedQuery} »</strong>. Aucune annonce ne correspondait à « {q} ».
           </p>
+        ) : null}
+        {active === "event" ? (
+          <nav aria-label="Types d’espaces" className="mt-3 flex flex-wrap gap-2">
+            {[{ v: "", l: "Tous les espaces", n: 0 }, ...espaceChips].map((t) => {
+              const on = (espace?.v ?? "") === t.v;
+              const qs = new URLSearchParams(Object.entries({ transaction: "event", espace: t.v, q, date: searchParams.date, days: searchParams.days, guests: searchParams.guests, priceMax: priceMax ? String(priceMax) : "" }).filter(([, v]) => v) as [string, string][]);
+              return (
+                <Link key={t.v || "tous"} href={`/annonces?${qs}`} aria-current={on ? "page" : undefined}
+                  className={"rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition " + (on ? "bg-ink text-white ring-ink" : "bg-white text-ink ring-slate-200 hover:ring-slate-400")}>
+                  {t.l}{t.n ? <span className="ml-1 opacity-60">{t.n}</span> : null}
+                </Link>
+              );
+            })}
+          </nav>
         ) : null}
         {!pills && nearOn ? <div className="mt-3"><NearMe active={!!near} radius={near?.radius ?? 3} /></div> : null}
         {isReservableTab && ("checkIn" in stay || "date" in event || guests) ? (
@@ -255,6 +280,7 @@ async function AnnoncesPageContent({
         priceMax: priceMax ? String(priceMax) : undefined,
         propertyType: propertyType || undefined,
         bedrooms: bedrooms ? String(bedrooms) : undefined,
+        espace: espace?.v,
         agent,
         lat: near ? searchParams.lat : undefined, lng: near ? searchParams.lng : undefined, radius: near ? String(near.radius) : undefined,
         checkIn: searchParams.checkIn, checkOut: searchParams.checkOut, guests: searchParams.guests,
