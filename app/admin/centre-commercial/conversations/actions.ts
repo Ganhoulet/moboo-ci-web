@@ -5,7 +5,7 @@ import { authedFetch } from "@/lib/server-api";
 export type InboxFilter = "todo" | "mine" | "unassigned" | "all" | "done";
 export interface InboxCounts { todo: number; mine: number; unassigned: number; unread: number }
 export interface ConvRow {
-  id: string; phone: string; name: string | null; account: string | null; status: "open" | "done";
+  id: string; phone: string; phoneModern?: string | null; name: string | null; account: string | null; status: "open" | "done";
   assignedTo: string | null; assignedName: string | null; unread: number; lastText: string; lastDirection: "in" | "out" | "note";
   lastMessageAt: string; open24h: boolean;
 }
@@ -15,7 +15,7 @@ export interface InboxMessage {
   status: string; error: string | null; createdAt: string; mediaId: string | null; mime: string | null; verified: boolean;
 }
 export interface Conversation {
-  id: string; phone: string; name: string | null; status: "open" | "done"; assignedTo: string | null; assignedName: string | null;
+  id: string; phone: string; phoneModern?: string | null; name: string | null; status: "open" | "done"; assignedTo: string | null; assignedName: string | null;
   unread: number; freeUntil: string | null; canReply: boolean; botPausedUntil: string | null; ready: boolean; optedOut: boolean;
   account: { id: string; name: string; type: string; email: string | null; since: string; listings: number } | null;
   leads: { id: string; purpose: string; propType: string; commune: string; quartier: string | null; budgetMax: number | null; createdAt: string }[];
