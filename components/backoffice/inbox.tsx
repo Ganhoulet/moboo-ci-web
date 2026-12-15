@@ -25,7 +25,9 @@ const time = (iso: string) => {
 };
 const full = (iso: string) => new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
 const local = (phone: string) => (phone.startsWith("+225") ? `0${phone.slice(4)}` : phone);
-const who = (c: { name: string | null; account?: string | null; phone: string }) => c.account || c.name || local(c.phone);
+/** Numéro affiché : format actuel à 10 chiffres (WhatsApp donne parfois l’ancien format à 8 chiffres). */
+const shown = (c: { phone: string; phoneModern?: string | null }) => local(c.phoneModern || c.phone);
+const who = (c: { name: string | null; account?: string | null; phone: string; phoneModern?: string | null }) => c.account || c.name || shown(c);
 const left = (iso: string | null) => {
   if (!iso) return "";
   const ms = new Date(iso).getTime() - Date.now();
@@ -212,9 +214,9 @@ function Thread({ conv, team, quick, templates, onBack, onChanged, onQuick }: {
         <div className="flex items-start gap-2">
           <button type="button" onClick={onBack} className="rounded-md px-2 py-1 text-lg leading-none ring-1 ring-slate-300 lg:hidden" aria-label="Retour à la liste">←</button>
           <div className="min-w-0 flex-1">
-            <p className="truncate font-display font-bold text-ink">{conv.account?.name || conv.name || local(conv.phone)}</p>
+            <p className="truncate font-display font-bold text-ink">{conv.account?.name || conv.name || shown(conv)}</p>
             <p className="truncate text-xs text-muted">
-              <a href={`https://wa.me/${conv.phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="underline">{local(conv.phone)}</a>
+              <a href={`https://wa.me/${conv.phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="underline">{shown(conv)}</a>
               {conv.name && conv.account?.name ? ` · WhatsApp : ${conv.name}` : ""}
               {conv.account ? ` · ${TYPE[conv.account.type] ?? conv.account.type}` : " · pas de compte Moboo.ci"}
             </p>
