@@ -8,7 +8,9 @@ export type FollowIf = "not_opened" | "not_clicked" | "not_read" | "not_delivere
 /** Message B d'un test : objet et texte (e-mail), modèle et variables (WhatsApp). */
 export interface AbVariant { subject?: string; body?: string; waTemplate?: string; waLanguage?: string; waVars?: string[] }
 export interface Audience {
-  source?: "site" | "clients" | "hosts" | "seekers" | "followup";
+  source?: "site" | "clients" | "hosts" | "seekers" | "followup" | "accounts";
+  /** Comptes cochés dans Back-office › Utilisateurs. */
+  accountIds?: string[];
   /** Relance : campagne d'origine et condition (pas ouvert, pas lu…). */
   fromBroadcast?: string; followIf?: FollowIf; clientKind?: "stay" | "event" | "all"; bookedWithinDays?: number; hostApp?: "resi" | "event" | "all";
   accountTypes?: string[]; places?: string[]; verified?: "yes" | "no" | "any"; listings?: "with" | "without" | "any";
