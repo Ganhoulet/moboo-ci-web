@@ -4,8 +4,13 @@ import { revalidatePath } from "next/cache";
 import { authedFetch } from "@/lib/server-api";
 
 export type ListingKind = "rent" | "sale" | "land" | "furnished" | "event";
+export type FollowIf = "not_opened" | "not_clicked" | "not_read" | "not_delivered" | "all";
+/** Message B d'un test : objet et texte (e-mail), modèle et variables (WhatsApp). */
+export interface AbVariant { subject?: string; body?: string; waTemplate?: string; waLanguage?: string; waVars?: string[] }
 export interface Audience {
-  source?: "site" | "clients" | "hosts" | "seekers"; clientKind?: "stay" | "event" | "all"; bookedWithinDays?: number; hostApp?: "resi" | "event" | "all";
+  source?: "site" | "clients" | "hosts" | "seekers" | "followup";
+  /** Relance : campagne d'origine et condition (pas ouvert, pas lu…). */
+  fromBroadcast?: string; followIf?: FollowIf; clientKind?: "stay" | "event" | "all"; bookedWithinDays?: number; hostApp?: "resi" | "event" | "all";
   accountTypes?: string[]; places?: string[]; verified?: "yes" | "no" | "any"; listings?: "with" | "without" | "any";
   signedUpWithinDays?: number; inactiveDays?: number; activeWithinDays?: number;
   /** Ciblage par bien : annonceurs qui ont en ligne ce type de bien, à ces endroits. */
@@ -21,6 +26,8 @@ export interface Campaign {
   /** WhatsApp : image d'en-tête (https://… ou « auto » = photo du 1er bien), fin des liens des boutons. */
   waHeader?: string; waButtons?: string[];
   listingIds?: string[];
+  /** Test de deux messages : part des destinataires testée (0 = pas de test), délai, mesure, message B. */
+  abPercent?: number; abHours?: number; abMetric?: string; abVariant?: AbVariant | null;
 }
 export interface CampaignRow extends Campaign {
   id: string; status: "draft" | "scheduled" | "sending" | "paused" | "sent" | "cancelled"; nextAt?: string | null; note?: string | null; scheduledAt: string | null; startedAt: string | null; finishedAt: string | null;
@@ -28,9 +35,13 @@ export interface CampaignRow extends Campaign {
 }
 export interface CampaignDetail extends CampaignRow {
   /** Accusés WhatsApp ; null : canal sans accusé. Absents tant que l'API n'est pas à jour. */
-  tracking?: { delivered: number; read: number; undelivered: number } | null; cost?: number;
-  counts: { pending: number; sent: number; failed: number }; errors: { address: string; error: string | null }[]; variables: Record<string, string>;
+  tracking?: { delivered?: number; read?: number; undelivered?: number; opened?: number; clicked?: number } | null; cost?: number;
+  counts: { pending: number; held?: number; sent: number; failed: number }; errors: { address: string; error: string | null }[]; variables: Record<string, string>;
   listings?: CampaignListing[];
+  ab?: { percent: number; hours: number; metric: string; decideAt: string | null; winner: "A" | "B" | null; A: { sent: number; hits: number }; B: { sent: number; hits: number } } | null;
+  parent?: { id: string; name: string; channel: string } | null;
+  followUps?: { id: string; name: string; channel: string; status: string }[];
+  followIf?: FollowIf[];
 }
 
 /** Coût estimé d'une campagne WhatsApp ou SMS (FCFA). */
@@ -91,4 +102,9 @@ export async function deleteCampaignAction(id: string): Promise<{ ok: boolean; e
   const r = await authedFetch(`/site/admin/broadcasts/${encodeURIComponent(id)}`, { method: "DELETE" });
   done();
   return r.ok ? { ok: true } : { ok: false, error: err(r.data) };
+}
+export async function followUpAction(id: string, channel: string, followIf: FollowIf): Promise<{ id?: string; error?: string }> {
+  const r = await authedFetch(`/site/admin/broadcasts/${encodeURIComponent(id)}/follow-up`, { method: "POST", body: JSON.stringify({ channel, followIf }) });
+  done();
+  return r.ok ? { id: r.data.id } : { error: err(r.data) };
 }

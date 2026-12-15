@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Card, Unavailable } from "@/components/backoffice/commercial-ui";
 import { getOverview } from "../actions";
+import { getChecks } from "./actions";
+import { getAssistant } from "../../sejours/actions";
+import { ListingChecks } from "@/components/backoffice/listing-checks";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +16,7 @@ function State({ on }: { on: boolean }) {
 
 /** Messages qui partent seuls : relances des professionnels et parcours de conversion. */
 export default async function Automations() {
-  const o = await getOverview("30");
+  const [o, checks, assistant] = await Promise.all([getOverview("30"), getChecks(), getAssistant()]);
   if (!o) return <Unavailable />;
   const btn = "rounded-md bg-white px-3 py-1.5 text-sm font-semibold text-ink ring-1 ring-slate-300 hover:bg-slate-50";
   const wa = (on: boolean) => (on ? "WhatsApp est autorisé pour ces messages." : "WhatsApp est éteint pour ces messages : ils partent par les autres canaux choisis.");
@@ -27,6 +30,22 @@ export default async function Automations() {
         <Card title="Parcours de conversion" action={<Link href="/admin/centre-marketing/parcours" className={btn}>Régler</Link>}>
           <p className="text-sm text-muted">Une suite de messages pour faire découvrir vos applications. {wa(o.ready.whatsappJourneys)}</p>
           <ul className="divide-y divide-slate-100 text-sm">{Object.entries(JOURNEYS).map(([k, l]) => <li key={k} className="flex items-center justify-between py-2"><span className="text-ink">{l}</span><State on={o.automations.journeys.includes(k)} /></li>)}</ul>
+        </Card>
+      </div>
+      <Card title="Vérification des annonces (« Toujours disponible » / « Déjà loué »)">
+        {checks ? <ListingChecks initial={checks} /> : <p className="text-sm text-muted">Indisponible pour le moment (serveur pas encore à jour, ou droits « marketing » requis).</p>}
+      </Card>
+      <div className="grid gap-5 xl:grid-cols-2">
+        <Card title="Assistant WhatsApp" action={<Link href="/admin/sejours/assistant" className={btn}>Régler</Link>}>
+          <p className="text-sm text-muted">Répond tout seul sur le 01 04 11 13 44 avec de vrais biens : « studio Cocody 150 000 » reçoit des annonces en ligne et leurs liens ; un voyageur reçoit des résidences meublées. Il se tait dès qu’un commercial répond dans Conversations, et passe la main pour tout le reste.</p>
+          {assistant ? <p className="text-sm"><State on={assistant.enabled} /> {assistant.enabled ? (assistant.testOnly ? "Mode test : répond seulement aux numéros choisis." : `Répond à tout le monde, ${assistant.maxPerDay} réponses au plus par personne et par jour.`) : "Allumez-le d’abord en mode test, avec votre numéro."}</p> : null}
+        </Card>
+        <Card title="Relances et tests de campagne" action={<Link href="/admin/centre-marketing/campagnes" className={btn}>Campagnes</Link>}>
+          <ul className="list-disc space-y-1 pl-5 text-sm text-muted">
+            <li><strong className="text-ink">Le canal le moins cher d’abord</strong> : envoyez par e-mail, puis, sur la page de la campagne, « Relancer » ceux qui n’ont pas ouvert, par WhatsApp ou SMS.</li>
+            <li><strong className="text-ink">WhatsApp non lu</strong> : relancez par SMS ceux qui n’ont pas lu, ou qui n’ont pas WhatsApp.</li>
+            <li><strong className="text-ink">Test de deux messages</strong> : cochez « Tester deux messages » dans une campagne e-mail ou WhatsApp. Le meilleur part tout seul au reste des destinataires.</li>
+          </ul>
         </Card>
       </div>
       <Card title="Messages aux voyageurs et aux hôtes" action={<Link href="/admin/centre-marketing/messages-voyageur" className={btn}>Régler</Link>}>
