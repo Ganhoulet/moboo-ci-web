@@ -86,7 +86,7 @@ export interface SiteSettings {
     companyName: string; companyAddress: string; contactEmail: string; contactPhone: string;
     /** Support client (/aide, pied de page) : voir lib/support.ts. */
     supportEmail: string;
-    privacyUpdated: string; privacyHtml: string; deletionGraceDays: number; deletionIntro: string;
+    privacyUpdated: string; privacyHtml: string; termsUpdated: string; termsHtml: string; deletionGraceDays: number; deletionIntro: string;
   };
 }
 
@@ -194,7 +194,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   },
   legal: {
     companyName: "Moboo", companyAddress: "Abidjan, Côte d’Ivoire", contactEmail: "contact@moboo.ci", contactPhone: "07 89 31 13 23", supportEmail: "service@moboo.ci",
-    privacyUpdated: "3 octobre 2026", privacyHtml: "", deletionGraceDays: 30,
+    privacyUpdated: "3 octobre 2026", privacyHtml: "", termsUpdated: "19 décembre 2026", termsHtml: "", deletionGraceDays: 30,
     deletionIntro: "Vous pouvez demander la suppression de votre compte Moboo.ci (site et application) et des données qui y sont liées, à tout moment, sans avoir à installer l’application.",
   },
 };
