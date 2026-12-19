@@ -75,6 +75,7 @@ export function SiteFooter({ chrome, settings }: { chrome: ChromeContent; settin
             <Link href="/agents-immobiliers" className="hover:text-ink hover:underline">Agents immobiliers</Link>
             <Link href="/professionnels" className="hover:text-ink hover:underline">Professionnels</Link>
             <Link href="/aide" className="hover:text-ink hover:underline">Aide</Link>
+            <Link href="/conditions-generales" className="hover:text-ink hover:underline">Conditions</Link>
             <Link href="/confidentialite" className="hover:text-ink hover:underline">Confidentialité</Link>
             <Link href="/suppression-compte" className="hover:text-ink hover:underline">Supprimer mon compte</Link>
             {trackingOn(trackingIds(settings.tracking)) ? <CookiePreferences className="hover:text-ink hover:underline" /> : null}
