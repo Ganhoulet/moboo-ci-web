@@ -15,6 +15,9 @@ import { AuditList } from "@/components/backoffice/audit-list";
 import { getAccountRisk } from "../../moderation/anti-fraude/actions";
 import { getClientPlans } from "../forfaits-actions";
 import { ClientPlansPanel } from "@/components/backoffice/client-plans-panel";
+import { getUserActivity, getUserApps } from "../fiche-actions";
+import { UserActivityCards } from "@/components/backoffice/user-activity-panel";
+import { AppAccessPanel } from "@/components/backoffice/app-access-panel";
 
 const METHOD: Record<string, string> = {
   phone: "Code par téléphone", password: "Mot de passe", google: "Google",
@@ -37,7 +40,7 @@ export default async function AdminUserPage({ params }: { params: { id: string }
   // « users.edit » : toute la fiche sans suspendre ni bannir ; jamais un compte de l'équipe sans « users.manage ».
   const canEdit = canManage || (can(me?.permissions, "users.edit") && !a.isAdmin && a.id !== me?.id);
   const canAssign = can(me?.permissions, "users.manage") || (can(me?.permissions, "users.assign") && !a.isAdmin && a.id !== me?.id);
-  const [links, managers] = await Promise.all([getUserLinks(a.id), canAssign ? listAccountManagers() : Promise.resolve([])]);
+  const [links, managers, activity, apps] = await Promise.all([getUserLinks(a.id), canAssign ? listAccountManagers() : Promise.resolve([]), getUserActivity(a.id), getUserApps(a.id)]);
   // Droit limité (commerciaux) : activer Moboo Resi et aider à se connecter, jamais sur un compte de l'équipe.
   const canHelp = canManage || (can(me?.permissions, "users.access") && !a.isAdmin && a.id !== me?.id);
   const risk = can(me?.permissions, "moderation") ? await getAccountRisk(a.id) : null;
@@ -183,6 +186,8 @@ export default async function AdminUserPage({ params }: { params: { id: string }
             ) : <p className="text-sm text-muted">Aucune facture.</p>}
           </Card>
 
+          {activity ? <UserActivityCards d={activity} phone={a.phone} canReviews={can(me?.permissions, "realestate")} canCampaigns={can(me?.permissions, "marketing")} /> : null}
+
           <Card title="Historique (actions de l’équipe sur ce compte)">
             <AuditList items={d.activity} />
           </Card>
@@ -203,6 +208,11 @@ export default async function AdminUserPage({ params }: { params: { id: string }
           <Card title="Moboo Resi">
             <ResiPanel id={a.id} resi={d.resi} emailFake={!!a.emailIssue} canManage={canHelp && a.accountStatus === "active"} phone={a.phone} />
           </Card>
+          {apps && a.accountStatus !== "deleted" ? (
+            <Card title="Moboo Event et Moboo Pro">
+              <AppAccessPanel id={a.id} apps={apps} emailFake={!!a.emailIssue} canManage={canHelp && !a.isAdmin && a.accountStatus === "active"} />
+            </Card>
+          ) : null}
           <Card title="Mot de passe">
             <PasswordPanel id={a.id} hasPassword={!!a.hasPassword} emailFake={!!a.emailIssue} resiLinked={!!d.resi} canManage={canHelp && !a.isAdmin && a.accountStatus === "active"} />
           </Card>

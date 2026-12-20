@@ -24,7 +24,7 @@ const ACTION: Record<string, { label: string; cls: string }> = {
 };
 const btn = "rounded-md px-3 py-1.5 text-sm font-semibold transition disabled:opacity-50";
 
-function ChannelSelect({ value, onChange, emailFake }: { value: AccessChannel; onChange: (c: AccessChannel) => void; emailFake: boolean }) {
+export function ChannelSelect({ value, onChange, emailFake }: { value: AccessChannel; onChange: (c: AccessChannel) => void; emailFake: boolean }) {
   return (
     <select value={value} onChange={(e) => onChange(e.target.value as AccessChannel)} className="input text-sm">
       {CHANNELS.map((c) => <option key={c.key} value={c.key} disabled={c.key === "email" && emailFake}>{c.label}{c.key === "email" && emailFake ? " (e-mail fictif)" : ""}</option>)}
@@ -33,7 +33,7 @@ function ChannelSelect({ value, onChange, emailFake }: { value: AccessChannel; o
 }
 
 /** Résultat d'un envoi d'accès : envoyé ou non, texte du message, lien WhatsApp prêt à envoyer. */
-function AccessResult({ r }: { r: AccessSent }) {
+export function AccessResult({ r }: { r: AccessSent }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="space-y-2 rounded-md bg-white p-3 text-sm ring-1 ring-slate-200">

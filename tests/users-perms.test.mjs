@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { canAccess } from "../lib/admin-perms.ts";
+import { appAccess } from "../lib/app-access.ts";
 
 test("« Ajouter un utilisateur » demande users.create (ou users.manage)", () => {
   assert.equal(canAccess(["users.create"], "/admin/utilisateurs/nouveau"), true);
@@ -15,4 +16,10 @@ test("les nouveaux droits ouvrent la liste et la fiche", () => {
     assert.equal(canAccess([p], "/admin/utilisateurs/abc"), true, p);
   }
   assert.equal(canAccess(["users.edit"], "/admin/utilisateurs/demo-resi"), false);
+});
+
+test("lien d’accès : seules Moboo Event et Moboo Pro, avec une adresse fixe", () => {
+  assert.equal(appAccess("event").url, "https://event.moboo.ci");
+  assert.equal(appAccess("pro").name, "Moboo Pro");
+  for (const x of [undefined, "resi", "https://exemple.com", "constructor", "__proto__"]) assert.equal(appAccess(x), null);
 });
