@@ -1,3 +1,4 @@
+import { ContactLink } from "@/components/contact-link";
 import { ProReviewsSection } from "@/components/pro-reviews/pro-reviews-section";
 import { breadcrumbLd, ldJson, SITE_URL } from "@/lib/structured-data";
 import { Stars } from "@/components/reviews";
@@ -224,8 +225,8 @@ export default async function ProPage({ params }: { params: { username: string }
                 ) : null}
 
                 <div className="mt-4 grid grid-cols-2 gap-2">
-                  {p.phone ? <a href={`tel:${p.phone}`} className="flex items-center justify-center gap-2 rounded-xl border border-ink py-2.5 text-sm font-bold text-ink transition hover:bg-slate-50"><SiteIcon value="📞" size={16} className="mr-1 inline-block align-[-3px]" />Appeler</a> : null}
-                  {waLink ? <a href={waLink} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-xl bg-[#25D366] py-2.5 text-sm font-bold text-white transition hover:brightness-105">WhatsApp</a> : null}
+                  {p.phone ? <ContactLink proUsername={p.username} channel="call" href={`tel:${p.phone}`} className="flex items-center justify-center gap-2 rounded-xl border border-ink py-2.5 text-sm font-bold text-ink transition hover:bg-slate-50"><SiteIcon value="📞" size={16} className="mr-1 inline-block align-[-3px]" />Appeler</ContactLink> : null}
+                  {waLink ? <ContactLink proUsername={p.username} channel="whatsapp" href={waLink} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-xl bg-[#25D366] py-2.5 text-sm font-bold text-white transition hover:brightness-105">WhatsApp</ContactLink> : null}
                 </div>
                 <ShareProfile username={p.username} name={p.name} base={SITE_URL} mine={!!me?.username && me.username === p.username}
                   listings={onlineTotal} rating={agg ? { note: agg.note_globale, count: agg.nb_avis } : null} />
@@ -374,7 +375,7 @@ export default async function ProPage({ params }: { params: { username: string }
       {/* Barre de contact mobile (façon Airbnb). */}
       <div className="fixed inset-x-0 z-40 flex items-center gap-2 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden" style={{ bottom: "var(--mobile-tabbar-h, 0px)" }}>
         <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold text-ink">{p.name}</p><p className="truncate text-xs text-muted">{title}</p></div>
-        {waLink ? <a href={waLink} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-[#25D366] px-4 py-2.5 text-sm font-bold text-white">WhatsApp</a> : null}
+        {waLink ? <ContactLink proUsername={p.username} channel="whatsapp" href={waLink} target="_blank" rel="noopener noreferrer" className="rounded-xl bg-[#25D366] px-4 py-2.5 text-sm font-bold text-white">WhatsApp</ContactLink> : null}
         <a href="#contact-mobile" className="rounded-xl bg-ink px-4 py-2.5 text-sm font-bold text-white">Contacter</a>
       </div>
     </div>

@@ -7,6 +7,7 @@ import { formatXOF, getListing } from "@/lib/api";
 import { listingIdFrom, listingPath } from "@/lib/listing-url";
 import { getSiteSettings } from "@/lib/settings";
 import { getTaxonomies, typeLabel } from "@/lib/taxonomies";
+import { img } from "@/lib/img";
 import { MobooLogo } from "@/components/logo";
 import { PrintButton } from "@/components/print-button";
 import { SiteIcon } from "@/components/site-icon";
@@ -53,7 +54,10 @@ export default async function PrintListing({ params }: { params: { id: string } 
       <style>{`@page { size: A4; margin: 16mm 14mm; } @media print { html, body { background: #fff !important; } }`}</style>
       <div className="mb-6 flex items-center justify-between gap-3 print:hidden">
         <Link href={listingPath(l)} className="text-sm font-semibold text-brand-800 hover:underline">← Retour à l’annonce</Link>
-        <PrintButton />
+        <span className="flex flex-wrap items-center gap-2">
+          <a href={`/annonce/${l.id}/pdf`} className="rounded-full border border-brand-800 px-5 py-2.5 text-sm font-semibold text-brand-800 hover:bg-brand-50">Télécharger le PDF</a>
+          <PrintButton />
+        </span>
       </div>
 
       <header className="flex items-center justify-between border-b-2 border-brand-800 pb-4">
@@ -75,7 +79,7 @@ export default async function PrintListing({ params }: { params: { id: string } 
         <div className="relative mt-4 break-inside-avoid">
           {l.photos?.[0] ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={l.photos[0]} alt="" className="aspect-[16/9] w-full rounded-lg object-cover print:rounded-none" />
+            <img src={img(l.photos[0], 1280)} alt="" className="aspect-[16/9] w-full rounded-lg object-cover print:rounded-none" />
           ) : <div className="h-40" />}
           {qr ? (
             <div className="absolute bottom-3 right-3 w-32 rounded-lg bg-white p-2 text-center shadow-md ring-1 ring-slate-200 print:shadow-none">
@@ -90,7 +94,7 @@ export default async function PrintListing({ params }: { params: { id: string } 
         <section className="mt-4 flex break-inside-avoid items-center gap-4 rounded-lg border border-slate-200 p-4">
           {contact.photo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={contact.photo} alt="" className="h-16 w-16 shrink-0 rounded-md object-cover" />
+            <img src={img(contact.photo, 320)} alt="" className="h-16 w-16 shrink-0 rounded-md object-cover" />
           ) : (
             <span className="grid h-16 w-16 shrink-0 place-items-center rounded-md bg-brand-800 text-xl font-bold text-white">{(contact.name || "?").charAt(0).toUpperCase()}</span>
           )}
@@ -141,7 +145,7 @@ export default async function PrintListing({ params }: { params: { id: string } 
           <div className="mt-3 grid grid-cols-3 gap-2">
             {l.photos.slice(1, 10).map((p) => (
               // eslint-disable-next-line @next/next/no-img-element
-              <img key={p} src={p} alt="" className="aspect-[4/3] w-full break-inside-avoid rounded object-cover" />
+              <img key={p} src={img(p, 480)} alt="" className="aspect-[4/3] w-full break-inside-avoid rounded object-cover" />
             ))}
           </div>
         </section>

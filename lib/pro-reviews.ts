@@ -17,7 +17,7 @@ export type CategoryKey = (typeof CATEGORIES)[number]["key"];
 export interface AvisItem {
   id: string; note_globale: number; categories: Partial<Record<CategoryKey, number>>; recommande: boolean | null;
   qualites: string[]; commentaire: string; titre: string; client_nom: string; created_at: string;
-  certifie: boolean; legacy: boolean; reponse: string; reponse_le: string | null; status?: string;
+  certifie: boolean; contact?: "appel" | "whatsapp" | null; legacy: boolean; reponse: string; reponse_le: string | null; status?: string;
   /** Page d'une agence : l'agent de l'équipe qui a reçu cet avis. */
   pour?: { nom: string; ref: string } | null;
 }

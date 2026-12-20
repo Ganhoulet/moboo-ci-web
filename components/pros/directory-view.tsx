@@ -5,6 +5,7 @@ import { VerifiedBadge } from "@/components/verified-badge";
 import { searchPros, getZones, slugZone, type DirectoryPro, type DirectoryQuery, type ZoneSummary } from "@/lib/pro-reviews";
 import { breadcrumbLd, ldJson } from "@/lib/structured-data";
 import { waHref } from "@/lib/whatsapp";
+import { ContactLink } from "@/components/contact-link";
 import { SiteIcon } from "@/components/site-icon";
 
 const fcfa = (n: number) => `${Math.round(n).toLocaleString("fr-FR")} FCFA`;
@@ -55,7 +56,7 @@ function ProCard({ p }: { p: DirectoryPro }) {
       ) : null}
       <div className="mt-auto flex gap-2 pt-4">
         <Link href={p.href} className="btn-primary flex-1 bg-brand-800 py-2 text-center text-sm hover:bg-brand-900">Voir le profil</Link>
-        {waLink ? <a href={waLink} target="_blank" rel="noopener noreferrer nofollow" className="btn-primary bg-[#25D366] px-4 py-2 text-sm text-white hover:opacity-90" aria-label={`WhatsApp ${p.name}`}>WhatsApp</a> : null}
+        {waLink ? <ContactLink proUsername={p.ref} channel="whatsapp" href={waLink} target="_blank" rel="noopener noreferrer nofollow" className="btn-primary bg-[#25D366] px-4 py-2 text-sm text-white hover:opacity-90" aria-label={`WhatsApp ${p.name}`}>WhatsApp</ContactLink> : null}
       </div>
     </li>
   );
@@ -199,7 +200,7 @@ export async function DirectoryView({ base, query, zoneLabel, summary }: { base:
           </div>
           <div>
             <h2 className="font-display text-lg font-bold text-ink">Des avis certifiés</h2>
-            <p className="mt-2 text-sm text-slate-600">Seuls les clients qui ont réellement contacté un professionnel via Moboo (demande, visite, message) peuvent le noter. Mêmes avis sur le site et l’application Moboo.ci.</p>
+            <p className="mt-2 text-sm text-slate-600">Seuls les clients qui ont réellement contacté un professionnel via Moboo (demande, visite, message, appel ou WhatsApp) peuvent le noter. La mention « certifié » signale un échange vérifié par Moboo. Mêmes avis sur le site et l’application Moboo.ci.</p>
           </div>
           <div>
             <h2 className="font-display text-lg font-bold text-ink">Vous êtes agent ou agence ?</h2>
