@@ -13,6 +13,8 @@ import { NotesPanel } from "@/components/backoffice/notes-panel";
 import { UserDeletionActions } from "@/components/backoffice/deletion-actions";
 import { AuditList } from "@/components/backoffice/audit-list";
 import { getAccountRisk } from "../../moderation/anti-fraude/actions";
+import { getClientPlans } from "../forfaits-actions";
+import { ClientPlansPanel } from "@/components/backoffice/client-plans-panel";
 
 const METHOD: Record<string, string> = {
   phone: "Code par téléphone", password: "Mot de passe", google: "Google",
@@ -39,6 +41,9 @@ export default async function AdminUserPage({ params }: { params: { id: string }
   // Droit limité (commerciaux) : activer Moboo Resi et aider à se connecter, jamais sur un compte de l'équipe.
   const canHelp = canManage || (can(me?.permissions, "users.access") && !a.isAdmin && a.id !== me?.id);
   const risk = can(me?.permissions, "moderation") ? await getAccountRisk(a.id) : null;
+  // Forfaits de toutes les applications : lecture (users.view / billing), modification avec « billing ».
+  const canBilling = can(me?.permissions, "billing");
+  const plans = canBilling || can(me?.permissions, "users.view") || canManage ? await getClientPlans(a.id) : null;
   const listingsTotal = Object.values(s.listings as Record<string, number>).reduce((x, y) => x + y, 0);
   const kpis: [string, string | number][] = [
     ["Annonces", listingsTotal], ["Vues", s.views], ["Appels + WhatsApp", s.calls + s.whatsapp], ["Demandes (30 j)", s.inquiries30],
@@ -149,6 +154,12 @@ export default async function AdminUserPage({ params }: { params: { id: string }
               </ul>
             ) : <p className="text-sm text-muted">Aucun signalement contre ce compte ou ses annonces.</p>}
           </Card>
+
+          {plans ? (
+            <Card title="Forfaits (Moboo.ci, Moboo Pro, Moboo Resi / Event)">
+              <ClientPlansPanel id={a.id} data={plans} canEdit={canBilling && a.accountStatus !== "deleted"} />
+            </Card>
+          ) : null}
 
           <Card title="Paiements">
             {d.subscription ? (
