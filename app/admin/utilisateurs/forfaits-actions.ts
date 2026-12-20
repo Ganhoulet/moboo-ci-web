@@ -13,6 +13,8 @@ export interface MoboociSub { id: string; packageName: string; listings: number;
 export interface ProPlanInfo { wpId: number; name: string; sharedWithAgency: string | null; plan: string; active: boolean; expiresAt: string | null; edlCredits: number }
 export interface OrgPlan {
   id: string; name: string; apps: string[]; residences: number; enforced: boolean;
+  /** Catalogue de forfaits appliqué au compte, et s'il a été fixé par l'équipe. */
+  planApp?: "resi" | "event"; planAppForced?: boolean;
   plan: string | null; planName: string | null; status: string | null; state: string | null; endsAt: string | null; inGrace: boolean;
   customPrice: number | null; discountPercent: number | null; note: string | null;
 }
@@ -22,6 +24,7 @@ export interface ClientPlans {
   orgs: OrgPlan[];
   catalog: {
     resiEvent: { code: string; name: string; monthlyPrice: number; maxApartments: number }[];
+    event?: { code: string; name: string; monthlyPrice: number; maxApartments: number }[];
     pro: { key: string; label: string; price: number }[];
     mobooci: { id: string; name: string; price: number; durationDays: number; listings: number }[];
   };
@@ -48,5 +51,7 @@ export const setProPlanAction = async (id: string, input: { plan: string; days: 
   post(id, "/pro", input, "Changement impossible.");
 export const setOrgAccessAction = async (id: string, orgId: string, input: { plan?: string; days?: number; until?: string; note?: string }) =>
   post(id, `/org/${encodeURIComponent(orgId)}/access`, input, "Changement impossible.");
+export const setOrgCatalogAction = async (id: string, orgId: string, app: "resi" | "event" | "auto") =>
+  post(id, `/org/${encodeURIComponent(orgId)}/catalogue`, { app }, "Changement impossible.");
 export const setOrgTermsAction = async (id: string, orgId: string, input: { customMonthlyPrice?: number; discountPercent?: number; note?: string }) =>
   post(id, `/org/${encodeURIComponent(orgId)}/terms`, input, "Enregistrement impossible.");
