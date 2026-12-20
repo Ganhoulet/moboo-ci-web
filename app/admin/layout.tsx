@@ -178,6 +178,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     // Intelligence immobilière : marché Moboo.ci en direct par zone, type et prix (version avancée de l'accueil Moboo Pro).
     { href: "/admin/intelligence", label: "Intelligence immobilière", icon: "gauge", group: "intel" },
     { href: "/admin/intelligence", label: "Tableau de bord du marché", icon: "gauge", child: true, group: "intel" },
+    { href: "/admin/intelligence/contenu", label: "Contenu de « Mon marché »", icon: "gauge", child: true, group: "intel" },
     { href: "/admin/intelligence/catalogues", label: "Catalogues des agences", icon: "gauge", child: true, group: "intel" },
     { href: "/admin/intelligence/chiffres-publies", label: "Chiffres publiés", icon: "gauge", child: true, group: "intel" },
     { href: "/admin/intelligence/releves", label: "Relevés du marché", icon: "gauge", child: true, group: "intel" },
