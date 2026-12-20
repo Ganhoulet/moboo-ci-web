@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { choosePasswordAction, type AccessDone } from "./actions";
 
 /** Formulaire « Choisir mon mot de passe », puis identifiant et lien de téléchargement. */
-export function ChoosePassword({ token, login, resi, download }: { token: string; login: string; resi: boolean; download: string }) {
+export function ChoosePassword({ token, login, resi, download, app }: { token: string; login: string; resi: boolean; download: string; app?: { name: string; url: string } | null }) {
   const [pwd, setPwd] = useState("");
   const [again, setAgain] = useState("");
   const [show, setShow] = useState(false);
@@ -18,10 +18,12 @@ export function ChoosePassword({ token, login, resi, download }: { token: string
         <p className="font-display text-lg font-bold text-emerald-900">Mot de passe enregistré ✓</p>
         <div className="rounded-lg bg-white p-4 text-sm ring-1 ring-emerald-100">
           <p className="text-muted">Votre identifiant</p>
-          <p className="mt-0.5 text-lg font-bold text-ink">{done.login ?? login}</p>
+          <p className="mt-0.5 text-lg font-bold text-ink">{app ? login : done.login ?? login}</p>
           <p className="mt-2 text-muted">et le mot de passe que vous venez de choisir.</p>
         </div>
-        {done.resi ?? resi ? (
+        {app ? (
+          <a href={app.url} className="inline-block rounded-md bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-800">Ouvrir {app.name}</a>
+        ) : done.resi ?? resi ? (
           <>
             <p className="text-sm text-emerald-900">Connectez-vous à <strong>Moboo Resi</strong> : vos résidences y sont déjà. Vous y recevez les réservations de Moboo.ci, vous les suivez, et à l’arrivée du voyageur vous saisissez son code.</p>
             <a href={done.download ?? download} className="inline-block rounded-md bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-800">Télécharger Moboo Resi</a>
