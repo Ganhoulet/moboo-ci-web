@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { formatXOF } from "@/lib/api";
 import { fmtDate } from "@/components/backoffice/ui";
 import {
-  assignMoboociAction, setOrgAccessAction, setOrgTermsAction, setProPlanAction, stopMoboociAction,
+  assignMoboociAction, setOrgAccessAction, setOrgCatalogAction, setOrgTermsAction, setProPlanAction, stopMoboociAction,
   type ClientPlans, type OrgPlan,
 } from "@/app/admin/utilisateurs/forfaits-actions";
 
@@ -118,6 +118,7 @@ function OrgBlock({ id, o, d, canEdit }: { id: string; o: OrgPlan; d: ClientPlan
   const [disc, setDisc] = useState(o.discountPercent ? String(o.discountPercent) : "");
   const [note, setNote] = useState(o.note ?? "");
   const st = STATE[o.state ?? ""] ?? { label: o.state ?? "—", cls: "bg-slate-100 text-slate-700 ring-slate-200" };
+  const plans = o.planApp === "event" ? d.catalog.event ?? d.catalog.resiEvent : d.catalog.resiEvent;
   const apps = o.apps.length ? o.apps.map((a) => APP[a] ?? a).join(" + ") : "Moboo Resi / Event";
   return (
     <Section title={`${apps} — ${o.name}`}>
@@ -126,6 +127,19 @@ function OrgBlock({ id, o, d, canEdit }: { id: string; o: OrgPlan; d: ClientPlan
         {o.endsAt ? <span>jusqu’au {fmtDate(o.endsAt)}{o.inGrace ? " (délai de grâce)" : ""}</span> : null}
         {o.customPrice ? <span>· prix spécial {formatXOF(o.customPrice)}/mois</span> : o.discountPercent ? <span>· remise {o.discountPercent} %</span> : null}
       </p>
+      {o.planApp ? (
+        <div className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
+          <span>Tarifs appliqués : <strong>{APP[o.planApp]}</strong> ({o.planAppForced ? "choisi par l’équipe" : "reconnu automatiquement"})</span>
+          {canEdit ? (
+            <select className="input text-sm" aria-label="Tarifs appliqués à ce compte" disabled={pending} value={o.planAppForced ? o.planApp : "auto"}
+              onChange={(e) => { setPlan(""); run(() => setOrgCatalogAction(id, o.id, e.target.value as "resi" | "event" | "auto"), "Tarifs du compte mis à jour ✓"); }}>
+              <option value="auto">Automatique</option>
+              <option value="resi">Moboo Resi</option>
+              <option value="event">Moboo Event</option>
+            </select>
+          ) : null}
+        </div>
+      ) : null}
       {o.note ? <p className="text-xs text-muted">Note : {o.note}</p> : null}
       {!o.enforced ? <p className="text-xs text-amber-800">« Application des forfaits » est éteinte : pour l’instant, toutes les fonctions restent ouvertes à tous.</p> : null}
       {canEdit ? (
@@ -133,7 +147,7 @@ function OrgBlock({ id, o, d, canEdit }: { id: string; o: OrgPlan; d: ClientPlan
           <div className="flex flex-wrap items-center gap-2">
             <select className="input text-sm" value={plan} onChange={(e) => setPlan(e.target.value)}>
               <option value="">Garder le forfait</option>
-              {d.catalog.resiEvent.map((p) => <option key={p.code} value={p.code}>{p.name}{p.monthlyPrice ? ` — ${formatXOF(p.monthlyPrice)}/mois` : ""}</option>)}
+              {plans.map((p) => <option key={p.code} value={p.code}>{p.name}{p.monthlyPrice ? ` — ${formatXOF(p.monthlyPrice)}/mois` : ""}</option>)}
             </select>
             <label className="flex items-center gap-1 text-sm">jours <input type="number" className="input w-20 text-sm" value={days} onChange={(e) => { setDays(e.target.value); setUntil(""); }} title="Négatif pour raccourcir" /></label>
             <label className="flex items-center gap-1 text-sm">ou jusqu’au <input type="date" className="input text-sm" value={until} onChange={(e) => { setUntil(e.target.value); setDays(""); }} /></label>
