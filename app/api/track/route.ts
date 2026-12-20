@@ -44,6 +44,10 @@ export async function POST(req: NextRequest) {
     if (typeof body.username === "string" && /^[\w.-]{2,60}$/.test(body.username)) await relay("/site/track/pro-share", { username: body.username });
     return NextResponse.json({ ok: true });
   }
+  if (body.kind === "pro-contact") {
+    if (typeof body.username === "string" && /^[\w.-]{2,60}$/.test(body.username) && (body.channel === "call" || body.channel === "whatsapp")) await relay("/site/track/pro-contact", { username: body.username, channel: body.channel });
+    return NextResponse.json({ ok: true });
+  }
   const { listingId, channel } = body;
   if (!listingId || !ID.test(listingId) || (channel !== "call" && channel !== "whatsapp")) {
     return NextResponse.json({ ok: false }, { status: 400 });

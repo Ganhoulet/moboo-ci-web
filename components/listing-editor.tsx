@@ -359,7 +359,11 @@ export function ListingEditor({
             {shortStay ? <ShortStayNotice /> : null}
             {shortStay ? null : <>
             <Picker label={fv("propertyType").label} options={types.map((t) => ({ value: t.key, label: t.label }))}
-              value={d.propertyType} onChange={(v) => set({ propertyType: v as string })} />
+              value={d.propertyType} onChange={(v) => {
+                // Type meublé ou espace à louer : même orientation que le bouton « Meublé ou espace événementiel ».
+                if (!edit && d.transaction !== "sale" && /meubl|^espace|evenementiel|coworking|salle-de-/.test(v as string)) return setShortStay(true);
+                set({ propertyType: v as string });
+              }} />
             <Field label={lab("title")}>
               <input className="input" value={d.title} maxLength={140} placeholder="Ex. Appartement 3 pièces lumineux à Riviera 2"
                 onChange={(e) => set({ title: e.target.value })} />

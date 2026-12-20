@@ -19,6 +19,19 @@ async function openBrowser(): Promise<Browser> {
   return puppeteer.launch({ args: await puppeteer.defaultArgs({ args: chromium.args, headless: "shell" }), executablePath: await chromium.executablePath(), headless: "shell" });
 }
 
+/** PDF d'une page publique du site, telle qu'elle s'imprime (sans cookie ni session). */
+export async function pdfOfPage(url: string): Promise<Uint8Array> {
+  const browser = await openBrowser();
+  try {
+    const page = await browser.newPage();
+    const res = await page.goto(url, { waitUntil: "load", timeout: 30_000 });
+    if (!res?.ok()) throw new Error(`page indisponible (${res?.status() ?? "sans réponse"})`);
+    return await page.pdf({ preferCSSPageSize: true, printBackground: true, timeout: 20_000 });
+  } finally {
+    await browser.close().catch(() => undefined);
+  }
+}
+
 /** Ouvre la page d'aperçu du document, n'en garde que les feuilles, et renvoie le PDF. */
 export async function pdfOfPreview(url: string, cookies: { name: string; value: string }[]): Promise<Uint8Array> {
   const browser = await openBrowser();

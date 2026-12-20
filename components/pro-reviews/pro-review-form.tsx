@@ -51,6 +51,7 @@ export function ProReviewForm({ refId, path, qualities, projects = [], initial, 
       <div>
         <p className="font-display text-lg font-bold text-ink">{initial ? "Modifier mon avis" : "Noter ce professionnel"}</p>
         {certified ? <p className="mt-1 text-sm text-emerald-700">✓ Vous l’avez contacté via Moboo : votre avis sera marqué « certifié ».</p> : null}
+        {!certified && !token ? <p className="mt-1 text-sm text-slate-600">Votre avis sera relu par l’équipe Moboo avant d’être publié.</p> : null}
         {token ? <p className="mt-1 text-sm text-slate-600">Pas besoin de compte : ce lien est personnel et sert une seule fois.</p> : null}
       </div>
       {projects.length ? (

@@ -68,7 +68,7 @@ const nextConfig = {
     serverActions: { bodySizeLimit: '12mb' }, // photos (~0,5 Mo) et pièces de vérification (PDF ≤ 5 Mo)
     // PDF des documents : Chrome sans fenêtre, gardé hors du paquet et livré avec la seule route qui s'en sert.
     serverComponentsExternalPackages: ['@sparticuz/chromium', 'puppeteer-core'],
-    outputFileTracingIncludes: { '/admin/documents/[id]/pdf': ['./node_modules/@sparticuz/chromium/bin/**'] },
+    outputFileTracingIncludes: { '/admin/documents/[id]/pdf': ['./node_modules/@sparticuz/chromium/bin/**'], '/annonce/[id]/pdf': ['./node_modules/@sparticuz/chromium/bin/**'] },
   },
   images: {
     // Autorise les photos servies par le stockage Moboo (à ajuster selon le CDN réel).

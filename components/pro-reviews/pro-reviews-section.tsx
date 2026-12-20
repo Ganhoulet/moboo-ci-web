@@ -41,7 +41,7 @@ export async function ProReviewsSection({ refId, path, name }: { refId: string; 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-xl font-bold text-ink">{data.equipe ? "Avis de l’équipe" : "Avis clients"} {a.nb_avis ? <span className="text-muted">({a.nb_avis})</span> : null}</h2>
-          <p className="mt-1 text-sm text-muted">Avis certifiés : seuls les clients qui ont contacté {name} via Moboo peuvent le noter. Les mêmes avis sont affichés dans l’application Moboo.ci.{data.equipe ? " Cette page réunit les avis de l’agence et ceux de ses agents." : ""}</p>
+          <p className="mt-1 text-sm text-muted">Seuls les clients qui ont contacté {name} via Moboo (demande, visite, message, appel ou WhatsApp) peuvent le noter. « Avis certifié » : échange vérifié par Moboo. Les mêmes avis sont affichés dans l’application Moboo.ci.{data.equipe ? " Cette page réunit les avis de l’agence et ceux de ses agents." : ""}</p>
         </div>
         {a.badges.length ? (
           <ul className="flex flex-wrap gap-2">
@@ -91,6 +91,7 @@ export async function ProReviewsSection({ refId, path, name }: { refId: string; 
                 <span className="font-semibold text-ink">{r.client_nom}</span>
                 <Stars value={r.note_globale} size={14} />
                 {r.certifie ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">✓ Avis certifié</span> : null}
+                {!r.certifie && r.contact ? <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">{r.contact === "appel" ? "Contact par appel" : "Contact par WhatsApp"}</span> : null}
                 {r.legacy ? <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">moboo.ci</span> : null}
                 <span className="text-xs text-muted">{month(r.created_at)}</span>
               </div>
