@@ -46,10 +46,14 @@ export async function findRedirect(api: string, pathname: string, search: URLSea
   if (SKIP.test(pathname)) return null;
   // QR codes (application, affiches, pages SEO) : jamais en cache, chaque scan est compté par l'API.
   const qrPath = /^\/q\/[a-z0-9]{4,12}\/?$/i.test(pathname);
-  if (qrPath || (normalizePath(pathname) === "/" && /^\d{1,10}$/.test(search.get("p") || ""))) {
+  // « /app?p=123 » : QR « Vitrine » des versions 1.0.22 et avant de l'application Moboo.ci.
+  // « /moboo-qr?property_id=123 » : QR « Agent CRM » de ces mêmes versions.
+  const np = normalizePath(pathname);
+  const appId = search.get("p") || (np === "/moboo-qr" ? search.get("property_id") : null) || "";
+  if (qrPath || (["/", "/app", "/moboo-qr"].includes(np) && /^\d{1,10}$/.test(appId))) {
     try {
       const qs = new URLSearchParams({ path: pathname });
-      for (const k of ["p", "t", "s"]) { const v = search.get(k); if (v) qs.set(k, v); }
+      for (const k of ["p", "t", "s"]) { const v = k === "p" ? appId : search.get(k); if (v) qs.set(k, v); }
       const r = await fetch(`${api}/site/redirects/resolve?${qs}`, {
         headers: { ...relayHeaders(ip), ...(ua ? { "X-Moboo-Client-UA": ua.slice(0, 300) } : {}) },
         signal: AbortSignal.timeout(2500), cache: "no-store",

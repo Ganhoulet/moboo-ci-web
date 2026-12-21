@@ -4,6 +4,12 @@ import { getAppContacts } from "../actions";
 
 export const dynamic = "force-dynamic";
 
+const SUBJECTS: Record<string, string> = {
+  question: "Question", publier: "Publier une annonce", reservation: "Réservation ou paiement", compte: "Mon compte", technique: "Problème technique", partenariat: "Partenariat", autre: "Autre",
+};
+const PREFS: Record<string, string> = { appel: "Rappel par appel", whatsapp: "Rappel par WhatsApp", email: "Réponse par e-mail" };
+const digits = (p: string) => p.replace(/[^0-9]/g, "");
+
 const SOURCES: Record<string, string> = {
   developer: "Nous contacter", property: "Contact annonceur", realtor: "Contact agent", tour: "Demande de visite", report: "Signalement", deletion: "Suppression de compte",
 };
@@ -35,9 +41,20 @@ export default async function Contacts({ searchParams }: { searchParams: Record<
                   <p className="text-xs font-semibold uppercase text-muted">{SOURCES[c.source] ?? c.source} · {new Date(c.createdAt).toLocaleString("fr-FR", { dateStyle: "medium", timeStyle: "short" })}</p>
                   <p className="font-semibold text-ink">{c.name || "—"} {c.phone ? <span className="font-normal text-slate-600">· {c.phone}</span> : null} {c.email ? <span className="font-normal text-slate-600">· {c.email}</span> : null}</p>
                   {c.meta?.title ? <p className="text-xs text-slate-500">{c.meta.title}</p> : null}
+                  {c.meta?.subject || c.meta?.prefer ? (
+                    <p className="mt-1 flex flex-wrap gap-1.5 text-xs">
+                      {c.meta?.subject ? <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">{SUBJECTS[c.meta.subject] ?? c.meta.subject}</span> : null}
+                      {c.meta?.prefer ? <span className="rounded-full bg-orange-50 px-2 py-0.5 font-semibold text-orange-700">{PREFS[c.meta.prefer] ?? c.meta.prefer}</span> : null}
+                    </p>
+                  ) : null}
                   {c.message ? <p className="mt-1 whitespace-pre-line text-slate-700">{c.message}</p> : null}
                 </div>
-                <ContactHandled id={c.id} handled={c.handled} />
+                <div className="flex flex-wrap items-center gap-2">
+                  {c.phone ? <a href={`tel:${c.phone}`} className="rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-ink ring-1 ring-slate-200 hover:bg-slate-50">Appeler</a> : null}
+                  {c.phone ? <a href={`https://wa.me/${digits(c.phone)}`} target="_blank" rel="noreferrer" className="rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-ink ring-1 ring-slate-200 hover:bg-slate-50">WhatsApp</a> : null}
+                  {c.meta?.accountId ? <Link href={`/admin/utilisateurs/${c.meta.accountId}`} className="rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-ink ring-1 ring-slate-200 hover:bg-slate-50">Voir le compte</Link> : null}
+                  <ContactHandled id={c.id} handled={c.handled} />
+                </div>
               </li>
             ))}
           </ul>

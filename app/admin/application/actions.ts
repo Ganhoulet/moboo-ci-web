@@ -162,3 +162,15 @@ export async function saveAppVersionAction(v: AppVersion): Promise<{ ok: boolean
   if (ok) revalidatePath("/admin/application/reglages");
   return ok ? { ok: true } : { ok: false, error: errMsg(data, "Enregistrement impossible.") };
 }
+
+export type AppCollab = {
+  id: string; status: string; createdAt: string; acceptedAt: string | null; endsAt: string | null;
+  commissionOwnerPct: number; durationDays: number; views: number; contacts: number;
+  listing: { id: string; title: string };
+  owner: { id: string; name: string; phone: string | null } | null;
+  partner: { id: string; name: string; phone: string | null } | null;
+};
+
+/** Collaborations entre agents (QR « Collab » des annonces de l'application). */
+export const getAppCollaborations = async (params: Record<string, string | undefined>) =>
+  get<{ total: number; page: number; perPage: number; counts: Record<string, number>; items: AppCollab[] }>(`/collaborations?${new URLSearchParams(Object.entries(params).filter(([, v]) => v) as [string, string][])}`);
