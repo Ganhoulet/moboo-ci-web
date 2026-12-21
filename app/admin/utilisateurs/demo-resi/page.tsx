@@ -38,6 +38,24 @@ export default async function DemoResiPage() {
               <dt className="text-muted">Dernière connexion</dt><dd className="text-ink">{when(demo.lastLoginAt)}</dd>
             </dl>
           </section>
+          {demo.logins && demo.logins.length > 0 && (
+            <section className={`${card} space-y-3`}>
+              <h2 className="font-semibold text-ink">Une connexion par rôle</h2>
+              <p className="text-sm text-slate-700">Même mot de passe pour tous. Chacun ne voit que ce que son rôle permet : le gérant gère les réservations et l’équipe, le comptable les dépenses et les rapports, le personnel seulement ses tâches (onglet « Personnel » de l’écran de connexion, avec le numéro).</p>
+              <table className="w-full text-sm">
+                <thead><tr className="text-left text-muted"><th className="py-1 font-normal">Rôle</th><th className="py-1 font-normal">Personne</th><th className="py-1 font-normal">Identifiant</th></tr></thead>
+                <tbody>
+                  {demo.logins.map((l) => (
+                    <tr key={l.login} className="border-t border-slate-100">
+                      <td className="py-1.5 text-ink">{l.role}</td>
+                      <td className="py-1.5 text-slate-700">{l.name}</td>
+                      <td className="py-1.5 font-medium text-ink">{l.login}{l.how === "phone" ? " (téléphone)" : ""}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+          )}
           <section className={`${card} space-y-3`}>
             <h2 className="font-semibold text-ink">Avant un rendez-vous</h2>
             <p className="text-sm text-slate-700">La remise à neuf efface ce qui a été saisi pendant les présentations et recale les arrivées, les départs et les chiffres sur aujourd’hui. Elle se fait aussi toute seule chaque nuit.</p>

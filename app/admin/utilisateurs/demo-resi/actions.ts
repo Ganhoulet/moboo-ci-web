@@ -6,6 +6,8 @@ import { authedFetch } from "@/lib/server-api";
 export interface DemoStatus {
   exists: boolean; active: boolean; email: string; host: string; name: string | null;
   refreshedAt: string | null; lastLoginAt: string | null; bookings: number; apartments: number;
+  /** Une connexion par rôle (gérant, comptable, personnel) ; absent sur un ancien serveur. */
+  logins?: { role: string; name: string; login: string; how: "email" | "phone" }[];
 }
 export type DemoState = { ok: boolean; message: string } | null;
 
