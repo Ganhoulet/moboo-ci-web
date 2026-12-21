@@ -378,6 +378,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       ["/admin/application/push", "Notifications push"],
       ["/admin/application/videos", "Vidéos des annonces"],
       ["/admin/application/contacts", "Contacts"],
+      ["/admin/application/collaborations", "Collaborations entre agents"],
       ["/admin/application/appareils", "Appareils"],
     ].map(([href, label]) => ({ href, label, icon: "phone", child: true, group: "application" })),
     // Rubriques, chacune suivie de ses sous-rubriques (ex. modèles d'e-mails).
