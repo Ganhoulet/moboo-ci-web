@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { fileToDataUri } from "@/lib/file-data-uri";
-import { deleteBlocAction, imageBlocAction, ordreBlocsAction, saveBlocAction, visibleBlocAction } from "./actions";
+import { accesBlocAction, deleteBlocAction, imageBlocAction, ordreBlocsAction, saveBlocAction, visibleBlocAction } from "./actions";
 import { BlocPreview } from "./preview";
-import { CIBLES, COULEURS, ETATS, ONGLETS, TYPES, type Bloc, type ContenuData, type Onglet, type TypeBloc } from "./types";
+import { ACCES, CIBLES, COULEURS, ETATS, ONGLETS, TYPES, type Bloc, type ContenuData, type Onglet, type TypeBloc } from "./types";
 
 const field = "mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-2 text-sm";
 const petit = "rounded-md px-2.5 py-1.5 text-xs font-semibold ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-40";
@@ -119,7 +119,7 @@ export function BlocsManager({ data, ouvert }: { data: ContenuData; ouvert?: str
                     <label className="text-sm font-medium sm:col-span-2">Communes visées<input className={field} value={f.communes} placeholder="Ex. : Cocody, Marcory (vide = toutes)" onChange={(e) => set({ communes: e.target.value })} /><span className="text-xs font-normal text-muted">Seuls les professionnels qui travaillent dans ces communes verront le bloc.</span></label>
                     <label className="text-sm font-medium">À partir du<input type="date" className={field} value={f.debut} onChange={(e) => set({ debut: e.target.value })} /></label>
                     <label className="text-sm font-medium">Jusqu’au (compris)<input type="date" className={field} value={f.fin} onChange={(e) => set({ fin: e.target.value })} /></label>
-                    <p className="text-xs text-muted sm:col-span-2"><b>Accès :</b> visible avec tous les forfaits. Le choix gratuit ou payant par bloc arrivera ensuite.</p>
+                    <label className="text-sm font-medium sm:col-span-2">Forfait nécessaire<select className={field} value={f.acces} onChange={(e) => set({ acces: e.target.value })}>{ACCES.map(([k, l]) => <option key={k} value={k}>{accesTexte(k, l)}</option>)}</select><span className="text-xs font-normal text-muted">Avec un forfait plus petit, le professionnel voit seulement le titre et un cadenas.</span></label>
                   </fieldset>
                   <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={f.visible} onChange={(e) => set({ visible: e.target.checked })} /> Afficher dans l’application</label>
                 </>
@@ -138,6 +138,7 @@ export function BlocsManager({ data, ouvert }: { data: ContenuData; ouvert?: str
         </section>
       ) : null}
 
+      <PaiementsNote paiements={data.paiements} payants={data.blocs.some((b) => b.acces !== "starter")} />
       <ol className="space-y-2">
         {blocs.map((b, i) => (
           <li key={b.ref} className={"flex flex-wrap items-center gap-3 rounded-xl bg-white p-3 shadow-sm ring-1 ring-slate-200 " + (b.etat === "en_ligne" ? "" : "opacity-75")}>
@@ -152,6 +153,12 @@ export function BlocsManager({ data, ouvert }: { data: ContenuData; ouvert?: str
                   b.debut || b.fin ? `${b.debut ? `du ${fr(b.debut)} ` : ""}${b.fin ? `jusqu’au ${fr(b.fin)}` : ""}`.trim() : null].filter(Boolean).join(" · ")}
               </p>
             </div>
+            <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">Accès
+              <select aria-label={`Forfait nécessaire pour « ${b.titre ?? b.libelle} »`} disabled={busy} value={b.acces} onChange={(e) => { const [, l] = ACCES.find(([k]) => k === e.target.value)!; faire(() => accesBlocAction(b.ref, e.target.value), `« ${b.titre ?? b.libelle} » : ${accesTexte(e.target.value, l).toLowerCase()}.`); }}
+                className={"rounded-md border px-2 py-1.5 text-xs font-bold " + (b.acces === "starter" ? "border-slate-300 bg-white text-slate-700" : "border-amber-400 bg-amber-50 text-amber-900")}>
+                {ACCES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </select>
+            </label>
             <div className="flex flex-wrap gap-2">
               {b.type !== "systeme" || b.titrable ? <button type="button" disabled={busy} onClick={() => { setMsg(null); setEdit({ bloc: b, f: versForm(b) }); window.scrollTo({ top: 0, behavior: "smooth" }); }} className={petit}>Modifier</button> : null}
               <button type="button" disabled={busy} onClick={() => faire(() => visibleBlocAction(b.ref, !b.visible), b.visible ? "Bloc masqué." : "Bloc affiché.")} className={petit}>{b.visible ? "Masquer" : "Afficher"}</button>
@@ -160,6 +167,23 @@ export function BlocsManager({ data, ouvert }: { data: ContenuData; ouvert?: str
           </li>
         ))}
       </ol>
+    </div>
+  );
+}
+
+const accesTexte = (k: string, l: string) => (k === "starter" ? "Gratuit : visible par tous" : k === "enterprise" ? "Enterprise seulement" : `À partir du forfait ${l}`);
+
+/** Rappelle quand les forfaits s'appliquent vraiment : ils dépendent des réglages de paiement de Moboo Pro. */
+function PaiementsNote({ paiements, payants }: { paiements?: Record<string, boolean>; payants: boolean }) {
+  if (!paiements) return null;
+  const lien = <a href="/admin/application/forfaits-pro" className="font-semibold underline">Forfaits Moboo Pro</a>;
+  if (!paiements.enabled) return <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 ring-1 ring-amber-200"><b>Paiements désactivés :</b> tous les blocs restent ouverts à tout le monde, même les blocs payants. Réglage dans {lien}.</p>;
+  const gratuits = [["agency", "agences"], ["agent", "agents"], ["owner", "propriétaires"]].filter(([k]) => paiements[k] === false).map(([, l]) => l);
+  return (
+    <div className="space-y-1 rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-700 ring-1 ring-slate-200">
+      <p>Un bloc payant s’affiche fermé, avec son titre et un cadenas, pour les forfaits plus petits. Le bandeau des prix reste gratuit.</p>
+      {gratuits.length ? <p>Paiement non demandé aux {gratuits.join(" et ")} : ils voient tout. Réglage dans {lien}.</p> : null}
+      {payants ? <p>Sur les anciennes versions de l’application, un bloc payant apparaît vide au lieu d’afficher le cadenas.</p> : null}
     </div>
   );
 }
