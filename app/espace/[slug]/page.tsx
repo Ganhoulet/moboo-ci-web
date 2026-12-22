@@ -49,10 +49,12 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   if (!e) return { title: "Espace" };
   const zone = [e.quartier, e.commune].filter(Boolean).join(", ");
   const description = `${ESPACE_TYPE_LABEL[e.type] ?? "Espace événementiel"} à ${zone} — ${e.capaciteMin} à ${e.capaciteMax} personnes. Réservez votre date sur Moboo.ci.`;
+  const title = `${e.nom} · ${[ESPACE_TYPE_LABEL[e.type] ?? "Espace", e.commune].filter(Boolean).join(", ")}`;
   return {
-    title: e.nom,
+    title,
     description,
-    openGraph: { title: e.nom, description, images: e.photoPrincipaleUrl ? [e.photoPrincipaleUrl] : undefined },
+    alternates: { canonical: `/espace/${e.slug}` },
+    openGraph: { title, description, url: `/espace/${e.slug}`, images: e.photoPrincipaleUrl ? [e.photoPrincipaleUrl] : undefined },
   };
 }
 

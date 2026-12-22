@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
-import { listResidences } from "@/lib/api";
+import { listEspaces, listResidences } from "@/lib/api";
+import { ESPACE_FILTERS } from "@/lib/espace-types";
 import { residencePath } from "@/lib/listing-url";
 import { getListingUrls, getSeoLinks } from "@/lib/seo";
 import { getPriceCommunes } from "@/lib/prices";
@@ -50,6 +51,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     residences.push(...r.items.map((x) => ({ url: `${BASE}${residencePath(x)}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.6 })));
     if (residences.length >= r.total) break;
   }
+  // Espaces événementiels et de travail : chaque fiche, et une liste par type qui a au moins un espace.
+  const espaces: MetadataRoute.Sitemap = [];
+  const espaceTypes = new Set<string>();
+  for (let page = 1, seen = 0; page <= 20; page++) {
+    const r = await listEspaces({ page, perPage: 100 }).catch(() => null);
+    if (!r?.items.length) break;
+    seen += r.items.length;
+    for (const x of r.items) {
+      espaceTypes.add(x.type);
+      if (x.slug) espaces.push({ url: `${BASE}/espace/${x.slug}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.6 });
+    }
+    if (seen >= r.total) break;
+  }
+  // « & » échappé : Next écrit l'adresse telle quelle dans le XML.
+  const espaceLists = ESPACE_FILTERS.filter((t) => espaceTypes.has(t.v))
+    .map((t) => ({ url: `${BASE}/annonces?transaction=event&amp;espace=${t.v}`, lastModified: now, changeFrequency: "daily" as const, priority: 0.8 }));
   // Annonces en ligne (adresses descriptives).
   const listings = (await getListingUrls()).map((l) => ({ url: `${BASE}${l.path}`, lastModified: new Date(l.updatedAt), changeFrequency: "weekly" as const, priority: 0.5 }));
   // Séjours : indice des prix de la nuitée + repères qui ont au moins une résidence.
@@ -63,5 +80,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
   // Pages libres publiées (back-office › Pages du site).
   const free = (await getFreeSitemap()).map((f) => ({ url: `${BASE}/pages/${f.path}`, lastModified: f.publishedAt ? new Date(f.publishedAt) : now, changeFrequency: "weekly" as const, priority: 0.6 }));
-  return [...main, ...seo, ...free, ...prices, ...stays, ...help, ...pros, ...agents, ...profiles, ...residences, ...listings];
+  return [...main, ...seo, ...free, ...prices, ...stays, ...help, ...pros, ...agents, ...profiles, ...residences, ...espaceLists, ...espaces, ...listings];
 }
