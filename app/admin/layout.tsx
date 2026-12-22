@@ -203,7 +203,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/utilisateurs/suppressions", label: "Demandes de suppression", icon: "users", child: true, group: "utilisateurs" },
     { href: "/admin/utilisateurs/diagnostic", label: "Diagnostic de connexion", icon: "users", child: true, group: "utilisateurs" },
     { href: "/admin/utilisateurs/demo-resi", label: "Compte démo Moboo Resi", icon: "users", child: true, group: "utilisateurs" },
-    { href: "/admin/utilisateurs/demo-pro", label: "Compte démo Moboo Pro", icon: "users", child: true, group: "utilisateurs" },
+    { href: "/admin/utilisateurs/demo-pro", label: "Comptes démo Moboo Pro", icon: "users", child: true, group: "utilisateurs" },
     { href: "/admin/administrateurs", label: "Administrateurs", icon: "users", child: true, group: "utilisateurs" },
     { href: "/admin/roles", label: "Rôles et permissions", icon: "key", child: true, group: "utilisateurs" },
     { href: "/admin/journal", label: "Journal d’activité", icon: "history", child: true, group: "utilisateurs" },

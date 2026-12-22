@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
-import { resetDemo, setDemoActive, type DemoState } from "./actions";
+import { resetDemo, setDemoActive, type DemoProfile, type DemoState } from "./actions";
 
 function Submit({ label, busy, plain }: { label: string; busy: string; plain?: boolean }) {
   const { pending } = useFormStatus();
@@ -27,23 +27,25 @@ function Password({ required }: { required: boolean }) {
   );
 }
 
-export function CreateForm() {
+export function CreateForm({ profile }: { profile: DemoProfile }) {
   const [state, action] = useFormState(resetDemo, null);
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="mode" value="create" />
+      <input type="hidden" name="profile" value={profile} />
       <Password required />
-      <Submit label="Créer le compte démo" busy="Création…" />
+      <Submit label={profile === "agence" ? "Créer les 3 comptes démo" : "Créer le compte démo"} busy="Création…" />
       <Note s={state} />
     </form>
   );
 }
 
-export function RefreshForm() {
+export function RefreshForm({ profile }: { profile: DemoProfile }) {
   const [state, action] = useFormState(resetDemo, null);
   const [change, setChange] = useState(false);
   return (
     <form action={action} className="space-y-3">
+      <input type="hidden" name="profile" value={profile} />
       {change ? <Password required={false} /> : null}
       <div className="flex flex-wrap items-center gap-3">
         <Submit label="Remettre à neuf" busy="Remise à neuf…" />
@@ -54,10 +56,11 @@ export function RefreshForm() {
   );
 }
 
-export function ActiveForm({ active }: { active: boolean }) {
+export function ActiveForm({ active, profile }: { active: boolean; profile: DemoProfile }) {
   const [state, action] = useFormState(setDemoActive, null);
   return (
     <form action={action} className="space-y-2">
+      <input type="hidden" name="profile" value={profile} />
       <input type="hidden" name="active" value={active ? "0" : "1"} />
       <Submit plain label={active ? "Couper la connexion" : "Rétablir la connexion"} busy="Un instant…" />
       <Note s={state} />
