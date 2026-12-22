@@ -101,7 +101,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   mobile_app: { playStoreUrl: "", playStoreDirect: false, appStoreUrl: "", appStoreSoon: true },
   bookingWidget: {
     template: "classic", buttonText: "Réserver", buttonColor: "#ea580c", note: "Aucun paiement avant la confirmation de l’hôte",
-    arrivalLabel: "Arrivée", departureLabel: "Départ", guestsLabel: "Voyageurs",
+    arrivalLabel: "Arrivée", departureLabel: "Départ", guestsLabel: "Voyageurs", stayFlow: "page", eventFlow: "page",
   },
   tracking: {
     enabled: true, ga4Id: "", metaPixelId: "", tiktokPixelId: "",

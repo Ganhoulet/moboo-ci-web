@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ESPACE_FILTERS, espaceFilter } from "@/lib/espace-types";
+import { ESPACE_FILTERS, espaceFilter, espaceSeo } from "@/lib/espace-types";
 import { listEspaces } from "@/lib/api";
 import { withSeoOverride } from "@/lib/seo";
 import Link from "next/link";
@@ -38,8 +38,19 @@ const BASE_METADATA: Metadata = {
   title: "Annonces",
   description: "Tous les biens Moboo.ci : à louer, à vendre, meublés et espaces événementiels.",
 };
-export function generateMetadata() {
-  return withSeoOverride("/annonces", BASE_METADATA);
+export async function generateMetadata({ searchParams }: { searchParams: { transaction?: string; espace?: string; q?: string; page?: string } }): Promise<Metadata> {
+  if (searchParams.transaction !== "event") return withSeoOverride("/annonces", BASE_METADATA);
+  // Espaces : un titre, une description et une adresse officielle par type (« Coworking à louer… »).
+  const t = espaceFilter(searchParams.espace);
+  const { title, description } = espaceSeo(t?.v);
+  const canonical = `/annonces?transaction=event${t ? `&espace=${t.v}` : ""}`;
+  const empty = t ? (await listEspaces({ type: t.v, perPage: 1 })).total === 0 : false;
+  return {
+    title: { absolute: title }, description,
+    openGraph: { title, description, url: canonical },
+    // Recherche par mot, pages suivantes ou type encore vide : suivies, mais pas indexées.
+    ...(searchParams.q || Number(searchParams.page) > 1 || empty ? { robots: { index: false, follow: true } } : { alternates: { canonical } }),
+  };
 }
 
 export const dynamic = "force-dynamic";

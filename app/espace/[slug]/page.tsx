@@ -21,27 +21,20 @@ import {
   KeyFacts, Section, displayName, type Fact,
 } from "@/components/detail";
 import { getSiteSettings } from "@/lib/settings";
+import { ESPACE_TYPE_LABEL, fromTarif, isWorkspace, uniteTarif } from "@/lib/espace-types";
+import { regleAnnulation } from "@/lib/espace-durees";
 import { canonicalVideoUrl } from "@/lib/video-resolve";
 
 export const revalidate = 60;
 
-const TYPE_LABEL: Record<string, string> = {
-  salle_mariage: "Salle de réception",
-  rooftop: "Rooftop",
-  villa: "Villa",
-  jardin: "Jardin",
-  corporate: "Corporate",
-  club: "Club",
-  conference: "Salle de conférence",
-  culturel: "Culturel",
-  maquis: "Maquis",
-};
-
 const TARIF_TYPE: Record<string, string> = {
+  matinee: "Matinée",
+  apres_midi: "Après-midi",
   soiree: "Soirée",
   journee: "Journée",
   weekend: "Week-end",
   heure: "À l'heure",
+  mois: "Au mois",
   forfait: "Forfait",
 };
 
@@ -57,11 +50,13 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   const e = await getEspace(params.slug);
   if (!e) return { title: "Espace" };
   const zone = [e.quartier, e.commune].filter(Boolean).join(", ");
-  const description = `${TYPE_LABEL[e.type] ?? "Espace événementiel"} à ${zone} — ${e.capaciteMin} à ${e.capaciteMax} personnes. Réservez votre date sur Moboo.ci.`;
+  const description = `${ESPACE_TYPE_LABEL[e.type] ?? "Espace événementiel"} à ${zone} — ${e.capaciteMin} à ${e.capaciteMax} personnes. Réservez votre date sur Moboo.ci.`;
+  const title = `${e.nom} · ${[ESPACE_TYPE_LABEL[e.type] ?? "Espace", e.commune].filter(Boolean).join(", ")}`;
   return {
-    title: e.nom,
+    title,
     description,
-    openGraph: { title: e.nom, description, images: e.photoPrincipaleUrl ? [e.photoPrincipaleUrl] : undefined },
+    alternates: { canonical: `/espace/${e.slug}` },
+    openGraph: { title, description, url: `/espace/${e.slug}`, images: e.photoPrincipaleUrl ? [e.photoPrincipaleUrl] : undefined },
   };
 }
 
@@ -72,7 +67,10 @@ export default async function EspacePage({ params }: { params: { slug: string } 
 
   const zone = [e.quartier, e.commune].filter(Boolean).join(", ") || "Côte d'Ivoire";
   const tarifs = (e.tarifs ?? []).filter((t) => (t.prix ?? 0) > 0);
-  const aPartir = tarifs.length ? Math.min(...tarifs.map((t) => t.prix!)) : null;
+  const des = fromTarif(tarifs);
+  const aPartir = des?.prix ?? null;
+  const unite = uniteTarif(des?.type);
+  const travail = isWorkspace(e.type);
   const photos = [e.photoPrincipaleUrl, ...(e.photos ?? [])].filter(Boolean) as string[];
   const [occupied, similar, cond, reviews, settings] = await Promise.all([
     getEspaceOccupied(e.id),
@@ -82,12 +80,13 @@ export default async function EspacePage({ params }: { params: { slug: string } 
     getSiteSettings(),
   ]);
   const path = `/espace/${e.slug || e.id}`;
-  const typeLabel = TYPE_LABEL[e.type] ?? "Espace";
+  const typeLabel = ESPACE_TYPE_LABEL[e.type] ?? "Espace";
 
   const facts: Fact[] = [
     { icon: Icons.home, label: "Type", value: typeLabel },
     { icon: Icons.users, label: "Capacité", value: `${e.capaciteMin}–${e.capaciteMax} pers.` },
   ];
+  if (e.postes) facts.push({ icon: Icons.users, label: "Location", value: `Au poste · ${e.postes} places` });
   if (e.superficie) facts.push({ icon: Icons.area, label: "Superficie", value: `${e.superficie} m²` });
   if (e.horaireOuverture && e.horaireFermeture) facts.push({ icon: Icons.clock, label: "Horaires", value: `${e.horaireOuverture} – ${e.horaireFermeture}` });
   // Le prix n'est pas répété ici : il est en tête de la carte de réservation.
@@ -95,9 +94,11 @@ export default async function EspacePage({ params }: { params: { slug: string } 
 
   // Réservation en ligne (acompte et solde gardés par Moboo) : conditions réglées au back-office.
   const steps = [
-    { title: "Envoyez votre demande", text: "Choisissez la date et le type d'événement : c'est gratuit et sans engagement." },
+    { title: "Envoyez votre demande", text: `Choisissez la date et ${travail ? "le motif" : "le type d'événement"} : c'est gratuit et sans engagement.` },
     { title: "Le propriétaire confirme", text: "Il valide la date et le prix depuis son appli Moboo Event." },
-    ...(cond.mode === "DIRECT"
+    ...(e.postes
+      ? [{ title: "Payez votre place en ligne", text: `La totalité se paie par mobile money${tarifs.some((t) => t.type === "heure") ? `, dans les ${cond.courte.payHours} heures pour une réservation à l'heure` : ""}. L'argent est gardé par Moboo et versé au propriétaire après votre venue.` }]
+      : cond.mode === "DIRECT"
       ? [
         { title: `Bloquez la date avec ${cond.depositPercent} % d'acompte`, text: "Paiement par mobile money, gardé par Moboo jusqu'après l'événement." },
         {
@@ -107,7 +108,13 @@ export default async function EspacePage({ params }: { params: { slug: string } 
         },
       ]
       : [{ title: `Bloquez la date avec ${cond.depositPercent} % d'acompte`, text: `Paiement par mobile money, gardé par Moboo jusqu'après l'événement. Le solde se paie en ligne ${cond.soldeDaysBefore} jours avant.` }]),
-    { title: "Le jour J", text: "Vous recevez un code à donner au propriétaire à votre arrivée, et une page à partager à vos invités." },
+    ...(!e.postes && tarifs.some((t) => t.type === "heure") && travail
+      ? [{ title: "Réservation à l'heure", text: cond.main?.actif ? `En ligne, vous payez la totalité dans les ${cond.courte.payHours} heures après l'accord du propriétaire.` : `Pas d'acompte ni de reste : vous payez la totalité dans les ${cond.courte.payHours} heures après l'accord du propriétaire.` }]
+      : []),
+    ...(cond.main?.actif && (e.postes || tarifs.some((t) => t.type === "heure" || t.type === "demi_journee"))
+      ? [{ title: "Petite réservation : payez en arrivant", text: `Jusqu'à ${formatXOF(cond.main.plafond)}, à l'heure, au poste ou à la demi-journée : si le propriétaire l'accepte, vous le payez à votre arrivée, jamais avant.` }]
+      : []),
+    { title: "Le jour J", text: `Vous recevez un code à donner au propriétaire à votre arrivée, et une page à partager à vos ${travail ? "participants" : "invités"}.` },
   ];
   if (e.cautionMontant) {
     steps.push({ title: "Caution restituée", text: `Une caution de ${formatXOF(e.cautionMontant)} est demandée et restituée après l'événement si tout est en ordre.` });
@@ -178,6 +185,7 @@ export default async function EspacePage({ params }: { params: { slug: string } 
             <p className="text-lg font-extrabold text-ink">
               <span className="text-sm font-medium text-muted">dès </span>
               {formatXOF(aPartir)}
+              {unite ? <span className="text-sm font-medium text-muted"> {unite}</span> : null}
             </p>
           ) : null
         }
@@ -210,7 +218,7 @@ export default async function EspacePage({ params }: { params: { slug: string } 
                   const inclus = INCLUS.filter(([k]) => t[k]).map(([, l]) => l);
                   const meta = [
                     t.type && TARIF_TYPE[t.type] && TARIF_TYPE[t.type] !== t.nom ? TARIF_TYPE[t.type] : null,
-                    t.dureesIncluses && t.type !== "heure" ? `${t.dureesIncluses} h incluses` : null,
+                    t.dureesIncluses && !uniteTarif(t.type) && !e.postes ? `${t.dureesIncluses} h incluses` : null,
                     t.prixHeureSup ? `heure sup. ${formatXOF(t.prixHeureSup)}` : null,
                   ].filter(Boolean);
                   return (
@@ -220,7 +228,7 @@ export default async function EspacePage({ params }: { params: { slug: string } 
                           <p className="font-semibold text-ink">{t.nom ?? "Formule"}</p>
                           {meta.length ? <p className="text-sm text-muted">{meta.join(" · ")}</p> : null}
                         </div>
-                        <p className="shrink-0 font-bold text-ink">{formatXOF(t.prix ?? null)}</p>
+                        <p className="shrink-0 font-bold text-ink">{formatXOF(t.prix ?? null)}{uniteTarif(t.type) || e.postes ? <span className="text-xs font-medium text-muted"> {[uniteTarif(t.type), e.postes ? "par poste" : ""].filter(Boolean).join(" ")}</span> : null}</p>
                       </div>
                       {inclus.length ? (
                         <div className="mt-2 flex flex-wrap gap-1.5">
@@ -255,8 +263,12 @@ export default async function EspacePage({ params }: { params: { slug: string } 
           <Section title="Comment se passe la réservation">
             <BookingSteps steps={steps} />
             <p className="mt-4 rounded-xl bg-slate-50 p-3 text-sm text-slate-600">
-              <span className="font-semibold text-ink">Annulation{cond.mode === "DIRECT" ? " (sur l'acompte)" : ""} :</span> remboursé à 100 % jusqu'à {cond.freeCancelDays} jours
-              avant l'événement, à {cond.halfCancelPercent} % jusqu'à {cond.halfCancelDays} jours avant, puis non remboursé.
+              <span className="font-semibold text-ink">Annulation{cond.mode === "DIRECT" && !e.postes ? " (sur l'acompte)" : ""} :</span>{" "}
+              {[
+                e.postes ? null : `remboursé à 100 % jusqu'à ${cond.freeCancelDays} jours avant ${travail ? "la date" : "l'événement"}, à ${cond.halfCancelPercent} % jusqu'à ${cond.halfCancelDays} jours avant, puis non remboursé`,
+                e.postes ? regleAnnulation("journee", e.postes, cond.courte, cond.mois) : travail && tarifs.some((t) => t.type === "heure") ? `À l'heure : ${regleAnnulation("heure", null, cond.courte, cond.mois)}` : null,
+                travail && tarifs.some((t) => t.type === "mois") ? `Au mois : ${regleAnnulation("mois", null, cond.courte, cond.mois)}` : null,
+              ].filter(Boolean).join(". ")}.{" "}
               Si le propriétaire ou Moboo annule, vous êtes remboursé à 100 %.
             </p>
           </Section>
@@ -270,7 +282,7 @@ export default async function EspacePage({ params }: { params: { slug: string } 
           <ConversionSignals type="espace" id={e.id} initial={signals} className="mb-4" />
           <AsidePerson person={person} />
           <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:pb-2">
-            <EspaceBooking espaceId={e.id} occupied={occupied} fromPrice={aPartir} depositPercent={cond.depositPercent} mode={cond.mode} canChooseMoboo={cond.canChooseMoboo} soldeDaysBefore={cond.soldeDaysBefore} />
+            <EspaceBooking espaceId={e.id} champs={e.champs} flow={settings.bookingWidget.eventFlow} travail={travail} capaciteMax={e.capaciteMax} occupied={occupied} fromPrice={aPartir} fromUnit={unite} courte={cond.courte} mois={cond.mois} depositPercent={cond.depositPercent} mode={cond.mode} canChooseMoboo={cond.canChooseMoboo} soldeDaysBefore={cond.soldeDaysBefore} main={cond.main} />
             <VisitRequest espaceId={e.id} />
           </div>
         </aside>
@@ -278,14 +290,14 @@ export default async function EspacePage({ params }: { params: { slug: string } 
 
       {similar.length > 0 ? (
         <section className="mt-14">
-          <h2 className="font-display text-xl font-bold text-ink">D'autres espaces pour votre événement</h2>
+          <h2 className="font-display text-xl font-bold text-ink">{travail ? "D'autres espaces à réserver" : "D'autres espaces pour votre événement"}</h2>
           <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {similar.map((p) => <PropertyCard key={p.id} p={p} />)}
           </div>
         </section>
       ) : null}
 
-      <MobileBookBar price={aPartir} prefix="dès" cta="Choisir une date" />
+      <MobileBookBar price={aPartir} unit={unite} prefix="dès" cta="Choisir une date" />
     </div>
   );
 }

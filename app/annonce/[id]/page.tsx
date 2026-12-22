@@ -32,6 +32,7 @@ import { customDisplay, parseListingForm } from "@/lib/listing-form";
 import { CustomSections } from "@/components/listing-custom-sections";
 import { listingSeoTitle, listingZone } from "@/lib/listing-seo-title";
 import { getTaxonomies, typeLabel } from "@/lib/taxonomies";
+import { questionVisite } from "@/lib/champs-reservation";
 import { ListingReservation } from "@/components/listing-reservation";
 import { MarketPrice } from "@/components/market-price";
 import { getMarketEstimate } from "@/lib/prices";
@@ -82,7 +83,7 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
   // Numéro WhatsApp au format international (premier numéro si le champ en contient deux).
   const phoneDigits = waNumber((co ? co.whatsapp || co.phone : null) || l.agent?.whatsapp || l.agent?.phone || l.contactPhone || l.owner?.whatsapp || l.owner?.phone) ?? "";
   // Sections affichées, extrait, biens similaires : back-office → Détails de la propriété.
-  const { listing: cfg, general, print, moderation, forms, reviews: reviewsCfg } = await getSiteSettings();
+  const { listing: cfg, general, print, moderation, forms, reviews: reviewsCfg, bookingWidget } = await getSiteSettings();
   const tax = await getTaxonomies();
   const TYPE = (slug: string) => typeLabel(tax, slug);
   const similar = cfg.showSimilar
@@ -390,6 +391,8 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
               mode={l.listingKind === "event" ? "event" : "furnished"}
               price={l.price}
               depositPercent={30}
+              champs={l.champs}
+              flow={l.listingKind === "event" ? bookingWidget.eventFlow : bookingWidget.stayFlow}
             />
           ) : (
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
@@ -412,7 +415,7 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
 
           {cfg.showVisitForm ? (
             <div className="mt-4">
-              <VisitForm listingId={l.id} />
+              <VisitForm listingId={l.id} question={isReservable ? null : questionVisite(l)} />
             </div>
           ) : null}
 

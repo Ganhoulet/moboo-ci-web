@@ -120,6 +120,7 @@ export const DEFAULT_MENUS: SiteMenu[] = [
         children: [
           L("espaces-1", "Salles de fête", "/annonces?transaction=event&espace=salle_mariage", { description: "Mariages, anniversaires, baptêmes" }),
           L("espaces-2", "Espaces de réunion", "/annonces?transaction=event&espace=conference", { description: "Séminaires et formations" }),
+          L("espaces-4", "Coworking et bureaux", "/annonces?transaction=event&espace=coworking", { description: "À la demi-journée ou à la journée" }),
           L("espaces-3", "Tous les espaces", "/annonces?transaction=event", { description: "Maquis, clubs, jardins, rooftops…" }),
         ],
       }),

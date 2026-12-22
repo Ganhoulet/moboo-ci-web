@@ -419,10 +419,16 @@ export type EspaceConditions = {
   freeCancelDays: number; halfCancelDays: number; halfCancelPercent: number;
   /** DIRECT = reste payé au propriétaire après la visite ; MOBOO = tout payé en ligne. */
   mode: "DIRECT" | "MOBOO"; canChooseMoboo: boolean;
+  /** Lieux de travail : barèmes propres à l'heure ou au poste, et au mois. */
+  courte: { payHours: number; freeCancelHours: number };
+  mois: { freeCancelDays: number; halfCancelPercent: number };
+  /** Petites réservations : payer le propriétaire à l'arrivée, s'il l'accepte. */
+  main?: { actif: boolean; plafond: number };
 };
 export const ESPACE_CONDITIONS_DEFAUT: EspaceConditions = {
   depositPercent: 30, soldeDaysBefore: 7, optionHours: 48, freeCancelDays: 30, halfCancelDays: 7, halfCancelPercent: 50,
   mode: "DIRECT", canChooseMoboo: true,
+  courte: { payHours: 2, freeCancelHours: 24 }, mois: { freeCancelDays: 7, halfCancelPercent: 50 },
 };
 /** Conditions générales, ou celles d'une salle (acompte et mode de paiement propres). */
 export async function getEspaceConditions(espace?: string): Promise<EspaceConditions> {

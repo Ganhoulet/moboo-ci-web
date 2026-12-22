@@ -8,6 +8,7 @@ export interface EventSettings {
   releaseHoursAfterEnd: number; freeCancelDays: number; halfCancelDays: number; halfCancelPercent: number;
   commissionPercent: number;
   directMode: number; fullOnlineOption: number; depositMinPercent: number; autoRefund: number;
+  mainMode: number; mainMaxAmount: number; rechargeMin: number; soldeBas: number;
 }
 export interface Saison { label: string; from: string; to: string }
 
@@ -22,6 +23,12 @@ const FIELDS: [keyof EventSettings, string, string][] = [
   ["halfCancelDays", "Annulation partiellement remboursée", "jusqu’à N jours avant"],
   ["halfCancelPercent", "Part remboursée dans ce cas", "%"],
   ["commissionPercent", "Commission Moboo (clients Moboo.ci)", "% du prix total, prise sur l’acompte ; jamais sur le lien du propriétaire"],
+];
+
+const MAIN: [keyof EventSettings, string, string][] = [
+  ["mainMaxAmount", "Montant maximum", "FCFA par réservation"],
+  ["rechargeMin", "Recharge minimum", "FCFA"],
+  ["soldeBas", "Alerte « bientôt vide »", "FCFA : le propriétaire est prévenu en dessous"],
 ];
 
 function Save() {
@@ -64,6 +71,29 @@ export function EventSettingsForm({ s, saisons }: { s: EventSettings; saisons: S
             Le remboursement part sur le numéro du client, chez l’opérateur avec lequel il a payé. S’il ne peut pas partir, il apparaît dans « Remboursements » pour l’équipe.
           </span>
         </label>
+      </section>
+      <section className="space-y-3 rounded-xl bg-white p-4 ring-1 ring-slate-200">
+        <h2 className="font-bold text-ink">Petites réservations payées à l’arrivée</h2>
+        <p className="text-xs text-muted">
+          Le client paie le propriétaire en main propre. La commission est prise dans le portefeuille que le propriétaire recharge :
+          mise de côté quand il accepte, prélevée avec le code du client, rendue si la réservation est annulée.
+          Seulement à l’heure, au poste ou à la demi-journée. Faites valider la règle par votre comptable avant d’allumer.
+        </p>
+        <select name="mainMode" aria-label="Paiement à l’arrivée" defaultValue={String(s.mainMode ?? 0)} className="input w-full sm:w-auto">
+          <option value="0">Éteint : tout passe par le paiement en ligne</option>
+          <option value="1">Allumé : le propriétaire peut accepter un paiement à l’arrivée</option>
+        </select>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {MAIN.map(([k, label, unit]) => (
+            <label key={k} className="text-sm font-semibold text-ink">
+              {label}
+              <span className="mt-1 flex items-center gap-2">
+                <input name={k} type="number" min={0} defaultValue={s[k]} className="input w-28" />
+                <span className="text-xs font-normal text-muted">{unit}</span>
+              </span>
+            </label>
+          ))}
+        </div>
       </section>
       <section className="grid gap-3 rounded-xl bg-white p-4 ring-1 ring-slate-200 sm:grid-cols-2">
         {FIELDS.map(([k, label, unit]) => (

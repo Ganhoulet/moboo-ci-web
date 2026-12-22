@@ -136,8 +136,9 @@ export const ROW_TYPES = [
 /** Types d'espace de Moboo Event (champ « type » de l'espace). */
 export const ESPACE_TYPES = [
   { v: "salle_mariage", l: "Salle de fête / mariage" }, { v: "conference", l: "Salle de conférence" }, { v: "coworking", l: "Coworking" },
-  { v: "corporate", l: "Espace pro" }, { v: "rooftop", l: "Rooftop" }, { v: "jardin", l: "Jardin" }, { v: "villa", l: "Villa" },
+  { v: "corporate", l: "Bureau, espace pro" }, { v: "rooftop", l: "Rooftop" }, { v: "jardin", l: "Jardin" }, { v: "villa", l: "Villa" },
   { v: "club", l: "Club" }, { v: "culturel", l: "Espace culturel" }, { v: "maquis", l: "Maquis" },
+  { v: "plage", l: "Plage, bord de lagune" }, { v: "studio_photo", l: "Studio photo" },
 ];
 /** Icônes des catégories de l'onglet « Réserver » (connues de l'application). */
 export const TAB_ICONS = [
