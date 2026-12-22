@@ -10,6 +10,8 @@ import { AvailabilityCalendar, type CalendarSelection } from "./availability-cal
 import { API_URL, formatXOF, type OccupiedRange } from "@/lib/api";
 
 const EVENTS = ["mariage", "anniversaire", "conférence", "séminaire", "réception", "autre"];
+/** Bureau, coworking, salle de réunion. */
+const WORK = ["travail", "réunion", "formation", "séminaire", "conférence", "autre"];
 
 type CreneauKey = "matinee" | "apres_midi" | "soiree" | "journee";
 interface OptionPayante { id: string; nom: string; prix: number; unite: "forfait" | "par_invite"; description: string | null }
@@ -38,6 +40,8 @@ export function EspaceBooking({
   mode = "MOBOO",
   canChooseMoboo = false,
   soldeDaysBefore = 7,
+  travail = false,
+  capaciteMax,
 }: {
   espaceId: string;
   occupied: OccupiedRange[];
@@ -46,6 +50,9 @@ export function EspaceBooking({
   mode?: "DIRECT" | "MOBOO";
   canChooseMoboo?: boolean;
   soldeDaysBefore?: number;
+  /** Lieu de travail : motifs et mots adaptés. */
+  travail?: boolean;
+  capaciteMax?: number | null;
 }) {
   // Mode « reste au propriétaire » : le client peut préférer tout payer par Moboo (si la salle le permet).
   const [paiement, setPaiement] = useState<"direct" | "moboo">("direct");
@@ -60,7 +67,7 @@ export function EspaceBooking({
   const [slots, setSlots] = useState<Slots | null>(null);
   const [options, setOptions] = useState<string[]>([]); // lot 3 : options payantes cochées
   const [creneau, setCreneau] = useState<CreneauKey | null>(null);
-  const [invites, setInvites] = useState(50);
+  const [invites, setInvites] = useState(Math.min(travail ? 1 : 50, capaciteMax || 50));
   const [devis, setDevis] = useState<Devis | null>(null);
   const [devisErr, setDevisErr] = useState<string | null>(null);
   useEffect(() => {
@@ -122,7 +129,7 @@ export function EspaceBooking({
 
       <div className="rounded-xl border border-slate-200 p-3">
         <AvailabilityCalendar occupied={parCreneau ? fullDays : liveOcc} onChange={setSel}
-          labels={parCreneau ? { start: "Choisissez la date de l’événement", end: "Date choisie · pour une journée sur plusieurs jours, touchez aussi le dernier jour", range: (n) => `Du premier au dernier jour : ${n} jour${n > 1 ? "s" : ""}` } : undefined} />
+          labels={parCreneau ? { start: travail ? "Choisissez la date" : "Choisissez la date de l’événement", end: "Date choisie · pour une journée sur plusieurs jours, touchez aussi le dernier jour", range: (n) => `Du premier au dernier jour : ${n} jour${n > 1 ? "s" : ""}` } : undefined} />
       </div>
 
       {parCreneau ? (
@@ -165,13 +172,13 @@ export function EspaceBooking({
           </fieldset>
         ) : null}
         <label className="text-sm font-semibold text-ink">
-          Type d'événement
-          <select name="typeEvenement" defaultValue="mariage" className="input mt-1">
-            {EVENTS.map((e) => <option key={e} value={e}>{e.charAt(0).toUpperCase() + e.slice(1)}</option>)}
+          {travail ? "Motif de la réservation" : "Type d'événement"}
+          <select name="typeEvenement" defaultValue={travail ? "travail" : "mariage"} className="input mt-1">
+            {(travail ? WORK : EVENTS).map((e) => <option key={e} value={e}>{e.charAt(0).toUpperCase() + e.slice(1)}</option>)}
           </select>
         </label>
-        <input name="nomEvenement" placeholder="Nom de l'événement (optionnel)" className="input" />
-        <input name="nbInvites" type="number" min={1} value={invites} onChange={(e) => setInvites(Number(e.target.value) || 0)} placeholder="Nombre d'invités" className="input" aria-label="Nombre d'invités" />
+        <input name="nomEvenement" placeholder={travail ? "Entreprise ou objet (optionnel)" : "Nom de l'événement (optionnel)"} className="input" />
+        <input name="nbInvites" type="number" min={1} max={capaciteMax || undefined} value={invites} onChange={(e) => setInvites(Number(e.target.value) || 0)} placeholder={travail ? "Nombre de personnes" : "Nombre d'invités"} className="input" aria-label={travail ? "Nombre de personnes" : "Nombre d'invités"} />
         <input ref={contact.name} name="guestName" required placeholder="Votre nom" className="input" />
         <input ref={contact.phone} name="guestPhone" required inputMode="tel" placeholder="Téléphone" className="input" />
         <input name="guestEmail" type="email" inputMode="email" autoComplete="email" placeholder="E-mail (facultatif, pour la confirmation)" className="input" aria-label="E-mail pour recevoir la confirmation" />

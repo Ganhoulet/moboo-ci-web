@@ -21,23 +21,14 @@ import {
   KeyFacts, Section, displayName, type Fact,
 } from "@/components/detail";
 import { getSiteSettings } from "@/lib/settings";
+import { ESPACE_TYPE_LABEL, fromTarif, isWorkspace } from "@/lib/espace-types";
 import { canonicalVideoUrl } from "@/lib/video-resolve";
 
 export const revalidate = 60;
 
-const TYPE_LABEL: Record<string, string> = {
-  salle_mariage: "Salle de réception",
-  rooftop: "Rooftop",
-  villa: "Villa",
-  jardin: "Jardin",
-  corporate: "Corporate",
-  club: "Club",
-  conference: "Salle de conférence",
-  culturel: "Culturel",
-  maquis: "Maquis",
-};
-
 const TARIF_TYPE: Record<string, string> = {
+  matinee: "Matinée",
+  apres_midi: "Après-midi",
   soiree: "Soirée",
   journee: "Journée",
   weekend: "Week-end",
@@ -57,7 +48,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   const e = await getEspace(params.slug);
   if (!e) return { title: "Espace" };
   const zone = [e.quartier, e.commune].filter(Boolean).join(", ");
-  const description = `${TYPE_LABEL[e.type] ?? "Espace événementiel"} à ${zone} — ${e.capaciteMin} à ${e.capaciteMax} personnes. Réservez votre date sur Moboo.ci.`;
+  const description = `${ESPACE_TYPE_LABEL[e.type] ?? "Espace événementiel"} à ${zone} — ${e.capaciteMin} à ${e.capaciteMax} personnes. Réservez votre date sur Moboo.ci.`;
   return {
     title: e.nom,
     description,
@@ -72,7 +63,8 @@ export default async function EspacePage({ params }: { params: { slug: string } 
 
   const zone = [e.quartier, e.commune].filter(Boolean).join(", ") || "Côte d'Ivoire";
   const tarifs = (e.tarifs ?? []).filter((t) => (t.prix ?? 0) > 0);
-  const aPartir = tarifs.length ? Math.min(...tarifs.map((t) => t.prix!)) : null;
+  const aPartir = fromTarif(tarifs)?.prix ?? null;
+  const travail = isWorkspace(e.type);
   const photos = [e.photoPrincipaleUrl, ...(e.photos ?? [])].filter(Boolean) as string[];
   const [occupied, similar, cond, reviews, settings] = await Promise.all([
     getEspaceOccupied(e.id),
@@ -82,7 +74,7 @@ export default async function EspacePage({ params }: { params: { slug: string } 
     getSiteSettings(),
   ]);
   const path = `/espace/${e.slug || e.id}`;
-  const typeLabel = TYPE_LABEL[e.type] ?? "Espace";
+  const typeLabel = ESPACE_TYPE_LABEL[e.type] ?? "Espace";
 
   const facts: Fact[] = [
     { icon: Icons.home, label: "Type", value: typeLabel },
@@ -95,7 +87,7 @@ export default async function EspacePage({ params }: { params: { slug: string } 
 
   // Réservation en ligne (acompte et solde gardés par Moboo) : conditions réglées au back-office.
   const steps = [
-    { title: "Envoyez votre demande", text: "Choisissez la date et le type d'événement : c'est gratuit et sans engagement." },
+    { title: "Envoyez votre demande", text: `Choisissez la date et ${travail ? "le motif" : "le type d'événement"} : c'est gratuit et sans engagement.` },
     { title: "Le propriétaire confirme", text: "Il valide la date et le prix depuis son appli Moboo Event." },
     ...(cond.mode === "DIRECT"
       ? [
@@ -107,7 +99,7 @@ export default async function EspacePage({ params }: { params: { slug: string } 
         },
       ]
       : [{ title: `Bloquez la date avec ${cond.depositPercent} % d'acompte`, text: `Paiement par mobile money, gardé par Moboo jusqu'après l'événement. Le solde se paie en ligne ${cond.soldeDaysBefore} jours avant.` }]),
-    { title: "Le jour J", text: "Vous recevez un code à donner au propriétaire à votre arrivée, et une page à partager à vos invités." },
+    { title: "Le jour J", text: `Vous recevez un code à donner au propriétaire à votre arrivée, et une page à partager à vos ${travail ? "participants" : "invités"}.` },
   ];
   if (e.cautionMontant) {
     steps.push({ title: "Caution restituée", text: `Une caution de ${formatXOF(e.cautionMontant)} est demandée et restituée après l'événement si tout est en ordre.` });
@@ -270,7 +262,7 @@ export default async function EspacePage({ params }: { params: { slug: string } 
           <ConversionSignals type="espace" id={e.id} initial={signals} className="mb-4" />
           <AsidePerson person={person} />
           <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:pb-2">
-            <EspaceBooking espaceId={e.id} occupied={occupied} fromPrice={aPartir} depositPercent={cond.depositPercent} mode={cond.mode} canChooseMoboo={cond.canChooseMoboo} soldeDaysBefore={cond.soldeDaysBefore} />
+            <EspaceBooking espaceId={e.id} travail={travail} capaciteMax={e.capaciteMax} occupied={occupied} fromPrice={aPartir} depositPercent={cond.depositPercent} mode={cond.mode} canChooseMoboo={cond.canChooseMoboo} soldeDaysBefore={cond.soldeDaysBefore} />
             <VisitRequest espaceId={e.id} />
           </div>
         </aside>
@@ -278,7 +270,7 @@ export default async function EspacePage({ params }: { params: { slug: string } 
 
       {similar.length > 0 ? (
         <section className="mt-14">
-          <h2 className="font-display text-xl font-bold text-ink">D'autres espaces pour votre événement</h2>
+          <h2 className="font-display text-xl font-bold text-ink">{travail ? "D'autres espaces à réserver" : "D'autres espaces pour votre événement"}</h2>
           <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {similar.map((p) => <PropertyCard key={p.id} p={p} />)}
           </div>

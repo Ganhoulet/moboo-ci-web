@@ -1,3 +1,4 @@
+import { fromTarif } from "./espace-types";
 import { listingPath, residencePath } from "./listing-url";
 import { listEspaces, listListings, listResidences } from "./api";
 import type { NearQuery } from "./types";
@@ -119,16 +120,19 @@ export function mapResidence(r: import("./types").Residence): Property {
   };
 }
 
+/** Unité du prix « dès » d'un espace (une demi-journée n'est pas une journée). */
+const ESPACE_UNIT: Record<string, string> = { matinee: "la matinée", apres_midi: "l'après-midi", soiree: "la soirée", heure: "/ heure", weekend: "le week-end", forfait: "le forfait" };
+
 export function mapEspace(e: import("./types").Espace): Property {
-  const prices = (e.tarifs ?? []).map((t) => t.prix ?? 0).filter((p) => p > 0);
+  const from = fromTarif(e.tarifs ?? []);
   return {
     id: `esp-${e.id}`,
     href: `/espace/${e.slug || e.id}`,
     title: e.nom,
     zone: [e.quartier, e.commune].filter(Boolean).join(", ") || "Côte d'Ivoire",
     image: e.photoPrincipaleUrl,
-    price: prices.length ? Math.min(...prices) : null,
-    priceLabel: prices.length ? "/ jour" : "",
+    price: from?.prix ?? null,
+    priceLabel: from ? ESPACE_UNIT[from.type ?? ""] ?? "/ jour" : "",
     transaction: "event" as const,
     reservable: true,
     meta: `${e.capaciteMin}–${e.capaciteMax} pers.`,

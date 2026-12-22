@@ -13,8 +13,28 @@ export const ESPACE_FILTERS: { v: string; l: string }[] = [
   { v: "villa", l: "Villas" },
   { v: "culturel", l: "Espaces culturels" },
   { v: "coworking", l: "Coworking" },
-  { v: "corporate", l: "Espaces pro" },
+  { v: "corporate", l: "Bureaux et espaces pro" },
+  { v: "plage", l: "Plages et bords de lagune" },
+  { v: "studio_photo", l: "Studios photo" },
 ];
+
+/** Nom d'un type sur la fiche de l'espace. */
+export const ESPACE_TYPE_LABEL: Record<string, string> = {
+  salle_mariage: "Salle de réception", conference: "Salle de réunion ou de conférence", coworking: "Coworking",
+  corporate: "Bureau ou espace pro", rooftop: "Rooftop", jardin: "Jardin", villa: "Villa", club: "Club",
+  culturel: "Espace culturel", maquis: "Maquis", plage: "Plage", studio_photo: "Studio photo",
+};
+
+/** Lieux de travail : on y réserve pour travailler ou se réunir, pas pour une fête. */
+export const isWorkspace = (type?: string | null) => ["coworking", "corporate", "conference"].includes(String(type ?? ""));
+
+type Formule = { type?: string | null; prix?: number | null };
+/** Prix « dès » : seulement les formules réservables en ligne (un prix à l'heure n'est pas un prix à la journée). */
+export function fromTarif<T extends Formule>(tarifs: T[]): T | null {
+  const priced = tarifs.filter((t) => (t.prix ?? 0) > 0);
+  const bookable = priced.filter((t) => ["matinee", "apres_midi", "soiree", "journee", "forfait"].includes(String(t.type ?? "")));
+  return (bookable.length ? bookable : priced).slice().sort((a, b) => a.prix! - b.prix!)[0] ?? null;
+}
 
 /** Type d'espace reconnu, sinon undefined (adresse modifiée à la main). */
 export function espaceFilter(v: unknown): { v: string; l: string } | undefined {
