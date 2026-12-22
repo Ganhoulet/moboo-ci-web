@@ -30,3 +30,9 @@ export function devisQuery(q: { date: string; creneau: string; jours: number; pe
   if (q.options?.length) p.set("options", q.options.join(","));
   return p.toString();
 }
+
+/** Même règle que le moteur : heure, poste ou demi-journée, un seul jour, sous le plafond. */
+export function payableALArrivee(main: { actif: boolean; plafond: number } | null | undefined, creneau: string | null, postes: number | null | undefined, nbJours: number, total: number | null | undefined): boolean {
+  if (!main?.actif || !creneau || creneau === "mois" || nbJours > 1 || !total || total > main.plafond) return false;
+  return !!postes || ["heure", "matinee", "apres_midi", "soiree"].includes(creneau);
+}

@@ -42,7 +42,9 @@ export interface MyBooking {
   /** Espace : durée choisie (heure, journée, mois…), postes réservés, heures exactes. */
   creneau?: string | null; postes?: number | null; startAt?: string; endAt?: string;
   /** Espace : mode « reste au propriétaire » (DIRECT) ou « tout payé par Moboo » (MOBOO). */
-  reste?: { mode: "DIRECT" | "MOBOO"; amount: number; recuAt: string | null; payeAt: string | null; payeMontant: number | null; canDeclare: boolean } | null;
+  reste?: { mode: "DIRECT" | "MOBOO" | "MAIN"; amount: number; recuAt: string | null; payeAt: string | null; payeMontant: number | null; canDeclare: boolean } | null;
+  /** Le propriétaire a signalé que le client n'est pas venu. */
+  absence?: { le: string; contesteeAt: string | null } | null;
 }
 export interface MyBookingDetail extends MyBooking {
   windowDays: number; categories: { key: string; label: string }[]; outcomes: Record<string, string>;
@@ -114,6 +116,12 @@ export async function withdrawDisputeAction(id: string) {
 export async function restePayeAction(key: string, montant: number) {
   const { ok, data } = await authedFetch(`/site/me/bookings/${encodeURIComponent(key)}/reste-paye`, { method: "POST", body: JSON.stringify({ montant }) });
   return done(ok, data, "Confirmation impossible.");
+}
+
+/** Absence signalée par le propriétaire : le client dit qu'il est bien venu. */
+export async function jeSuisVenuAction(key: string) {
+  const { ok, data } = await authedFetch(`/site/me/bookings/${encodeURIComponent(key)}/je-suis-venu`, { method: "POST" });
+  return done(ok, data, "Envoi impossible.");
 }
 
 export type ArrivalAnswer = "arrived" | "absent" | "problem";

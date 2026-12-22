@@ -34,10 +34,12 @@ export function DisputePill({ status, label }: { status: string; label: string }
 }
 
 /** Étapes d'une réservation (séjour : demande → acceptée → acompte → séjour → terminé). */
-export function StageSteps({ stage, kind }: { stage: Stage; kind: "stay" | "event" }) {
+export function StageSteps({ stage, kind, arrivee }: { stage: Stage; kind: "stay" | "event"; /** Payée au propriétaire à l'arrivée : pas d'acompte. */ arrivee?: boolean }) {
   if (stage === "cancelled" || stage === "no_show") return null;
   const steps: [Stage, string][] = kind === "stay"
     ? [["requested", "Demande envoyée"], ["accepted", "Acceptée par l’hôte"], ["confirmed", "Acompte payé"], ["ongoing", "Séjour"], ["completed", "Terminé"]]
+    : arrivee
+    ? [["requested", "Demande envoyée"], ["confirmed", "Confirmée"], ["completed", "Paiement et code à l’arrivée"]]
     : [["requested", "Demande envoyée"], ["accepted", "Acceptée par le propriétaire"], ["confirmed", "Acompte payé"], ["completed", "Événement passé"]];
   const at = Math.max(0, steps.findIndex(([k]) => k === stage));
   return (

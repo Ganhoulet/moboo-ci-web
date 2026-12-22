@@ -10,7 +10,7 @@ import { AvailabilityCalendar, type CalendarSelection } from "./availability-cal
 import { API_URL, formatXOF, type EspaceConditions, type OccupiedRange } from "@/lib/api";
 import { BookingStages, type BookingFlow } from "@/components/booking-stages";
 import { champsOuDefaut, type ChampsReservation } from "@/lib/champs-reservation";
-import { devisQuery, regleAnnulation, toutEnLigne } from "@/lib/espace-durees";
+import { devisQuery, regleAnnulation, toutEnLigne, payableALArrivee } from "@/lib/espace-durees";
 
 type CreneauKey = "matinee" | "apres_midi" | "soiree" | "journee";
 type DureeKey = CreneauKey | "heure" | "mois";
@@ -53,6 +53,7 @@ export function EspaceBooking({
   capaciteMax,
   champs: champsRecus,
   flow = "page",
+  main,
 }: {
   espaceId: string;
   occupied: OccupiedRange[];
@@ -72,6 +73,8 @@ export function EspaceBooking({
   champs?: ChampsReservation | null;
   /** Tout sur une page, ou étape par étape (back-office → Formulaire de réservation). */
   flow?: BookingFlow;
+  /** Petites réservations : paiement au propriétaire à l'arrivée, s'il l'accepte. */
+  main?: EspaceConditions["main"];
 }) {
   const champs = champsOuDefaut(champsRecus, travail);
   // Mode « reste au propriétaire » : le client peut préférer tout payer par Moboo (si la salle le permet).
@@ -106,9 +109,11 @@ export function EspaceBooking({
   const nbOk = invites >= 1 && invites <= maxPersonnes;
   // À l'heure et au poste : tout est payé en ligne, sans choix ni reste.
   const tout = toutEnLigne(creneau, postes);
-  const direct = !tout && mode === "DIRECT" && paiement === "direct";
   const day = sel.checkIn;
   const nbJours = creneau === "journee" && sel.checkOut ? Math.max(1, sel.nights) : 1;
+  const arriveePossible = payableALArrivee(main, creneau, postes, nbJours, devis?.total);
+  const arrivee = arriveePossible && paiement === "direct";
+  const direct = !tout && !arrivee && mode === "DIRECT" && paiement === "direct";
   const prisCeJour = (day && slots?.days[day]?.pris) || [];
   const choix: { key: DureeKey; label: string; note: string }[] = slots ? [
     ...(slots.heure ? [{ key: "heure" as const, label: "À l’heure", note: `${formatXOF(slots.heure.prix)} l’heure${slots.heure.min > 1 ? ` · ${slots.heure.min} h au moins` : ""}` }] : []),
@@ -290,7 +295,19 @@ export function EspaceBooking({
       {state && !state.ok && state.loginRequired ? <AccountToBook /> : null}
       {state && !state.ok && !state.loginRequired ? <p className="mt-2 text-sm font-medium text-red-600">{state.message}</p> : null}
 
-      {mode === "DIRECT" && canChooseMoboo && !tout ? (
+      {arriveePossible ? (
+        <fieldset className="mt-4 space-y-2 rounded-xl bg-slate-50 p-3 text-sm">
+          <legend className="px-1 font-semibold text-ink">Comment payer ?</legend>
+          <label className="flex items-start gap-2">
+            <input type="radio" name="paiement" value="direct" className="mt-1" checked={paiement === "direct"} onChange={() => setPaiement("direct")} />
+            <span><span className="font-semibold text-ink">À votre arrivée</span>, directement au propriétaire</span>
+          </label>
+          <label className="flex items-start gap-2">
+            <input type="radio" name="paiement" value="moboo" className="mt-1" checked={paiement === "moboo"} onChange={() => setPaiement("moboo")} />
+            <span><span className="font-semibold text-ink">En ligne</span>, par mobile money, une fois la demande acceptée</span>
+          </label>
+        </fieldset>
+      ) : mode === "DIRECT" && canChooseMoboo && !tout ? (
         <fieldset className="mt-4 space-y-2 rounded-xl bg-slate-50 p-3 text-sm">
           <legend className="px-1 font-semibold text-ink">Comment payer ?</legend>
           <label className="flex items-start gap-2">
@@ -308,13 +325,15 @@ export function EspaceBooking({
         <SubmitBtn disabled={!ready} />
       </div>
       <p className="mt-3 text-xs text-muted">
-        {tout
+        {arrivee
+          ? "Si le propriétaire accepte, votre réservation est confirmée tout de suite : vous recevez l’adresse et un code à lui donner en arrivant. S’il préfère un paiement en ligne, vous recevez un lien Moboo. Sinon, ne payez rien avant d’être sur place."
+          : tout
           ? `Le propriétaire confirme, puis vous payez la totalité en ligne${creneau === "heure" ? ` dans les ${courte.payHours} heures` : ""} ; l’argent est gardé par Moboo et versé au propriétaire après votre venue. Aucun débit avant confirmation.`
           : direct
           ? `Le propriétaire confirme la date et le prix. Vous payez ensuite ${depositPercent} % en ligne pour bloquer la date, gardés par Moboo. Après la visite : salle non conforme à l’annonce = acompte remboursé à 100 % ; sinon vous payez le reste directement au propriétaire. Aucun débit avant confirmation.`
           : `Le propriétaire confirme la date et le prix. Vous payez ensuite ${depositPercent} % en ligne pour bloquer la date, le solde quelques jours avant ; l’argent est gardé par Moboo jusqu’après l’événement. Aucun débit avant confirmation.`}
       </p>
-      {annulation ? <p className="mt-2 text-xs text-muted"><span className="font-semibold text-ink">Annulation :</span> {annulation}.</p> : null}
+      {arrivee ? <p className="mt-2 text-xs text-muted"><span className="font-semibold text-ink">Annulation :</span> gratuite jusqu’à l’heure de début si vous payez à l’arrivée.</p> : annulation ? <p className="mt-2 text-xs text-muted"><span className="font-semibold text-ink">Annulation :</span> {annulation}.</p> : null}
   </div>);
 
   if (state?.ok) return <BookingDone message={state.message} account={state.account} />;

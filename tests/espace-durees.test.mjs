@@ -1,7 +1,7 @@
 // Lancer : node --test tests/espace-durees.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { devisQuery, regleAnnulation, toutEnLigne } from "../lib/espace-durees.ts";
+import { devisQuery, payableALArrivee, regleAnnulation, toutEnLigne } from "../lib/espace-durees.ts";
 import { fromTarif, uniteTarif } from "../lib/espace-types.ts";
 
 const COURTE = { freeCancelHours: 24 }, MOIS = { freeCancelDays: 7, halfCancelPercent: 50 };
@@ -33,4 +33,13 @@ test("devis : seuls les réglages de la durée choisie sont envoyés", () => {
   assert.equal(devisQuery({ ...base, creneau: "heure" }), "date=2027-01-12&creneau=heure&jours=1&invites=2&debut=10%3A00&heures=2");
   assert.equal(devisQuery({ ...base, creneau: "mois" }), "date=2027-01-12&creneau=mois&jours=1&invites=2&mois=2");
   assert.equal(devisQuery({ ...base, creneau: "journee" }), "date=2027-01-12&creneau=journee&jours=3&invites=2");
+});
+
+test("paiement à l'arrivée : petites réservations seulement", () => {
+  const main = { actif: true, plafond: 50000 };
+  const cas = [["heure", null, 1, 4000, true], ["matinee", null, 1, 50000, true], ["journee", 10, 1, 5000, true], ["journee", null, 1, 5000, false],
+    ["mois", 10, 1, 5000, false], ["heure", null, 1, 50001, false], ["journee", 10, 2, 5000, false]];
+  for (const [c, p, j, t, ok] of cas) assert.equal(payableALArrivee(main, c, p, j, t), ok);
+  assert.equal(payableALArrivee({ ...main, actif: false }, "heure", null, 1, 4000), false);
+  assert.equal(payableALArrivee(undefined, "heure", null, 1, 4000), false);
 });
