@@ -38,7 +38,15 @@ export async function markRefundDoneAction(depositId: string, ref: string): Prom
   return { ok: true };
 }
 
-const KEYS = ["depositPercent", "optionHours", "soldeDaysBefore", "soldeNoticeDays", "releaseHoursAfterEnd", "freeCancelDays", "halfCancelDays", "halfCancelPercent", "commissionPercent", "directMode", "fullOnlineOption", "depositMinPercent", "autoRefund"] as const;
+/** Absence contestée : le client est bien venu, la commission rendue est reprise. */
+export async function reprendreCommissionAction(id: string): Promise<R> {
+  const { ok, data } = await authedFetch(`/site/admin/event-online/events/${encodeURIComponent(id)}/reprendre-commission`, { method: "POST" });
+  if (!ok) return { ok: false, error: err(data, "Reprise impossible.") };
+  revalidatePath("/admin/comptes/evenements/contournement");
+  return { ok: true };
+}
+
+const KEYS = ["mainMode", "mainMaxAmount", "rechargeMin", "soldeBas", "depositPercent", "optionHours", "soldeDaysBefore", "soldeNoticeDays", "releaseHoursAfterEnd", "freeCancelDays", "halfCancelDays", "halfCancelPercent", "commissionPercent", "directMode", "fullOnlineOption", "depositMinPercent", "autoRefund"] as const;
 
 /** Réglages des réservations d'espaces en ligne + périodes de haute saison. */
 export async function saveEventSettingsAction(_prev: R | null, formData: FormData): Promise<R> {

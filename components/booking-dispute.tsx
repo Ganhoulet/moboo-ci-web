@@ -9,8 +9,10 @@ import { cancelBookingAction, openDisputeAction, replyDisputeAction, withdrawDis
  * Annuler sa demande (tant que l'hôte n'a pas répondu), ou sa réservation payée
  * (avant le jour d'arrivée) : `refund` dit si l'acompte sera remboursé.
  */
-export function CancelBookingButton({ bookingKey, refund, amount }: { bookingKey: string; refund?: "full" | "partial" | "none"; amount?: number }) {
-  const question = refund === "partial"
+export function CancelBookingButton({ bookingKey, refund, amount, confirmee }: { bookingKey: string; /** Confirmée, payée à l'arrivée : rien à rembourser. */ confirmee?: boolean; refund?: "full" | "partial" | "none"; amount?: number }) {
+  const question = confirmee
+    ? "Annuler cette réservation ? C’est gratuit, le propriétaire sera prévenu et le créneau libéré."
+    : refund === "partial"
     ? `Annuler cette réservation ? Selon les conditions d’annulation, l’équipe Moboo vous rembourse ${amount != null ? `${Math.round(amount).toLocaleString("fr-FR")} FCFA` : "une partie de ce que vous avez payé"}.`
     : refund === "full"
     ? "Annuler cette réservation ? Vous êtes dans le délai d’annulation gratuite : l’équipe Moboo vous rembourse l’acompte."
@@ -28,7 +30,7 @@ export function CancelBookingButton({ bookingKey, refund, amount }: { bookingKey
           if (!r.ok) setErr(r.error); else router.refresh();
         })}
         className="rounded-full px-4 py-2 text-sm font-semibold text-red-700 ring-1 ring-red-200 hover:bg-red-50 disabled:opacity-50">
-        {pending ? "Annulation…" : refund ? "Annuler ma réservation" : "Annuler ma demande"}
+        {pending ? "Annulation…" : refund || confirmee ? "Annuler ma réservation" : "Annuler ma demande"}
       </button>
       {err ? <p className="mt-1 text-sm text-red-600">{err}</p> : null}
     </div>

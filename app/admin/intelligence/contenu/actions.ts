@@ -21,6 +21,7 @@ export async function getContenu(): Promise<ContenuData | null> {
 }
 export const saveBlocAction = async (ref: string | null, bloc: unknown) => act(ref ? `/${encodeURIComponent(ref)}` : "", ref ? "PUT" : "POST", bloc);
 export const visibleBlocAction = async (ref: string, visible: boolean) => act(`/${encodeURIComponent(ref)}/visible`, "PUT", { visible });
+export const accesBlocAction = async (ref: string, acces: string) => act(`/${encodeURIComponent(ref)}/acces`, "PUT", { acces });
 export const ordreBlocsAction = async (onglet: string, refs: string[]) => act("/ordre", "PUT", { onglet, refs });
 export const deleteBlocAction = async (ref: string) => act(`/${encodeURIComponent(ref)}`, "DELETE");
 export async function imageBlocAction(data: string): Promise<{ ok: boolean; url?: string; error?: string }> {

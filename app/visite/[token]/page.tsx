@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { API_URL } from "@/lib/api";
+import { VisitActions } from "@/components/visit-actions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Ma visite | Moboo.ci", robots: { index: false, follow: false } };
@@ -9,6 +10,8 @@ export const metadata: Metadata = { title: "Ma visite | Moboo.ci", robots: { ind
 interface Visite {
   statut: "DEMANDE" | "CONFIRMEE" | "REFUSEE" | "ANNULEE" | "FAITE"; debut: string; motif: string | null; clientNom: string;
   salle: { nom: string; slug: string | null; commune: string | null; photo: string | null };
+  /** Absents des anciennes réponses du moteur. */
+  code?: string | null; enRoute?: boolean; peutPrevenir?: boolean; peutAnnuler?: boolean; reservee?: boolean;
   acces: { adresse: string | null; mapsUrl: string | null; wazeUrl: string | null } | null;
 }
 
@@ -41,6 +44,14 @@ export default async function VisitePage({ params }: { params: { token: string }
       <p className="mt-2 text-lg text-ink first-letter:uppercase">{quand(v.debut)}</p>
       <p className={"mt-4 rounded-lg p-3 text-sm font-semibold " + tone}>{label}{v.motif ? ` : ${v.motif}` : ""}</p>
       {v.statut === "DEMANDE" ? <p className="mt-2 text-sm text-muted">Vous recevrez un message dès que le propriétaire aura répondu. L’adresse exacte s’affiche ici une fois la visite confirmée.</p> : null}
+      {v.code ? (
+        <section className="mt-6 rounded-2xl border border-green-200 bg-green-50 p-5">
+          <p className="text-sm font-semibold text-green-800">Votre code de visite</p>
+          <p className="font-mono text-4xl font-extrabold tracking-[0.3em] text-ink">{v.code}</p>
+          <p className="mt-1 text-sm text-slate-600">Donnez-le au propriétaire en arrivant. La visite est gratuite : ne payez rien sur place.</p>
+        </section>
+      ) : null}
+      {v.peutPrevenir || v.peutAnnuler || v.enRoute ? <VisitActions token={params.token} enRoute={!!v.enRoute} peutPrevenir={!!v.peutPrevenir} peutAnnuler={!!v.peutAnnuler} /> : null}
       {v.acces ? (
         <section className="mt-6 space-y-2 rounded-2xl bg-white p-5 ring-1 ring-slate-200">
           <h2 className="font-display text-lg font-bold text-ink">Adresse</h2>
@@ -51,7 +62,10 @@ export default async function VisitePage({ params }: { params: { token: string }
           </div>
         </section>
       ) : null}
-      {fiche ? (
+      {v.statut === "FAITE" && !v.reservee ? (
+        <p className="mt-6 text-sm text-ink">La salle vous plaît ? En réservant sur Moboo, votre date est gardée et l’équipe Moboo vous aide si la salle n’est pas conforme.</p>
+      ) : null}
+      {fiche && !v.reservee ? (
         <Link href={fiche} className="btn-primary mt-6 inline-flex bg-accent-600 hover:bg-accent-700">
           {v.statut === "REFUSEE" ? "Choisir un autre moment" : "Réserver cette salle"}
         </Link>

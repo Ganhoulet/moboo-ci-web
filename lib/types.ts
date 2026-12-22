@@ -116,6 +116,9 @@ export interface EspaceDetail extends Espace {
   horaireOuverture?: string | null;
   horaireFermeture?: string | null;
   cautionMontant?: number | null;
+  champs?: import("./champs-reservation").ChampsReservation | null;
+  /** Coworking loué au poste : nombre de places (prix par personne). */
+  postes?: number | null;
   acomptePourcentage?: number | null;
   delaiAnnulationHeures?: number | null;
   accepteReservationAuto?: boolean;
@@ -135,6 +138,8 @@ export interface ListingItem {
   transaction: "rent" | "sale";
   propertyType: string;
   listingKind?: string; // classic | furnished | event
+  /** Annonce d'espace : motifs et mots de la demande. */
+  champs?: import("./champs-reservation").ChampsReservation | null;
   subType?: string | null;
   title: string;
   price: number;
