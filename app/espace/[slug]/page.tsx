@@ -109,7 +109,10 @@ export default async function EspacePage({ params }: { params: { slug: string } 
       ]
       : [{ title: `Bloquez la date avec ${cond.depositPercent} % d'acompte`, text: `Paiement par mobile money, gardé par Moboo jusqu'après l'événement. Le solde se paie en ligne ${cond.soldeDaysBefore} jours avant.` }]),
     ...(!e.postes && tarifs.some((t) => t.type === "heure") && travail
-      ? [{ title: "Réservation à l'heure : tout en ligne", text: `Pas d'acompte ni de reste : vous payez la totalité dans les ${cond.courte.payHours} heures après l'accord du propriétaire.` }]
+      ? [{ title: "Réservation à l'heure", text: cond.main?.actif ? `En ligne, vous payez la totalité dans les ${cond.courte.payHours} heures après l'accord du propriétaire.` : `Pas d'acompte ni de reste : vous payez la totalité dans les ${cond.courte.payHours} heures après l'accord du propriétaire.` }]
+      : []),
+    ...(cond.main?.actif && (e.postes || tarifs.some((t) => t.type === "heure" || t.type === "demi_journee"))
+      ? [{ title: "Petite réservation : payez en arrivant", text: `Jusqu'à ${formatXOF(cond.main.plafond)}, à l'heure, au poste ou à la demi-journée : si le propriétaire l'accepte, vous le payez à votre arrivée, jamais avant.` }]
       : []),
     { title: "Le jour J", text: `Vous recevez un code à donner au propriétaire à votre arrivée, et une page à partager à vos ${travail ? "participants" : "invités"}.` },
   ];
@@ -279,7 +282,7 @@ export default async function EspacePage({ params }: { params: { slug: string } 
           <ConversionSignals type="espace" id={e.id} initial={signals} className="mb-4" />
           <AsidePerson person={person} />
           <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:pb-2">
-            <EspaceBooking espaceId={e.id} champs={e.champs} flow={settings.bookingWidget.eventFlow} travail={travail} capaciteMax={e.capaciteMax} occupied={occupied} fromPrice={aPartir} fromUnit={unite} courte={cond.courte} mois={cond.mois} depositPercent={cond.depositPercent} mode={cond.mode} canChooseMoboo={cond.canChooseMoboo} soldeDaysBefore={cond.soldeDaysBefore} />
+            <EspaceBooking espaceId={e.id} champs={e.champs} flow={settings.bookingWidget.eventFlow} travail={travail} capaciteMax={e.capaciteMax} occupied={occupied} fromPrice={aPartir} fromUnit={unite} courte={cond.courte} mois={cond.mois} depositPercent={cond.depositPercent} mode={cond.mode} canChooseMoboo={cond.canChooseMoboo} soldeDaysBefore={cond.soldeDaysBefore} main={cond.main} />
             <VisitRequest espaceId={e.id} />
           </div>
         </aside>
