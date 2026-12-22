@@ -82,11 +82,16 @@ export async function submitEventReservation(
     // Lot 2 : créneau choisi (matinée, après-midi, soirée, journée) et nombre de jours.
     creneau: String(formData.get("creneau") || "") || undefined,
     nbJours: Number(formData.get("nbJours") || 1) || 1,
+    // Lieu de travail : à l'heure (début et durée) ou au mois.
+    heureDebut: String(formData.get("heureDebut") || "").slice(0, 5) || undefined,
+    nbHeures: Number(formData.get("nbHeures")) || undefined,
+    nbMois: Number(formData.get("nbMois")) || undefined,
     // Lot 3 : options payantes cochées (traiteur, décoration…).
     options: formData.getAll("options").map(String).filter(Boolean).slice(0, 20),
     // Mode « reste au propriétaire » : le client peut préférer tout payer par Moboo.
     paiement: formData.get("paiement") === "moboo" ? "moboo" : undefined,
   };
+  if (payload.creneau === "heure" && !payload.heureDebut) return { ok: false, message: "Choisissez l’heure de début." };
   if (formData.has("creneau") && !payload.creneau) return { ok: false, message: "Choisissez un créneau." };
   if (!espaceId || !payload.guestName || !payload.guestPhone || !payload.dateDebut || !payload.dateFin) {
     return { ok: false, message: "Merci de remplir les dates, vos nom et téléphone." };
@@ -103,7 +108,7 @@ export async function submitEventReservation(
       ok: true,
       message:
         payload.creneau
-          ? "Demande envoyée ! Le propriétaire confirme la date et le prix ; vous recevez ensuite le lien pour payer l’acompte. Suivez-la dans Mon espace → Mes réservations (connexion avec ce numéro)."
+          ? `Demande envoyée ! Le propriétaire confirme la date et le prix ; vous recevez ensuite le lien pour payer ${payload.creneau === "heure" || formData.has("postes") ? "en ligne" : "l’acompte"}. Suivez-la dans Mon espace → Mes réservations (connexion avec ce numéro).`
           : "Demande envoyée ! Le propriétaire va vous recontacter pour confirmer la date et le devis. Suivez-la dans Mon espace → Mes réservations (connexion avec ce numéro).",
     };
   } catch {

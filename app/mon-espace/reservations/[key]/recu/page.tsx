@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMyReceipt } from "../../actions";
+import { DUREE_LABEL } from "@/lib/espace-durees";
 import { PrintButton } from "@/components/print-button";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +9,6 @@ export const dynamic = "force-dynamic";
 const fcfa = (n: number) => `${Math.round(n).toLocaleString("fr-FR")} FCFA`;
 const jour = (d: string) => new Date(d).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Abidjan" });
 const jourHeure = (d: string) => new Date(d).toLocaleString("fr-FR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Abidjan" });
-const CRENEAU: Record<string, string> = { matinee: "Matinée", apres_midi: "Après-midi", soiree: "Soirée", journee: "Journée entière" };
 
 /** Reçu de paiement d'un espace réservé en ligne (imprimable / PDF). */
 export default async function Recu({ params }: { params: { key: string } }) {
@@ -48,7 +48,7 @@ export default async function Recu({ params }: { params: { key: string } }) {
             {r.salle.lieu ? <p className="text-slate-600">{r.salle.lieu}</p> : null}
             <p className="text-slate-600">
               {r.evenement.nom || r.evenement.type} · {jourHeure(r.evenement.debut)}
-              {r.evenement.creneau ? ` (${CRENEAU[r.evenement.creneau] ?? r.evenement.creneau})` : ""} · {r.evenement.invites} invités
+              {r.evenement.creneau ? ` (${DUREE_LABEL[r.evenement.creneau] ?? r.evenement.creneau})` : ""} · {r.evenement.postes ? `${r.evenement.postes} poste${r.evenement.postes > 1 ? "s" : ""}` : `${r.evenement.invites} personnes`}
             </p>
           </div>
         </section>

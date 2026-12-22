@@ -6,6 +6,7 @@ import { BeneficiaryFields } from "@/components/beneficiary-fields";
 import { useMemo, useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import { submitReservation, type ReserveState } from "@/app/reserver/actions";
+import { BookingStages, type BookingFlow } from "@/components/booking-stages";
 import { LoginToBook } from "@/components/login-to-book";
 import { useBookingContact } from "./use-booking-contact";
 import { useLiveOccupied } from "./use-live-occupied";
@@ -18,6 +19,8 @@ export type BookableApt = { id: string; type: string; nightlyPrice: number; pric
 export interface BookingLook {
   template: "classic" | "availability" | "express"; buttonText: string; buttonColor: string; note: string;
   arrivalLabel: string; departureLabel: string; guestsLabel: string;
+  /** Déroulement : tout sur une page, ou étape par étape (meublés / espaces). */
+  stayFlow?: BookingFlow; eventFlow?: BookingFlow;
 }
 export const DEFAULT_LOOK: BookingLook = {
   template: "classic", buttonText: "Réserver", buttonColor: "#ea580c", note: "Aucun paiement avant la confirmation de l’hôte",
@@ -73,11 +76,12 @@ export function ResidenceBooking({
   depositPercent?: number;
   look?: BookingLook;
 }) {
+  const steps = look.stayFlow === "steps";
   const [aptId, setAptId] = useState(apartments[0]?.id ?? "");
   // Calendrier en direct : réservations Moboo Resi, site et application.
   const liveOcc = useLiveOccupied("apt", occupiedByApt);
   const [sel, setSel] = useState<CalendarSelection>({ checkIn: null, checkOut: null, nights: 0 });
-  const [calendarOpen, setCalendarOpen] = useState(look.template !== "classic");
+  const [calendarOpen, setCalendarOpen] = useState(steps || look.template !== "classic");
   const [state, action] = useFormState<ReserveState, FormData>(submitReservation, null);
   const contact = useBookingContact();
 
@@ -101,7 +105,7 @@ export function ResidenceBooking({
   const deposit = Math.round((total * depositPercent) / 100);
   const ready = !!(aptId && free);
   const guests = look.guestsLabel || DEFAULT_LOOK.guestsLabel;
-  const pickDates = (s: CalendarSelection) => { setSel(s); if (look.template === "classic" && s.checkOut) setCalendarOpen(false); };
+  const pickDates = (s: CalendarSelection) => { setSel(s); if (!steps && look.template === "classic" && s.checkOut) setCalendarOpen(false); };
 
   if (state?.ok) {
     return (
@@ -121,7 +125,7 @@ export function ResidenceBooking({
     </div>
   ) : null;
 
-  const apartmentSelect = apartments.length > 1 && look.template !== "availability" ? (
+  const apartmentSelect = apartments.length > 1 && (steps || look.template !== "availability") ? (
     <label className="block text-sm font-semibold text-ink">
       Logement
       <select className="input mt-1" value={aptId} onChange={(e) => { setAptId(e.target.value); setFormulaId(""); setSel(NO_DATES); }}>
@@ -174,15 +178,21 @@ export function ResidenceBooking({
     <input name="personsCount" type="number" min={1} defaultValue={1} className={className} aria-label={guests} />
   );
 
+  const stayFields = (
+    <>
+      <label className="block text-sm text-muted">Heure d’arrivée prévue (facultatif)
+        <input name="expectedArrivalTime" type="time" step={900} className="input mt-1" aria-label="Heure d’arrivée prévue" />
+      </label>
+      <BeneficiaryFields />
+    </>
+  );
+
   const contactFields = (
     <div className="grid gap-3">
       <input ref={contact.name} name="guestName" required placeholder="Votre nom" className="input" aria-label="Votre nom" />
       <input ref={contact.phone} name="guestPhone" required inputMode="tel" placeholder="Téléphone (mobile money)" className="input" aria-label="Téléphone" />
       <input name="guestEmail" type="email" inputMode="email" autoComplete="email" placeholder="E-mail (facultatif, pour la confirmation)" className="input" aria-label="E-mail pour recevoir la confirmation" />
-      <label className="block text-sm text-muted">Heure d’arrivée prévue (facultatif)
-        <input name="expectedArrivalTime" type="time" step={900} className="input mt-1" aria-label="Heure d’arrivée prévue" />
-      </label>
-      <BeneficiaryFields />
+      {steps ? null : stayFields}
     </div>
   );
 
@@ -196,7 +206,21 @@ export function ResidenceBooking({
   );
 
   let content: React.ReactNode;
-  if (look.template === "availability") {
+  if (steps) {
+    content = (
+      <>
+        {priceLine}
+        <BookingStages flow="steps" color={SAFE_COLOR.test(look.buttonColor) ? look.buttonColor : undefined} total={free && total ? formatXOF(total) : null}
+          etapes={[
+            { titre: dayUse ? "Votre date" : "Vos dates", manque: free ? null : sel.checkIn && sel.checkOut ? "Ces dates ne sont pas toutes libres pour ce logement." : dayUse ? "Choisissez une date dans le calendrier." : "Choisissez votre arrivée et votre départ dans le calendrier.",
+              contenu: <>{apartmentSelect}{formulaPicker}{calendar(occ, aptId)}{unavailable}</> },
+            { titre: "Votre séjour", contenu: <><label className="block text-sm font-semibold text-ink">{guests}{persons("input mt-1")}</label>{stayFields}</> },
+            { titre: "Vos coordonnées", contenu: contactFields },
+          ]}
+          envoi={<div className="grid gap-4">{breakdown}{footer}</div>} />
+      </>
+    );
+  } else if (look.template === "availability") {
     content = (
       <>
         <div className="flex items-end justify-between gap-2">

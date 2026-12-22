@@ -349,12 +349,7 @@ export default async function ResidencePage({ params, searchParams }: { params: 
                 <span className="text-2xl font-extrabold text-ink">{formatXOF(r.minNightlyPrice)}</span>
                 <span className="text-sm text-muted">/ nuit</span>
               </div>
-              <Link
-                href={`/reserver?type=residence&id=${encodeURIComponent(r.id)}`}
-                className="btn-primary mt-4 w-full bg-accent-600 hover:bg-accent-700"
-              >
-                Choisir les dates
-              </Link>
+              <p className="mt-3 text-sm text-muted">Aucun logement n’est réservable en ligne ici pour le moment.</p>
             </div>
           )}
           <p className="mt-3 px-1 text-xs text-muted">

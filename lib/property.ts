@@ -121,7 +121,7 @@ export function mapResidence(r: import("./types").Residence): Property {
 }
 
 /** Unité du prix « dès » d'un espace (une demi-journée n'est pas une journée). */
-const ESPACE_UNIT: Record<string, string> = { matinee: "la matinée", apres_midi: "l'après-midi", soiree: "la soirée", heure: "/ heure", weekend: "le week-end", forfait: "le forfait" };
+const ESPACE_UNIT: Record<string, string> = { mois: "/ mois", matinee: "la matinée", apres_midi: "l'après-midi", soiree: "la soirée", heure: "/ heure", weekend: "le week-end", forfait: "le forfait" };
 
 export function mapEspace(e: import("./types").Espace): Property {
   const from = fromTarif(e.tarifs ?? []);

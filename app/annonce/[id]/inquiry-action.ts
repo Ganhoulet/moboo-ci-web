@@ -55,7 +55,9 @@ export async function requestReservationAction(_prev: InquiryState, formData: Fo
   if (!checkIn || !checkOut) {
     return { ok: false, message: "Choisissez vos dates sur le calendrier." };
   }
-  const parts = [`Réservation du ${checkIn} au ${checkOut}`];
+  const motif = String(formData.get("motif") || "").trim().slice(0, 40);
+  const parts = [checkIn === checkOut ? `Réservation le ${checkIn}` : `Réservation du ${checkIn} au ${checkOut}`];
+  if (motif) parts.push(motif);
   if (guests) parts.push(`${guests} personne(s)`);
   try {
     const { notifications } = await getSiteSettings();
@@ -74,6 +76,9 @@ export async function requestVisitAction(_prev: InquiryState, formData: FormData
   const name = String(formData.get("name") || "").trim();
   const phone = String(formData.get("phone") || "").trim();
   const preferredDate = String(formData.get("preferredDate") || "").trim() || undefined;
+  const champ = (k: string, n = 60) => String(formData.get(k) || "").trim().slice(0, n);
+  const reponse = champ("reponse");
+  const details = [champ("moment") && `Moment : ${champ("moment").toLowerCase()}`, reponse && `${champ("question", 40)} : ${reponse.toLowerCase()}`].filter(Boolean);
 
   if (!name || phone.replace(/[^0-9]/g, "").length < 8) {
     return { ok: false, message: "Entrez votre nom et un numéro de téléphone valide." };
@@ -81,7 +86,7 @@ export async function requestVisitAction(_prev: InquiryState, formData: FormData
   try {
     const { notifications } = await getSiteSettings();
     return await send(
-      { listingId, name, phone, kind: "visit", preferredDate, message: preferredDate ? `Demande de visite pour le ${preferredDate}` : "Demande de visite" },
+      { listingId, name, phone, kind: "visit", preferredDate, message: [preferredDate ? `Demande de visite pour le ${preferredDate}` : "Demande de visite", ...details].join(" · ") },
       notifications.visitSuccessText,
     );
   } catch {

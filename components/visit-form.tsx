@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
+import { MOMENTS_VISITE, type QuestionVisite } from "@/lib/champs-reservation";
 import { requestVisitAction, type InquiryState } from "@/app/annonce/[id]/inquiry-action";
 
 function Submit() {
@@ -13,7 +14,7 @@ function Submit() {
   );
 }
 
-export function VisitForm({ listingId }: { listingId: string }) {
+export function VisitForm({ listingId, question }: { listingId: string; question?: QuestionVisite | null }) {
   const [open, setOpen] = useState(false);
   const [state, action] = useFormState<InquiryState, FormData>(requestVisitAction, null);
   const today = new Date().toISOString().slice(0, 10);
@@ -52,6 +53,23 @@ export function VisitForm({ listingId }: { listingId: string }) {
           Date souhaitée
           <input name="preferredDate" type="date" min={today} className="input mt-1" />
         </label>
+        <label className="block text-sm font-semibold text-ink">
+          Moment de la journée (facultatif)
+          <select name="moment" defaultValue="" className="input mt-1">
+            <option value="">Peu importe</option>
+            {MOMENTS_VISITE.map((m) => <option key={m} value={m}>{m}</option>)}
+          </select>
+        </label>
+        {question ? (
+          <label className="block text-sm font-semibold text-ink">
+            {question.label} (facultatif)
+            <input type="hidden" name="question" value={question.nom} />
+            <select name="reponse" defaultValue="" className="input mt-1">
+              <option value="">Ne pas préciser</option>
+              {question.choix.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </label>
+        ) : null}
       </div>
       {state && !state.ok ? <p className="mt-2 text-sm font-medium text-red-600">{state.message}</p> : null}
       <div className="mt-4">

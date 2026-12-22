@@ -39,6 +39,8 @@ export interface MyBooking {
   cancelPolicy?: { refund: "full" | "partial" | "none"; freeUntil: string | null; percent?: number; amount?: number; halfUntil?: string; halfPercent?: number } | null;
   /** Paiement en cours : « Payer l’acompte » ou « Payer le solde » (espaces). */
   payLabel?: string | null;
+  /** Espace : durée choisie (heure, journée, mois…), postes réservés, heures exactes. */
+  creneau?: string | null; postes?: number | null; startAt?: string; endAt?: string;
   /** Espace : mode « reste au propriétaire » (DIRECT) ou « tout payé par Moboo » (MOBOO). */
   reste?: { mode: "DIRECT" | "MOBOO"; amount: number; recuAt: string | null; payeAt: string | null; payeMontant: number | null; canDeclare: boolean } | null;
 }
@@ -68,7 +70,7 @@ export type MyReceipt = {
   reference: string; emisLe: string;
   client: { nom: string; telephone: string | null; email: string | null };
   salle: { nom: string; lieu: string };
-  evenement: { type: string; nom: string | null; debut: string; fin: string; invites: number; creneau: string | null };
+  evenement: { type: string; nom: string | null; debut: string; fin: string; invites: number; creneau: string | null; postes?: number | null };
   statut: string; mode: "DIRECT" | "MOBOO"; prixTotal: number; encaisseParMoboo: number; rembourse: number; resteAPayerEnLigne: number;
   paiements: { numero: string; libelle: string; date: string; montant: number; frais: number; total: number; moyen: string; rembourse: number }[];
   reste: { montant: number; payeAt: string | null; payeMontant: number | null; recuAt: string | null; recuMontant: number | null } | null;

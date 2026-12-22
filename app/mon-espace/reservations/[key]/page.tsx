@@ -9,6 +9,7 @@ import { ArrivalAnswer } from "@/components/arrival-answer";
 import { cancellationPolicy } from "@/lib/booking-policy";
 import { ArrivalGuide } from "@/components/arrival-guide";
 import { RestePanel } from "@/components/reste-panel";
+import { DUREE_LABEL, toutEnLigne } from "@/lib/espace-durees";
 import { PayModeChoice } from "@/components/pay-mode-choice";
 
 export const dynamic = "force-dynamic";
@@ -32,6 +33,10 @@ export default async function BookingDetail({ params }: { params: { key: string 
   const [b, settings] = await Promise.all([getMyBooking(key), getSiteSettings()]);
   if (!b) notFound();
   const policy = cancellationPolicy(settings.disputes);
+  // Espace réservé à l'heure ou au poste : tout est payé en ligne, à une heure précise.
+  const tout = b.kind === "event" && toutEnLigne(b.creneau, b.postes);
+  const heure = (iso?: string) => new Date(iso ?? "").toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+  const limite = (iso?: string | null) => new Date(iso ?? "").toLocaleString("fr-FR", { day: "numeric", month: "long", timeZone: "UTC", ...(tout ? { hour: "2-digit", minute: "2-digit" } as const : {}) });
   const disputeOpen = b.dispute && ["open", "awaiting_host", "awaiting_guest", "review"].includes(b.dispute.status);
 
   return (
@@ -48,23 +53,25 @@ export default async function BookingDetail({ params }: { params: { key: string 
         <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
           <div><dt className="text-muted">{b.end === b.start ? "Date" : b.kind === "stay" ? "Arrivée" : "Début"}</dt><dd className="font-semibold text-ink">{frDay(b.start)}</dd></div>
           {b.end !== b.start ? <div><dt className="text-muted">{b.kind === "stay" ? "Départ" : "Fin"}</dt><dd className="font-semibold text-ink">{frDay(b.end)}</dd></div> : null}
-          <div><dt className="text-muted">{b.kind === "stay" ? "Voyageurs" : "Invités"}</dt><dd className="font-semibold text-ink">{b.guests}{b.nights ? ` · ${b.nights} nuit${b.nights > 1 ? "s" : ""}` : ""}</dd></div>
+          {b.kind === "event" && b.creneau ? <div><dt className="text-muted">Durée</dt><dd className="font-semibold text-ink">{DUREE_LABEL[b.creneau] ?? b.creneau}{b.creneau === "heure" ? ` · de ${heure(b.startAt)} à ${heure(b.endAt)}` : ""}</dd></div> : null}
+          {b.postes ? <div><dt className="text-muted">Postes</dt><dd className="font-semibold text-ink">{b.postes}</dd></div> : null}
+          <div><dt className="text-muted">{b.kind === "stay" ? "Voyageurs" : tout || b.creneau === "mois" ? "Personnes" : "Invités"}</dt><dd className="font-semibold text-ink">{b.guests}{b.nights ? ` · ${b.nights} nuit${b.nights > 1 ? "s" : ""}` : ""}</dd></div>
           {b.amount ? <div><dt className="text-muted">Montant total</dt><dd className="font-semibold text-ink">{fcfa(b.amount)}</dd></div> : <div><dt className="text-muted">Montant</dt><dd className="text-ink">Devis envoyé par le propriétaire</dd></div>}
           {b.expectedArrivalTime ? <div><dt className="text-muted">Arrivée prévue</dt><dd className="font-semibold text-ink">vers {b.expectedArrivalTime}</dd></div> : null}
-          {b.deposit ? <div><dt className="text-muted">{b.payMode === "full" ? "Payé en ligne (totalité)" : "Acompte"}</dt><dd className="font-semibold text-ink">{fcfa(b.deposit)}</dd></div> : null}
-          {b.escrow ? <div><dt className="text-muted">Acompte en ligne</dt><dd className="font-semibold text-ink">{ESCROW[b.escrow.status] ?? b.escrow.status}{b.escrow.refunded ? ` (${fcfa(b.escrow.refunded)} remboursés)` : ""}</dd></div> : null}
+          {b.deposit ? <div><dt className="text-muted">{b.payMode === "full" ? "Payé en ligne (totalité)" : tout ? "À payer en ligne (totalité)" : "Acompte"}</dt><dd className="font-semibold text-ink">{fcfa(b.deposit)}</dd></div> : null}
+          {b.escrow ? <div><dt className="text-muted">{tout ? "Paiement en ligne" : "Acompte en ligne"}</dt><dd className="font-semibold text-ink">{ESCROW[b.escrow.status] ?? b.escrow.status}{b.escrow.refunded ? ` (${fcfa(b.escrow.refunded)} remboursés)` : ""}</dd></div> : null}
           {b.host.name ? <div><dt className="text-muted">Hôte</dt><dd className="font-semibold text-ink">{b.host.name}</dd></div> : null}
           {b.cancellationReason ? <div className="sm:col-span-2"><dt className="text-muted">Motif d’annulation</dt><dd className="text-ink">{b.cancellationReason}</dd></div> : null}
         </dl>
         {b.payBefore ? <p className="rounded-lg bg-amber-50 p-3 text-sm font-semibold text-amber-900">{b.payLabel === "Payer le solde"
           ? `Payez le solde avant le ${new Date(b.payBefore).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "Africa/Abidjan" })} : tout sera réglé avant l’événement.`
-          : `Payez l’acompte avant le ${new Date(b.payBefore).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Abidjan" })} : passé ce délai, la demande est annulée et les dates sont libérées.`}</p> : null}
+          : `Payez ${tout ? "votre réservation" : "l’acompte"} avant le ${new Date(b.payBefore).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Abidjan" })} : passé ce délai, la demande est annulée et les dates sont libérées.`}</p> : null}
         {b.kind === "stay" && b.payUrl && settings.disputes.payFullOnline ? (
           <PayModeChoice bookingKey={b.key} mode={b.payMode ?? "deposit"} total={b.amount} label={settings.disputes.payFullOnlineLabel}
             depositDefault={b.payMode === "full" ? null : b.deposit} />
         ) : null}
         <div className="flex flex-wrap gap-2">
-          {b.payUrl ? <a href={b.payUrl} className="btn-primary bg-brand-800 hover:bg-brand-900" rel="noopener noreferrer">{b.payLabel === "Payer le solde" ? `Payer le solde (${fcfa(Math.max(0, b.amount - b.paid))})` : b.payMode === "full" ? `Payer la totalité (${fcfa(b.deposit)})` : `Payer l’acompte (${fcfa(b.deposit)})`}</a> : null}
+          {b.payUrl ? <a href={b.payUrl} className="btn-primary bg-brand-800 hover:bg-brand-900" rel="noopener noreferrer">{b.payLabel === "Payer le solde" ? `Payer le solde (${fcfa(Math.max(0, b.amount - b.paid))})` : b.payMode === "full" || tout ? `Payer la totalité (${fcfa(b.deposit)})` : `Payer l’acompte (${fcfa(b.deposit)})`}</a> : null}
           {b.href ? <Link href={b.href} className="rounded-full px-4 py-2 text-sm font-semibold text-brand-800 ring-1 ring-brand-200 hover:bg-brand-50">Voir l’annonce</Link> : null}
           {b.kind === "event" && b.paid > 0 ? <Link href={`/mon-espace/reservations/${encodeURIComponent(b.key)}/recu`} className="rounded-full px-4 py-2 text-sm font-semibold text-brand-800 ring-1 ring-brand-200 hover:bg-brand-50">Reçu de paiement</Link> : null}
           {b.canCancel ? <CancelBookingButton bookingKey={b.key} refund={b.cancelPolicy?.refund} amount={b.cancelPolicy?.amount} /> : null}
@@ -73,13 +80,15 @@ export default async function BookingDetail({ params }: { params: { key: string 
         {b.cancelPolicy ? (
           <p className="text-xs text-muted">
             {b.cancelPolicy.percent != null && b.cancelPolicy.halfUntil
-              ? `Annulation : remboursé à 100 % jusqu’au ${new Date(b.cancelPolicy.freeUntil ?? "").toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" })}, à ${b.cancelPolicy.halfPercent ?? 50} % jusqu’au ${new Date(b.cancelPolicy.halfUntil).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" })}, plus rien ensuite. Si vous annulez aujourd’hui : ${b.cancelPolicy.percent} % remboursé${b.cancelPolicy.amount ? ` (${fcfa(b.cancelPolicy.amount)})` : ""}.`
+              ? `Annulation : remboursé à 100 % jusqu’au ${limite(b.cancelPolicy.freeUntil)}${b.cancelPolicy.halfPercent === 0 ? "" : `, à ${b.cancelPolicy.halfPercent ?? 50} % jusqu’au ${limite(b.cancelPolicy.halfUntil)}`}, plus rien ensuite. Si vous annulez aujourd’hui : ${b.cancelPolicy.percent} % remboursé${b.cancelPolicy.amount ? ` (${fcfa(b.cancelPolicy.amount)})` : ""}.`
               : b.cancelPolicy.refund === "full" && b.cancelPolicy.freeUntil
                 ? `Annulation gratuite jusqu’au ${new Date(b.cancelPolicy.freeUntil).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" })} : l’acompte vous est remboursé.`
                 : "Le délai d’annulation gratuite est passé : en cas d’annulation, l’acompte n’est pas remboursé."}
           </p>
         ) : null}
-        {b.stage === "requested" ? <p className="text-xs text-muted">{b.kind === "event"
+        {b.stage === "requested" ? <p className="text-xs text-muted">{tout
+          ? "Le propriétaire confirme la disponibilité et le prix ; vous recevez ensuite le lien pour payer la totalité en ligne. L’argent est conservé par Moboo et versé au propriétaire après votre venue."
+          : b.kind === "event"
           ? "Le propriétaire confirme la disponibilité et le prix ; vous recevez ensuite le lien de paiement de l’acompte. Le solde se paie en ligne quelques jours avant l’événement. L’argent est conservé par Moboo et versé au propriétaire après l’événement."
           : "L’hôte confirme la disponibilité ; vous recevez ensuite le lien de paiement de l’acompte par WhatsApp ou SMS. L’acompte est conservé par Moboo et versé à l’hôte après votre arrivée."}</p> : null}
       </section>
