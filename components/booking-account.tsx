@@ -110,8 +110,11 @@ export function BookingDone({ message, account }: {
   account?: { name: string; phone: string } | null;
 }) {
   const [created, setCreated] = useState(false);
+  const card = useRef<HTMLDivElement>(null);
+  // Le formulaire, plus long, vient de disparaître : on ramène la confirmation sous les yeux.
+  useEffect(() => { card.current?.scrollIntoView({ block: "center", behavior: "smooth" }); }, []);
   return (
-    <div className="rounded-2xl border border-green-200 bg-green-50 p-5 text-center">
+    <div ref={card} role="status" className="rounded-2xl border border-green-200 bg-green-50 p-5 text-center">
       <div className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-green-600 text-white">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6"><path d="m5 13 4 4L19 7" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </div>
