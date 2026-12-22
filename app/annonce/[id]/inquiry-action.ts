@@ -4,7 +4,7 @@ import { submitInquiry } from "@/lib/api";
 import { getAccessToken, getSession } from "@/lib/session";
 import { getSiteSettings } from "@/lib/settings";
 
-export type InquiryState = { ok: boolean; message: string; link?: { href: string; label: string } } | null;
+export type InquiryState = { ok: boolean; message: string; link?: { href: string; label: string }; account?: { name: string; phone: string } | null } | null;
 
 /**
  * Envoie la demande (avec le compte connecté s'il y en a un) et, si l'annonceur
@@ -61,10 +61,12 @@ export async function requestReservationAction(_prev: InquiryState, formData: Fo
   if (guests) parts.push(`${guests} personne(s)`);
   try {
     const { notifications } = await getSiteSettings();
-    return await send(
+    const r = await send(
       { listingId, name, phone, kind: "reservation", preferredDate: checkIn, message: parts.join(" · ") },
       notifications.reservationSuccessText,
     );
+    // Sans compte : proposé avec le nom et le numéro donnés, un code suffit.
+    return r?.ok && !getSession() ? { ...r, message: notifications.reservationSuccessText, account: { name, phone } } : r;
   } catch {
     return { ok: false, message: "Service indisponible. Réessayez plus tard." };
   }

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import { submitEventReservation, type ReserveState } from "@/app/reserver/actions";
-import { LoginToBook } from "@/components/login-to-book";
+import { AccountToBook, BookingDone } from "@/components/booking-account";
 import { useBookingContact } from "./use-booking-contact";
 import { useLiveOccupied } from "./use-live-occupied";
 import { AvailabilityCalendar, type CalendarSelection } from "./availability-calendar";
@@ -287,7 +287,7 @@ export function EspaceBooking({
         </div>
       ) : devisErr ? <p className="mt-3 text-sm font-medium text-red-600">{devisErr}</p> : null}
 
-      {state && !state.ok && state.loginRequired ? <LoginToBook message={state.message} /> : null}
+      {state && !state.ok && state.loginRequired ? <AccountToBook /> : null}
       {state && !state.ok && !state.loginRequired ? <p className="mt-2 text-sm font-medium text-red-600">{state.message}</p> : null}
 
       {mode === "DIRECT" && canChooseMoboo && !tout ? (
@@ -317,16 +317,7 @@ export function EspaceBooking({
       {annulation ? <p className="mt-2 text-xs text-muted"><span className="font-semibold text-ink">Annulation :</span> {annulation}.</p> : null}
   </div>);
 
-  if (state?.ok) {
-    return (
-      <div className="rounded-2xl border border-green-200 bg-green-50 p-5 text-center">
-        <div className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-green-600 text-white">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6"><path d="m5 13 4 4L19 7" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        </div>
-        <p className="mt-3 font-semibold text-ink">{state.message}</p>
-      </div>
-    );
-  }
+  if (state?.ok) return <BookingDone message={state.message} account={state.account} />;
 
   return (
     <form action={action} className="grid min-w-0 gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-card">

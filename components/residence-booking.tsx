@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import { submitReservation, type ReserveState } from "@/app/reserver/actions";
 import { BookingStages, type BookingFlow } from "@/components/booking-stages";
-import { LoginToBook } from "@/components/login-to-book";
+import { AccountToBook, BookingDone } from "@/components/booking-account";
 import { useBookingContact } from "./use-booking-contact";
 import { useLiveOccupied } from "./use-live-occupied";
 import { AvailabilityCalendar, type CalendarSelection } from "./availability-calendar";
@@ -107,16 +107,7 @@ export function ResidenceBooking({
   const guests = look.guestsLabel || DEFAULT_LOOK.guestsLabel;
   const pickDates = (s: CalendarSelection) => { setSel(s); if (!steps && look.template === "classic" && s.checkOut) setCalendarOpen(false); };
 
-  if (state?.ok) {
-    return (
-      <div className="rounded-2xl border border-green-200 bg-green-50 p-5 text-center">
-        <div className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-green-600 text-white">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6"><path d="m5 13 4 4L19 7" strokeLinecap="round" strokeLinejoin="round" /></svg>
-        </div>
-        <p className="mt-3 font-semibold text-ink">{state.message}</p>
-      </div>
-    );
-  }
+  if (state?.ok) return <BookingDone message={state.message} account={state.account} />;
 
   const priceLine = apt ? (
     <div className="flex items-baseline gap-1">
@@ -198,7 +189,7 @@ export function ResidenceBooking({
 
   const footer = (
     <>
-      {state && !state.ok && state.loginRequired ? <LoginToBook message={state.message} /> : null}
+      {state && !state.ok && state.loginRequired ? <AccountToBook /> : null}
       {state && !state.ok && !state.loginRequired ? <p className="text-sm font-medium text-red-600">{state.message}</p> : null}
       <SubmitBtn disabled={!ready} look={look} />
       {look.note ? <p className="text-center text-xs text-slate-600">{look.note}</p> : null}

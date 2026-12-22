@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useFormState, useFormStatus } from "react-dom";
 import { requestReservationAction, type InquiryState } from "@/app/annonce/[id]/inquiry-action";
 import { AvailabilityCalendar, type CalendarSelection } from "./availability-calendar";
+import { BookingAccount } from "@/components/booking-account";
 import { BookingStages, type BookingFlow } from "@/components/booking-stages";
 import { champsOuDefaut, type ChampsReservation } from "@/lib/champs-reservation";
 import { formatXOF } from "@/lib/api";
@@ -42,6 +43,7 @@ export function ListingReservation({
   const total = mode === "furnished" && sel.nights ? price * sel.nights : 0;
   const deposit = Math.round((total * depositPercent) / 100);
 
+  const [account, setAccount] = useState(false);
   if (state?.ok) {
     return (
       <div className="rounded-2xl border border-green-200 bg-green-50 p-5 text-center">
@@ -49,7 +51,11 @@ export function ListingReservation({
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6"><path d="m5 13 4 4L19 7" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </div>
         <p className="mt-3 font-semibold text-ink">{state.message}</p>
-        {state.link ? <a href={state.link.href} className="mt-3 inline-block rounded-full bg-brand-800 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-900">{state.link.label}</a> : null}
+        {state.account && !account ? (
+          <BookingAccount name={() => state.account!.name} phone={() => state.account!.phone} onDone={() => setAccount(true)}
+            intro={`Créez votre compte avec le ${state.account.phone} pour lire la réponse. Un code suffit, sans mot de passe.`} />
+        ) : account ? <a href="/mon-espace/messages" className="mt-3 inline-block rounded-full bg-brand-800 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-900">Lire la réponse dans mes messages</a> : null}
+        {state.link && !state.account ? <a href={state.link.href} className="mt-3 inline-block rounded-full bg-brand-800 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-900">{state.link.label}</a> : null}
       </div>
     );
   }
