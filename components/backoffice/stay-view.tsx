@@ -34,7 +34,7 @@ export function StayView({ s, review }: { s: StayDetail; review?: React.ReactNod
         {s.dispute ? <Link href={`/admin/litiges/${s.dispute.id}`} className="rounded-full bg-violet-100 px-3 py-1 text-sm font-semibold text-violet-800">Litige {s.dispute.number}</Link> : null}
       </div>
 
-      {s.replyDeadline ? <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">L’hôte doit répondre avant le <b>{when(s.replyDeadline)}</b>. Sans réponse, la demande est annulée et le voyageur reçoit 3 logements libres.</p> : null}
+      {s.replyDeadline ? <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">L’hôte doit répondre avant le <b>{when(s.replyDeadline)}</b>. {s.autoCancel === false ? "Passé ce délai, la demande reste en attente : appelez l’hôte, puis confirmez ou refusez." : "Sans réponse, la demande est annulée et le voyageur reçoit 3 logements libres."}</p> : null}
       {s.cancellationReason && s.status === "CANCELLED" ? <p className="rounded-md bg-slate-100 px-3 py-2 text-sm text-slate-700">Motif d’annulation : {s.cancellationReason}</p> : null}
       {m.blocked ? <p className="rounded-md bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-800">Reversement bloqué : {m.blocked}</p> : null}
 

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AutoRefresh, AwaitingPaymentCard, PendingBookingCard, type AwaitingPayment, type PendingBooking } from "@/components/backoffice/am-ui";
+import { AutoRefresh, AwaitingPaymentCard, ExpiredStayCard, PendingBookingCard, type AwaitingPayment, type ExpiredStay, type PendingBooking } from "@/components/backoffice/am-ui";
 import { getAm } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 /** Demandes de réservation Moboo.ci que l'hôte n'a pas encore acceptées. */
 export default async function AmBookings({ searchParams }: { searchParams: { scope?: string } }) {
   const scope = searchParams.scope === "all" ? "all" : "mine";
-  const [d, o] = await Promise.all([getAm<{ urgentMinutes: number; items: PendingBooking[]; awaitingPayment?: AwaitingPayment[] }>(`/bookings?scope=${scope}`), getAm<any>("/overview")]);
+  const [d, o] = await Promise.all([getAm<{ urgentMinutes: number; items: PendingBooking[]; awaitingPayment?: AwaitingPayment[]; expired?: ExpiredStay[]; autoCancel?: boolean }>(`/bookings?scope=${scope}`), getAm<any>("/overview")]);
   if (!d) return <p className="rounded-lg bg-white p-6 text-sm text-red-600 ring-1 ring-slate-200">Réservations indisponibles.</p>;
   return (
     <div className="space-y-4">
@@ -17,6 +17,7 @@ export default async function AmBookings({ searchParams }: { searchParams: { sco
         <p className="max-w-3xl text-sm text-muted">
           Demandes faites sur Moboo.ci (séjours et espaces) que l’hôte n’a pas encore acceptées. Après {d.urgentMinutes} min, appelez l’hôte : s’il est d’accord,
           confirmez pour lui — le client reçoit son lien de paiement par WhatsApp ou SMS, sans avoir besoin de compte. S’il refuse, indiquez la raison. Chaque action est enregistrée à votre nom.
+          {d.autoCancel === false ? " Un séjour reste affiché ici tant que l’hôte ou l’équipe ne l’a pas traité : ses dates restent bloquées, répondez vite." : ""}
         </p>
       </div>
       {o?.canSeeAll ? (
@@ -27,7 +28,7 @@ export default async function AmBookings({ searchParams }: { searchParams: { sco
         </div>
       ) : null}
       <div className="space-y-3">
-        {d.items.map((b) => <PendingBookingCard key={b.key} b={b} />)}
+        {d.items.map((b) => <PendingBookingCard key={b.key} b={b} autoCancel={d.autoCancel} />)}
         {!d.items.length ? <p className="rounded-lg bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">Aucune demande en attente.</p> : null}
       </div>
       {d.awaitingPayment?.length ? (
@@ -37,6 +38,15 @@ export default async function AmBookings({ searchParams }: { searchParams: { sco
             <p className="max-w-3xl text-sm text-muted">Séjours acceptés par l’hôte dont le client n’a pas encore payé l’acompte. Appelez le client et renvoyez-lui son lien de paiement.</p>
           </div>
           {d.awaitingPayment.map((b) => <AwaitingPaymentCard key={b.key} b={b} />)}
+        </section>
+      ) : null}
+      {d.expired?.length ? (
+        <section className="space-y-3 pt-2">
+          <div>
+            <h2 className="font-display text-lg font-bold text-ink">Annulées sans réponse de l’hôte ({d.expired.length})</h2>
+            <p className="max-w-3xl text-sm text-muted">Séjours des 7 derniers jours annulés automatiquement parce que l’hôte n’a pas répondu. Le client n’a rien payé : rappelez-le pour lui proposer un logement.</p>
+          </div>
+          {d.expired.map((b) => <ExpiredStayCard key={b.key} b={b} />)}
         </section>
       ) : null}
     </div>
