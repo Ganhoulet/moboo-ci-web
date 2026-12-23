@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { ESPACE_FILTERS, espaceFilter, espaceSeo } from "@/lib/espace-types";
 import { listEspaces } from "@/lib/api";
-import { withSeoOverride } from "@/lib/seo";
+import { getSeoLinks, withSeoOverride } from "@/lib/seo";
+import { searchSeo } from "@/lib/search-seo";
 import Link from "next/link";
 import { NearMe } from "@/components/near-me";
 import { isOn } from "@/lib/flags";
@@ -39,7 +40,17 @@ const BASE_METADATA: Metadata = {
   description: "Tous les biens Moboo.ci : à louer, à vendre, meublés et espaces événementiels.",
 };
 export async function generateMetadata({ searchParams }: { searchParams: { transaction?: string; espace?: string; q?: string; page?: string } }): Promise<Metadata> {
-  if (searchParams.transaction !== "event") return withSeoOverride("/annonces", BASE_METADATA);
+  if (searchParams.transaction !== "event") {
+    const s = searchSeo(searchParams, await getSeoLinks(true));
+    const base: Metadata = {
+      ...BASE_METADATA,
+      ...(s.title ? { title: s.title.includes("|") ? { absolute: s.title } : s.title, openGraph: { title: s.title, ...(s.canonical ? { url: s.canonical } : {}) } } : {}),
+      ...(s.description ? { description: s.description } : {}),
+      ...(s.noindex ? { robots: { index: false, follow: true } } : { alternates: { canonical: s.canonical! } }),
+    };
+    // Réglages du back-office : pour la page « Annonces » elle-même.
+    return s.canonical === "/annonces" ? withSeoOverride("/annonces", base) : base;
+  }
   // Espaces : un titre, une description et une adresse officielle par type (« Coworking à louer… »).
   const t = espaceFilter(searchParams.espace);
   const { title, description } = espaceSeo(t?.v);
