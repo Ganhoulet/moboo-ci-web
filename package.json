@@ -15,6 +15,7 @@
     "test:partage": "node --test tests/profile-share.test.mjs",
     "test:ambassadeurs": "node --test tests/ambassador.test.mjs",
     "test:acces-resi": "node --test tests/resi-login.test.mjs",
+    "test:quartiers": "node --test tests/quarter-links.test.mjs",
     "test:utilisateurs": "node --test tests/users-perms.test.mjs"
   },
   "dependencies": {

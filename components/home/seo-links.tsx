@@ -12,13 +12,13 @@ function Columns({ columns, centered, max }: { columns: LinkColumn[]; centered: 
     <div className={"grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4 " + (centered ? "text-center" : "")}>
       {columns.map((c) => {
         const all = open[c.title];
-        const links = all ? c.links : c.links.slice(0, max);
+        // Tous les liens sont dans la page (Google les suit) ; ceux au-delà du maximum sont repliés.
         return (
           <div key={c.title} className="min-w-0">
             <p className={"font-semibold text-ink " + (centered ? "text-lg" : "")}>{c.title}</p>
             <ul className={"mt-3 space-y-2.5 " + (centered ? "text-[15px]" : "text-sm")}>
-              {links.map((l) => (
-                <li key={l.href}>
+              {c.links.map((l, k) => (
+                <li key={l.href} className={!all && k >= max ? "hidden" : undefined}>
                   <Link href={l.href} className={centered ? "font-medium text-brand-700 hover:underline" : "text-slate-600 hover:text-ink hover:underline"}>{l.label}</Link>
                 </li>
               ))}
@@ -47,18 +47,20 @@ export function SeoLinks({ tabs, style, max }: { tabs: LinkTab[]; style: "tabs" 
     }
     return <Columns columns={Array.from(merged.values())} centered={style === "columns"} max={max} />;
   }
-  const cur = tabs[Math.min(i, tabs.length - 1)];
+  const cur = Math.min(i, tabs.length - 1);
   return (
     <div>
       <div className="flex gap-6 overflow-x-auto border-b border-slate-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist">
         {tabs.map((t, k) => (
-          <button key={t.title} type="button" role="tab" aria-selected={k === i} onClick={() => setI(k)}
-            className={"-mb-px shrink-0 border-b-[3px] pb-3 text-[15px] font-semibold transition " + (k === i ? "border-accent-600 text-ink" : "border-transparent text-slate-500 hover:text-ink")}>
+          <button key={t.title} type="button" role="tab" aria-selected={k === cur} onClick={() => setI(k)}
+            className={"-mb-px shrink-0 border-b-[3px] pb-3 text-[15px] font-semibold transition " + (k === cur ? "border-accent-600 text-ink" : "border-transparent text-slate-500 hover:text-ink")}>
             {t.title}
           </button>
         ))}
       </div>
-      <div className="pt-6"><Columns columns={cur.columns} centered={false} max={max} /></div>
+      {tabs.map((t, k) => (
+        <div key={t.title} role="tabpanel" aria-label={t.title} className={"pt-6 " + (k === cur ? "" : "hidden")}><Columns columns={t.columns} centered={false} max={max} /></div>
+      ))}
     </div>
   );
 }

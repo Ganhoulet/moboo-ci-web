@@ -130,7 +130,7 @@ export default async function SeoLandingPage({ params }: { params: { seo: string
       ) : null}
 
       {/* Chiffres sous les annonces : d'abord la liste, ensuite les repères de prix. */}
-      {ins ? <div className="mt-12"><GenFacts ins={ins} slug={page.slug} /></div> : null}
+      {ins ? <div className="mt-12"><GenFacts ins={ins} slug={page.slug} /><PriceTables ins={ins} title={shortTitle(page.title)} /></div> : null}
       {/* Meublés : chiffres du soir tirés de Moboo Resi (libres ce soir, prix réels, repères). */}
       {f.transaction === "furnished" && (zone?.slug || f.q) ? <StaysLive zone={zone?.slug ?? zoneSlug(String(f.q))} /> : null}
 
@@ -235,6 +235,54 @@ function GenFacts({ ins, slug }: { ins: SeoInsights; slug: string }) {
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Prix par nombre de chambres et dans les autres quartiers, calculés sur les annonces en ligne. */
+function PriceTables({ ins, title }: { ins: SeoInsights; title: string }) {
+  const beds = ins.mod ? [] : ins.bedrooms.filter((b) => b.median);
+  const others = (ins.compare ?? []).filter((c) => c.median);
+  if (beds.length < 2 && others.length < 2) return null;
+  const price = ins.tx === "sale" ? "Prix médian" : "Loyer médian par mois";
+  const cell = "px-4 py-2.5";
+  const rows = (list: { key: string; label: React.ReactNode; count: number; median: number; own?: boolean }[], head: string) => (
+    <div className="mt-3 overflow-x-auto rounded-xl ring-1 ring-slate-200">
+      <table className="w-full bg-white text-sm">
+        <thead className="bg-slate-50 text-left text-muted"><tr><th scope="col" className={cell + " font-medium"}>{head}</th><th scope="col" className={cell + " text-right font-medium"}>{price}</th><th scope="col" className={cell + " text-right font-medium"}>Annonces</th></tr></thead>
+        <tbody>
+          {list.map((r) => (
+            <tr key={r.key} className={"border-t border-slate-100 " + (r.own ? "bg-brand-50 font-semibold" : "")}>
+              <th scope="row" className={cell + " whitespace-nowrap text-left font-medium text-ink"}>{r.label}</th>
+              <td className={cell + " whitespace-nowrap text-right tabular-nums text-ink"}>{fcfa(r.median)}</td>
+              <td className={cell + " text-right tabular-nums text-muted"}>{r.count.toLocaleString("fr-FR")}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+  return (
+    <section className="mt-10">
+      <h2 className="font-display text-2xl font-bold text-ink">{ins.tx === "sale" ? "Prix" : "Loyers"} : {title.charAt(0).toLowerCase() + title.slice(1)}</h2>
+      <div className="mt-5 grid gap-8 lg:grid-cols-2">
+        {beds.length >= 2 ? (
+          <div className="min-w-0">
+            <h3 className="font-semibold text-ink">Selon le nombre de chambres</h3>
+            {rows(beds.map((b) => ({ key: String(b.bedrooms), label: b.bedrooms >= 4 ? "4 chambres et plus" : `${b.bedrooms} chambre${b.bedrooms > 1 ? "s" : ""}`, count: b.count, median: b.median! })), "Logement")}
+          </div>
+        ) : null}
+        {others.length >= 2 ? (
+          <div className="min-w-0">
+            <h3 className="font-semibold text-ink">Comparé aux autres quartiers et villes</h3>
+            {rows([
+              ...(ins.median && ins.zone.level !== "pays" ? [{ key: ins.zone.slug, label: ins.zone.name, count: ins.count, median: ins.median, own: true }] : []),
+              ...others.map((c) => ({ key: c.zone, label: c.slug ? <Link href={`/${c.slug}`} className="text-brand-800 hover:underline">{c.name}</Link> : c.name, count: c.count, median: c.median! })),
+            ], "Lieu")}
+          </div>
+        ) : null}
+      </div>
+      <p className="mt-3 text-sm text-muted">Prix demandés dans les annonces en ligne sur Moboo.ci. Médiane : la moitié des biens coûte moins, l’autre moitié coûte plus.</p>
+    </section>
   );
 }
 

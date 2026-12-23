@@ -1,0 +1,37 @@
+// Liens de l'accueil vers les pages de quartier : node --test tests/quarter-links.test.mjs
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { test } from "node:test";
+
+const ts = createRequire(import.meta.url)("typescript");
+const src = ts.transpileModule(readFileSync(new URL("../lib/quarter-links.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText;
+const { distinctPlaces, quarterColumns, placeHubs, placeSlug } = await import(`data:text/javascript;base64,${Buffer.from(src).toString("base64")}`);
+
+const gen = (slug, tx, type, zone, n, more = {}) => ({ slug, kind: "landing", title: `T ${slug}`, noindex: false, source: "generator", listingCount: n, genMeta: { tx, type, zone, zoneName: zone, level: "commune", mod: null, ...more } });
+
+test("les quartiers les plus fournis d'abord, sans pages nationales, filtrées, vides ou cachées", () => {
+  const links = [
+    gen("location/appartement/angre", "rent", "appartement", "angre", 124), gen("location/appartement/cocody", "rent", "appartement", "cocody", 346),
+    gen("location/appartement/cote-divoire", "rent", "appartement", "cote-divoire", 900, { level: "pays" }),
+    gen("location/appartement/cocody/pas-cher", "rent", "appartement", "cocody", 80, { mod: "pas-cher" }),
+    gen("location/appartement/x", "rent", "appartement", "x", 2), { ...gen("location/appartement/y", "rent", "appartement", "y", 50), noindex: true },
+  ];
+  assert.deepEqual(quarterColumns(links).map((c) => [c.title, c.links.map((l) => l.href)]), [["Appartements à louer", ["/location/appartement/cocody", "/location/appartement/angre"]]]);
+});
+test("les anciennes pages du même sujet suivent", () => {
+  const old = { slug: "maisons-a-louer-cocody", kind: "landing", title: "Maisons à louer Cocody", noindex: false, source: "manual", hubLabel: "Maisons à Cocody", hubColumn: "Maisons à louer" };
+  assert.equal(quarterColumns([{ ...old, hubLabel: "Maisons" }, gen("location/villa/angre", "rent", "villa", "angre", 15)])[0].links[1].label, "Maisons à louer Cocody");
+  assert.deepEqual(quarterColumns([old, gen("location/villa/angre", "rent", "villa", "angre", 15)])[0].links.map((l) => l.href), ["/location/villa/angre", "/maisons-a-louer-cocody"]);
+});
+test("vignettes : page du lieu et vrai nombre", () => {
+  const h = placeHubs([gen("immobilier/2-plateaux", "hub", null, "2-plateaux", 30)]);
+  assert.equal(h.get(placeSlug("Deux-Plateaux")).href, "/immobilier/2-plateaux");
+  assert.equal(h.get(placeSlug("Angré")), undefined);
+});
+test("lieux distincts", () => {
+  assert.deepEqual(distinctPlaces([["abidjan", 1], ["riviera", 2], ["riviera-faya", 3], ["faya", 4], ["angre", 5]]).map(([z]) => z), ["riviera", "faya", "angre"]);
+});
+test("ancienne version du serveur (sans nombre d'annonces) : rien, sans erreur", () => {
+  assert.deepEqual(quarterColumns([{ slug: "a", kind: "landing", title: "A", noindex: false }]), []);
+});
