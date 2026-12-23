@@ -214,7 +214,7 @@ export function MagazineSheets({ data, meta, base }: { data: FicheData; meta: Ma
         <div className="mg-info">
           <div><div className="mg-ih">Comment ça marche ?</div><ol><li><b>Scannez</b> le QR code du bien qui vous plaît.</li><li><b>Voyez</b> toutes les photos, la vidéo et le détail sur Moboo.ci.</li><li><b>Contactez</b> l’annonceur ou réservez en ligne.</li></ol>{s.magContact ? <p className="mg-contact">{s.magContact}</p> : null}</div>
           <div><div className="mg-ih">Vous avez un bien ?</div><span className="mg-it">Publiez-le sur Moboo.ci et touchez des milliers de visiteurs.</span><span className="mg-qw"><Qr url={`${base}/publier`} size={17} /></span></div>
-          <div><div className="mg-ih">Moboo.ci partout</div><span className="mg-qw"><Qr url={`${base}/telecharger`} size={17} /></span><span className="mg-it">Annonces, résidences meublées et espaces, sur le site et l’application.</span></div>
+          <div><div className="mg-ih">Moboo.ci partout</div><span className="mg-qw"><Qr url={`${base}/application`} size={17} /></span><span className="mg-it">Annonces, résidences meublées et espaces, sur le site et l’application.</span></div>
         </div>
       ) : null}
     </>,

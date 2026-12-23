@@ -13,7 +13,8 @@ const WP_LIKE = /^\/(bien|property|properties|propriete|listing|agent|agency|age
 // Anciennes pages WordPress à l'adresse exacte (sans sous-pages : « /en-vente/… » est une page du nouveau site).
 const WP_EXACT = /^\/(connexion|politique-de-confidentialite-2|politique-generale-de-protection-des-donnees|privacy|suppression-de-compte|telecharger-application|frequently-asked-questions|biens|compare-properties|recherche-de-propriete|a-louer-2|acheter|en-vente|en-vente-2|vendre|agents|agences|agencies|nos-agents|trouver-un-agent|utilisateurs|mes-proprietes|mes-biens|modifier-le-profil|biens-favoris|saved-search|membership-info|les-factures|select-your-package|creer-une-annonce|publier-une-annonce|soumettre|faire-louer|typography|grid-full-width-4-cols|listings-with-elementor|with-content-bottom|board|en-maintenance|thank-you|remerciement)$/;
 // « /connexion » seul est une ancienne adresse (→ /compte) ; ses sous-pages sont celles du nouveau site.
-const SKIP = /^\/(_next|api|admin|administration|mon-espace|compte)(\/|$)|^\/annonce\/|^\/connexion\//;
+// « /application » : page de l'application Moboo.ci ; une ancienne règle mémorisée l'envoyait vers Moboo Pro.
+const SKIP = /^\/(_next|api|admin|administration|mon-espace|compte)(\/|$)|^\/annonce\/|^\/connexion\/|^\/application\/?$/;
 
 export function normalizePath(raw: string): string {
   let p = raw.split("?")[0];

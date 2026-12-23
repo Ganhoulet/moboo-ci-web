@@ -42,6 +42,11 @@ const nextConfig = {
       ],
     }];
   },
+  // Moboo Pro se télécharge sur son propre site. L'adresse reste valable : l'application
+  // Moboo Pro la partage dans ses invitations d'agents.
+  async redirects() {
+    return [{ source: '/telecharger', destination: 'https://pro.moboo.ci/#dl', permanent: false }];
+  },
   // Après la bascule du domaine moboo.ci (WordPress arrêté) :
   // - l'application Moboo.ci (Houzi) appelle toujours moboo.ci/wp-json/… : ces appels
   //   sont transmis à la passerelle Houzi de l'API, même pour les téléphones qui n'ont
