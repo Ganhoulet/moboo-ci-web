@@ -17,6 +17,9 @@ const COLUMNS: { title: string; tx: string; type: string | null; old?: string }[
   { title: "Résidences meublées", tx: "furnished", type: null, old: "Résidences meublées" },
   { title: "Terrains à vendre", tx: "sale", type: "terrain", old: "Terrains à vendre" },
   { title: "Villas et maisons à vendre", tx: "sale", type: "villa", old: "Maisons à vendre" },
+  { title: "Duplex à louer", tx: "rent", type: "duplex" },
+  { title: "Duplex à vendre", tx: "sale", type: "duplex" },
+  { title: "Immeubles à vendre", tx: "sale", type: "immeuble" },
   { title: "Tout l’immobilier par quartier", tx: "hub", type: null },
 ];
 

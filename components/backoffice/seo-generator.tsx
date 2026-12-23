@@ -13,6 +13,7 @@ const TX = [
 const TYPES = [
   { v: "appartement", l: "Appartement" }, { v: "villa", l: "Villa" }, { v: "maison", l: "Maison" }, { v: "studio", l: "Studio" },
   { v: "terrain", l: "Terrain" }, { v: "bureau", l: "Bureau" }, { v: "magasin", l: "Magasin" },
+  { v: "duplex", l: "Duplex" }, { v: "triplex", l: "Triplex" }, { v: "immeuble", l: "Immeuble" },
 ];
 const MODS = [
   { v: "pas-cher", l: "« pas cher »" }, { v: "1-chambre", l: "1 chambre" }, { v: "2-chambres", l: "2 chambres" },
