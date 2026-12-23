@@ -35,3 +35,7 @@ test("lieux distincts", () => {
 test("ancienne version du serveur (sans nombre d'annonces) : rien, sans erreur", () => {
   assert.deepEqual(quarterColumns([{ slug: "a", kind: "landing", title: "A", noindex: false }]), []);
 });
+test("duplex et immeubles ont leur colonne", () => {
+  const links = ["cocody", "angre"].flatMap((z) => [gen(`vente/duplex/${z}`, "sale", "duplex", z, 34), gen(`location/duplex/${z}`, "rent", "duplex", z, 5), gen(`vente/immeuble/${z}`, "sale", "immeuble", z, 6)]);
+  assert.deepEqual(quarterColumns(links).map((c) => c.title), ["Duplex à louer", "Duplex à vendre", "Immeubles à vendre"]);
+});
