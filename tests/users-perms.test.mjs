@@ -16,6 +16,8 @@ test("les nouveaux droits ouvrent la liste et la fiche", () => {
     assert.equal(canAccess([p], "/admin/utilisateurs/abc"), true, p);
   }
   assert.equal(canAccess(["users.edit"], "/admin/utilisateurs/demo-resi"), false);
+  assert.equal(canAccess(["users.edit"], "/admin/utilisateurs/demo-event"), false);
+  assert.equal(canAccess(["users.manage"], "/admin/utilisateurs/demo-event"), true);
 });
 
 test("lien d’accès : seules Moboo Event et Moboo Pro, avec une adresse fixe", () => {

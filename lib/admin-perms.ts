@@ -13,6 +13,7 @@ const RULES: [string, Permission[] | "any" | "super"][] = [
   ["/admin/securite", "any"],
   ["/admin/profil", "any"],
   ["/admin/utilisateurs/demo-resi", ["users.manage"]],
+  ["/admin/utilisateurs/demo-event", ["users.manage"]],
   ["/admin/utilisateurs/nouveau", ["users.create", "users.manage"]],
   ["/admin/utilisateurs", ["users.view", "users.access", "users.edit", "users.create", "users.assign", "users.manage"]],
   ["/admin/roles", ["roles"]],
