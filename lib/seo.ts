@@ -23,7 +23,9 @@ export interface SeoPage {
 export interface SeoInsights {
   tx: string; type: string | null; mod: string | null; zone: { slug: string; name: string; city: string; level: string };
   count: number; median: number | null; p25: number | null; p75: number | null; agencies: number;
-  bedrooms: { bedrooms: number; count: number }[]; intro: string;
+  bedrooms: { bedrooms: number; count: number; median?: number | null }[]; intro: string;
+  /** Même recherche dans les autres quartiers (nombre d'annonces et prix médian). */
+  compare?: { zone: string; name: string; slug: string | null; count: number; median: number | null }[];
   sameZone: { slug: string; title: string; count: number; tx: string | null }[];
   nearby: { slug: string; title: string; count: number }[];
   hub: string | null;
@@ -44,7 +46,7 @@ export async function getSeoInsights(slug: string): Promise<SeoInsights | null> 
   }
 }
 
-export interface SeoLink { slug: string; kind: string; title: string; hubLabel: string | null; hubTab: string | null; hubColumn: string | null; hubOrder: number; noindex: boolean; updatedAt: string }
+export interface SeoLink { slug: string; kind: string; title: string; hubLabel: string | null; hubTab: string | null; hubColumn: string | null; hubOrder: number; noindex: boolean; updatedAt: string; source?: string | null; listingCount?: number | null; genMeta?: SeoPage["genMeta"] }
 
 export async function getSeoPage(slug: string): Promise<SeoPage | null> {
   try {

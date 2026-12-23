@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getSeoLinks, seoLinkLabel } from "@/lib/seo";
 import { SeoLinks, type LinkTab } from "./seo-links";
+import { distinctPlaces, placeHubs, placeSlug, quarterColumns } from "@/lib/quarter-links";
 import { getCampaigns } from "@/lib/marketing";
 import { SiteBanners } from "@/components/marketing/site-banners";
 import { blockDef, type Section } from "@/lib/page-blocks";
@@ -237,26 +238,30 @@ async function Reservables({ s, edit }: { s: Section; edit?: Edit }) {
   );
 }
 
-function Localities({ s, data, edit }: { s: Section; data: HomeData; edit?: Edit }) {
+async function Localities({ s, data, edit }: { s: Section; data: HomeData; edit?: Edit }) {
   const p: P = s.props;
   const count = Math.min(16, Math.max(3, Number(p.count) || 8));
+  // Page « Immobilier à … » du lieu et son vrai nombre d'annonces ; sinon la recherche.
+  const hubs = placeHubs(await getSeoLinks(true));
+  const best = distinctPlaces(Array.from(hubs.entries())).slice(0, count);
   const items: { name: string; sub: string; image?: string; count?: number }[] = p.mode === "manual" && (p.items as P[])?.length
     ? (p.items as P[]).filter((x) => x.name).map((x) => ({ name: x.name, sub: x.subtitle ?? "", image: x.image, count: data.areas.find((a) => a.label.toLowerCase() === String(x.name).toLowerCase())?.count }))
+    : best.length >= 4 ? best.map(([, h]) => ({ name: h.name, sub: "", count: h.count }))
     : data.areas.slice(0, count).map((a) => ({ name: a.label, sub: a.city, count: a.count }));
   if (!items.length) return null;
   return (
     <Shell s={s} edit={edit}>
       <Head title={p.title} subtitle={p.subtitle} dark={p.background === "brand"} />
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-        {items.map((x) => (
-          <Link key={x.name} href={`/annonces?q=${encodeURIComponent(x.name)}`} className="group flex items-center gap-3 rounded-2xl p-2 transition hover:bg-slate-50">
+        {items.map((x) => ({ ...x, hub: hubs.get(placeSlug(x.name)) })).map((x) => (
+          <Link key={x.name} href={x.hub?.href ?? `/annonces?q=${encodeURIComponent(x.name)}`} className="group flex items-center gap-3 rounded-2xl p-2 transition hover:bg-slate-50">
             {x.image ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={x.image} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
             ) : <span className="grid h-16 w-16 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-100 to-accent-100 font-display text-xl font-black text-brand-800">{x.name.charAt(0)}</span>}
             <span className="min-w-0">
               <span className={"block truncate font-semibold " + (p.background === "brand" ? "text-white" : "text-ink")}>{x.name}</span>
-              <span className={"block truncate text-sm " + (p.background === "brand" ? "text-white/70" : "text-muted")}>{[x.sub, x.count ? `${x.count} annonce${x.count > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ")}</span>
+              <span className={"block truncate text-sm " + (p.background === "brand" ? "text-white/70" : "text-muted")}>{[x.sub, (x.hub?.count ?? x.count) ? `${(x.hub?.count ?? x.count)!.toLocaleString("fr-FR")} annonce${(x.hub?.count ?? x.count)! > 1 ? "s" : ""}` : ""].filter(Boolean).join(" · ")}</span>
             </span>
           </Link>
         ))}
@@ -369,8 +374,11 @@ function Pros({ s, data, edit }: { s: Section; data: HomeData; edit?: Edit }) {
 /** Vrais chiffres de la plateforme (les catégories à zéro sont masquées). */
 async function SeoLinksBlock({ s, edit }: { s: Section; edit?: Edit }) {
   const p: P = s.props;
-  const links = (await getSeoLinks()).filter((l) => l.kind === "landing" && !l.noindex);
-  if (!links.length) return null;
+  // Pages du générateur : seulement les quartiers les plus fournis, dans leur propre onglet.
+  const all = await getSeoLinks(true);
+  const quarters = quarterColumns(all);
+  const links = all.filter((l) => l.kind === "landing" && !l.noindex && l.source !== "generator" && !/\//.test(l.slug));
+  if (!links.length && !quarters.length) return null;
   const list = (v: unknown) => String(v ?? "").split(",").map((x) => x.trim()).filter(Boolean);
   const wantTabs = list(p.tabs), wantCols = list(p.columns);
   const order = (names: string[], want: string[]) => want.length ? want.filter((w) => names.includes(w)) : names;
@@ -383,6 +391,7 @@ async function SeoLinksBlock({ s, edit }: { s: Section; edit?: Edit }) {
     const colNames = order(Array.from(new Set(inTab.map((l) => l.hubColumn || "Autres recherches"))), wantCols);
     return { title: t, columns: colNames.map((c) => ({ title: c, links: inTab.filter((l) => (l.hubColumn || "Autres recherches") === c).map((l) => ({ href: `/${l.slug}`, label: seoLinkLabel(l) })) })).filter((c) => c.links.length) };
   }).filter((t) => t.columns.length);
+  if (quarters.length) tabs.unshift({ title: "Par quartier", columns: quarters });
   if (!tabs.length) return null;
   const centered = p.style === "columns";
   return (
