@@ -87,8 +87,10 @@ export function AwaitingPaymentCard({ b }: { b: AwaitingPayment }) {
 export interface PendingBooking {
   key: string; kind: "stay" | "event"; ref: string; title: string; place: string; start: string; end: string; guests: number;
   amount: number; deposit: number; waitingMinutes: number; urgent: boolean;
-  /** Heure limite de réponse de l'hôte (séjours seulement). */
+  /** Heure limite de réponse de l'hôte. */
   replyBefore?: string | null; overdue?: boolean;
+  /** Espace déjà accepté : l'acompte du client est attendu avant cette heure. */
+  accepted?: boolean; payBefore?: string | null;
   host: { kind: string; id: string | null; name: string | null; phone: string | null; whatsapp: string | null; email?: string | null; phoneFrom?: string | null };
   guest: { name: string; phone: string };
   managerId: string | null; managerName: string | null;
@@ -105,22 +107,23 @@ function ReplyDeadline({ before, overdue, autoCancel }: { before: string; overdu
 }
 
 export interface ExpiredStay {
+  kind?: "stay" | "event";
   id: string; key: string; ref: string; title: string; place: string; start: string; end: string; amount: number;
   host: { name: string | null; phone: string | null }; guest: { name: string; phone: string };
   createdAt: string; cancelledAt: string; managerName: string | null;
   lastAction: { type: string; outcome: string | null; body: string; by: string | null; at: string } | null;
 }
 
-/** Séjour annulé faute de réponse de l'hôte : rappeler le client pour ne pas le perdre. */
+/** Séjour ou espace annulé faute de réponse de l'hôte : rappeler le client pour ne pas le perdre. */
 export function ExpiredStayCard({ b }: { b: ExpiredStay }) {
   const wa = digits(b.guest.phone);
   const first = b.guest.name.split(" ")[0] || "";
-  const waText = encodeURIComponent(`Bonjour${first ? ` ${first}` : ""}, ici l’équipe Moboo.ci. Votre demande pour ${b.title}, du ${b.start} au ${b.end}, n’a pas reçu de réponse de l’hôte à temps. Cherchez-vous toujours un logement ? Nous pouvons vous aider.`);
+  const waText = encodeURIComponent(`Bonjour${first ? ` ${first}` : ""}, ici l’équipe Moboo.ci. Votre demande pour ${b.title}, du ${b.start} au ${b.end}, n’a pas reçu de réponse de l’hôte à temps. Cherchez-vous toujours ${b.kind === "event" ? "un espace" : "un logement"} ? Nous pouvons vous aider.`);
   return (
     <article className="rounded-xl bg-white p-4 ring-1 ring-slate-200" data-booking={b.key}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">Séjour (Moboo Resi) · {b.ref}</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted">{b.kind === "event" ? "Espace (Moboo Event)" : "Séjour (Moboo Resi)"} · {b.ref}</p>
           <p className="font-display text-base font-bold text-ink">{b.title}</p>
           <p className="text-sm text-slate-600">{b.place ? `${b.place} · ` : ""}{b.start} → {b.end} · {fcfa(b.amount)}</p>
         </div>
@@ -186,10 +189,11 @@ export function PendingBookingCard({ b, autoCancel }: { b: PendingBooking; autoC
           <p className="text-sm text-slate-600">{b.place ? `${b.place} · ` : ""}{b.start} → {b.end} · {b.guests} pers. · {fcfa(b.amount)}{b.deposit ? ` (acompte ${fcfa(b.deposit)})` : ""}</p>
         </div>
         <span className={"shrink-0 rounded-full px-3 py-1 text-xs font-bold " + (b.urgent ? "bg-red-600 text-white" : "bg-amber-100 text-amber-900")}>
-          {b.overdue ? "Délai dépassé · " : b.urgent ? "À appeler · " : "En attente · "}{since(b.waitingMinutes)}
+          {b.accepted ? "Acceptée, acompte à régler · " : b.overdue ? "Délai dépassé · " : b.urgent ? "À appeler · " : "En attente · "}{since(b.waitingMinutes)}
         </span>
       </div>
       {b.replyBefore ? <ReplyDeadline before={b.replyBefore} overdue={b.overdue} autoCancel={autoCancel} /> : null}
+      {b.accepted ? <p className="mt-2 rounded-md bg-sky-50 px-3 py-2 text-sm text-sky-900">Le propriétaire a déjà accepté. Appelez le client pour l’acompte{b.payBefore ? <> : sans paiement avant le <b>{whenAbidjan(b.payBefore)}</b>, la réservation est annulée automatiquement</> : null}.</p> : null}
       <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
         <div className="rounded-lg bg-slate-50 p-3">
           <p className="text-xs font-semibold text-muted">Hôte</p>
