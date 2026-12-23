@@ -87,10 +87,57 @@ export function AwaitingPaymentCard({ b }: { b: AwaitingPayment }) {
 export interface PendingBooking {
   key: string; kind: "stay" | "event"; ref: string; title: string; place: string; start: string; end: string; guests: number;
   amount: number; deposit: number; waitingMinutes: number; urgent: boolean;
+  /** Heure limite de réponse de l'hôte (séjours seulement). */
+  replyBefore?: string | null; overdue?: boolean;
   host: { kind: string; id: string | null; name: string | null; phone: string | null; whatsapp: string | null; email?: string | null; phoneFrom?: string | null };
   guest: { name: string; phone: string };
   managerId: string | null; managerName: string | null;
   lastAction: { type: string; outcome: string | null; body: string; by: string | null; at: string } | null;
+}
+
+const whenAbidjan = (d: string) => new Date(d).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Africa/Abidjan" });
+
+/** « Reste 1 h 20 min » avant l'heure limite, ou délai dépassé : à traiter. */
+function ReplyDeadline({ before, overdue, autoCancel }: { before: string; overdue?: boolean; autoCancel?: boolean }) {
+  const left = Math.max(1, Math.round((Date.parse(before) - Date.now()) / 60_000));
+  if (overdue) return <p className="mt-2 rounded-md bg-red-50 px-3 py-2 text-sm font-semibold text-red-800">Délai dépassé, à traiter : l’hôte devait répondre avant le {whenAbidjan(before)}. Appelez-le, puis confirmez ou refusez.</p>;
+  return <p className="mt-2 text-xs text-muted" suppressHydrationWarning>Réponse de l’hôte attendue avant le {whenAbidjan(before)} · <span className="font-semibold text-amber-700" suppressHydrationWarning>reste {since(left)}</span>{autoCancel ? " avant l’annulation automatique" : ""}</p>;
+}
+
+export interface ExpiredStay {
+  id: string; key: string; ref: string; title: string; place: string; start: string; end: string; amount: number;
+  host: { name: string | null; phone: string | null }; guest: { name: string; phone: string };
+  createdAt: string; cancelledAt: string; managerName: string | null;
+  lastAction: { type: string; outcome: string | null; body: string; by: string | null; at: string } | null;
+}
+
+/** Séjour annulé faute de réponse de l'hôte : rappeler le client pour ne pas le perdre. */
+export function ExpiredStayCard({ b }: { b: ExpiredStay }) {
+  const wa = digits(b.guest.phone);
+  const first = b.guest.name.split(" ")[0] || "";
+  const waText = encodeURIComponent(`Bonjour${first ? ` ${first}` : ""}, ici l’équipe Moboo.ci. Votre demande pour ${b.title}, du ${b.start} au ${b.end}, n’a pas reçu de réponse de l’hôte à temps. Cherchez-vous toujours un logement ? Nous pouvons vous aider.`);
+  return (
+    <article className="rounded-xl bg-white p-4 ring-1 ring-slate-200" data-booking={b.key}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted">Séjour (Moboo Resi) · {b.ref}</p>
+          <p className="font-display text-base font-bold text-ink">{b.title}</p>
+          <p className="text-sm text-slate-600">{b.place ? `${b.place} · ` : ""}{b.start} → {b.end} · {fcfa(b.amount)}</p>
+        </div>
+        <span className={"shrink-0 rounded-full px-3 py-1 text-xs font-bold " + (b.lastAction ? "bg-emerald-100 text-emerald-900" : "bg-amber-100 text-amber-900")}>{b.lastAction ? "Recontacté" : "À rappeler"}</span>
+      </div>
+      <p className="mt-2 text-sm text-slate-700">Client : <b>{b.guest.name || "—"}</b> · Hôte : {b.host.name || "—"}{b.host.phone ? ` (${b.host.phone})` : ""}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {b.guest.phone ? <a href={`tel:${b.guest.phone}`} onClick={() => bookingContactAction(b.key, "call", "", "Rappel du client (demande annulée sans réponse)")} className="rounded-full bg-brand-800 px-3 py-1 text-xs font-bold text-white"><Icon name="phone" size={15} className="mr-1 inline-block -mt-0.5" />Appeler {b.guest.phone}</a> : <span className="text-xs text-red-600">Pas de téléphone</span>}
+        {wa ? <a href={`https://wa.me/${wa}?text=${waText}`} target="_blank" rel="noreferrer" onClick={() => bookingContactAction(b.key, "whatsapp", "", "WhatsApp au client (demande annulée sans réponse)")} className="rounded-full bg-[#25D366] px-3 py-1 text-xs font-bold text-white">WhatsApp</a> : null}
+      </div>
+      <p className="mt-2 text-xs text-muted">
+        Demandée le {whenAbidjan(b.createdAt)}, annulée le {whenAbidjan(b.cancelledAt)}
+        {b.managerName ? ` · Account manager : ${b.managerName}` : " · Sans account manager"}
+        {b.lastAction ? ` · ${b.lastAction.body}${b.lastAction.by ? ` — ${b.lastAction.by}` : ""}` : ""}
+      </p>
+    </article>
+  );
 }
 
 const OUTCOME: Record<string, string> = { joint: "Joint", sans_reponse: "Sans réponse", rappeler: "À rappeler", interesse: "Intéressé", pas_interesse: "Pas intéressé", confirme: "Confirmée", refuse: "Refusée" };
@@ -116,7 +163,7 @@ export function AddHostPhone({ orgId }: { orgId: string }) {
 }
 
 /** Carte d'une demande en attente de l'hôte : appeler, noter, confirmer ou refuser pour lui. */
-export function PendingBookingCard({ b }: { b: PendingBooking }) {
+export function PendingBookingCard({ b, autoCancel }: { b: PendingBooking; autoCancel?: boolean }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [mode, setMode] = useState<"" | "confirm" | "decline">("");
@@ -139,9 +186,10 @@ export function PendingBookingCard({ b }: { b: PendingBooking }) {
           <p className="text-sm text-slate-600">{b.place ? `${b.place} · ` : ""}{b.start} → {b.end} · {b.guests} pers. · {fcfa(b.amount)}{b.deposit ? ` (acompte ${fcfa(b.deposit)})` : ""}</p>
         </div>
         <span className={"shrink-0 rounded-full px-3 py-1 text-xs font-bold " + (b.urgent ? "bg-red-600 text-white" : "bg-amber-100 text-amber-900")}>
-          {b.urgent ? "À appeler · " : "En attente · "}{since(b.waitingMinutes)}
+          {b.overdue ? "Délai dépassé · " : b.urgent ? "À appeler · " : "En attente · "}{since(b.waitingMinutes)}
         </span>
       </div>
+      {b.replyBefore ? <ReplyDeadline before={b.replyBefore} overdue={b.overdue} autoCancel={autoCancel} /> : null}
       <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
         <div className="rounded-lg bg-slate-50 p-3">
           <p className="text-xs font-semibold text-muted">Hôte</p>

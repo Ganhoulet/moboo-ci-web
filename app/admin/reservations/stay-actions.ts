@@ -13,7 +13,7 @@ export interface StayDetail {
   formula?: string | null;
   id: string; ref: string; status: string; payMode: "deposit" | "full";
   checkIn: string; checkOut: string; nights: number; persons: number; expectedArrivalTime: string | null;
-  cancellationReason: string | null; replyDeadline: string | null;
+  cancellationReason: string | null; replyDeadline: string | null; autoCancel?: boolean;
   guest: { name: string; phone: string | null; email: string | null };
   beneficiary: { name: string; phone: string | null } | null;
   place: { residenceId: string; name: string; apartment: string | null; commune: string | null; caretaker: { name: string | null; phone: string } | null; caution: number };
