@@ -1,6 +1,7 @@
 // Pages SEO (back-office → Pages SEO) : pages d'atterrissage reprises de
 // l'ancien moboo.ci et réglages SEO des pages existantes. Cache 60 s, vidé à
 // chaque modification dans le back-office.
+import { tidyTitle } from "./title-tidy";
 import { API_URL } from "./api";
 import { relayHeaders } from "./relay";
 
@@ -53,7 +54,9 @@ export async function getSeoPage(slug: string): Promise<SeoPage | null> {
     const r = await fetch(`${API_URL}/site/seo/page?slug=${encodeURIComponent(slug)}`, {
       next: { revalidate: 60, tags: [SEO_TAG] }, headers: { Accept: "application/json", ...relayHeaders(false) },
     });
-    return r.ok ? ((await r.json()) as SeoPage) : null;
+    if (!r.ok) return null;
+    const p = (await r.json()) as SeoPage;
+    return p.kind === "landing" ? { ...p, title: tidyTitle(p.title), hubLabel: tidyTitle(p.hubLabel) } : p;
   } catch {
     return null;
   }
@@ -65,7 +68,7 @@ export async function getSeoLinks(generated = false): Promise<SeoLink[]> {
     const r = await fetch(`${API_URL}/site/seo/links${generated ? "?generated=1" : ""}`, {
       next: { revalidate: 60, tags: [SEO_TAG] }, headers: { Accept: "application/json", ...relayHeaders(false) },
     });
-    return r.ok ? ((await r.json()).items as SeoLink[]) : [];
+    return r.ok ? ((await r.json()).items as SeoLink[]).map((l) => ({ ...l, title: tidyTitle(l.title), hubLabel: tidyTitle(l.hubLabel) })) : [];
   } catch {
     return [];
   }

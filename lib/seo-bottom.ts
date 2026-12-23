@@ -5,6 +5,7 @@
 import { API_URL } from "./api";
 import { relayHeaders } from "./relay";
 import { SEO_TAG } from "./seo";
+import { tidyTitle } from "./title-tidy";
 
 export interface BottomChip { href: string; label: string; count: number | null }
 export interface BottomPart { title: string; text: string }
@@ -77,7 +78,7 @@ export function bottomMeta(h1: string, b: SeoBottom): { title: string; descripti
   const from = b.unit === "night" && b.min ? ` dès ${fcfaText(b.min)} la nuit` : "";
   const title = `${h1}${b.count > 0 ? ` – ${num(b.count)} ${b.unit === "night" ? "logement" : "annonce"}${b.count > 1 ? "s" : ""}${from}` : from} | Moboo`;
   const where = !b.zone || b.zone.level === "pays" ? "en Côte d’Ivoire" : `à ${b.zone.name}`;
-  const lead = b.count > 0 ? `${num(b.count)} ${b.unit === "night" ? "logements" : "annonces"} « ${b.label.toLowerCase()} » ${where} sur Moboo.ci.` : `${b.label} ${where} sur Moboo.ci.`;
+  const lead = b.count > 0 ? `${num(b.count)} ${b.unit === "night" ? "logements" : "annonces"} « ${tidyTitle(b.label).toLowerCase()} » ${where} sur Moboo.ci.` : `${b.label} ${where} sur Moboo.ci.`;
   const word = b.unit === "month" ? "Loyer médian" : "Prix médian";
   const per = b.unit === "month" ? " par mois" : b.unit === "night" ? " la nuit" : "";
   const price = b.median ? ` ${word} : ${fcfaText(b.median)}${per}.` : "";
@@ -87,10 +88,10 @@ export function bottomMeta(h1: string, b: SeoBottom): { title: string; descripti
 }
 
 /** Prix à la nuit d'un lieu (indice des prix de la nuitée) appliqués au bloc d'une page « meublés ». */
-export function withNightPrices(b: SeoBottom, night: { min: number; median: number; p25: number; p75: number } | null, studio?: { median: number } | null): SeoBottom {
+export function withNightPrices(b: SeoBottom, night: { min: number; from?: number; median: number; p25: number; p75: number } | null, studio?: { median: number } | null): SeoBottom {
   if (!night) return b;
   const where = !b.zone || b.zone.level === "pays" ? "en Côte d’Ivoire" : `à ${b.zone.name}`;
   const range = night.p25 < night.p75 ? `, et la moitié des logements se louent entre ${fcfaText(night.p25)} et ${fcfaText(night.p75)}` : "";
   const q = { q: `Quel est le prix d’un appartement meublé ${where} ?`, a: `D’après les prix affichés par les hôtes sur Moboo.ci, la nuit coûte ${fcfaText(night.median)} en prix médian${range}.${studio ? ` Un studio se loue autour de ${fcfaText(studio.median)} la nuit.` : ""} Les premiers prix commencent à ${fcfaText(night.min)}.` };
-  return { ...b, median: night.median, p25: night.p25, p75: night.p75, min: night.min, unit: "night", faq: [q, ...b.faq] };
+  return { ...b, median: night.median, p25: night.p25, p75: night.p75, min: night.from ?? night.min, unit: "night", faq: [q, ...b.faq] };
 }

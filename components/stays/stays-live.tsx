@@ -17,7 +17,7 @@ export async function StaysLive({ zone }: { zone: string }) {
   return (
     <section className="mt-6 rounded-2xl bg-white p-5 ring-1 ring-slate-200 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-display text-xl font-bold text-ink">{tracked ? `Ce soir à ${z.zone.label}` : `Résidences meublées à ${z.zone.label}`}</h2>
+        <h2 className="font-display text-xl font-bold text-ink">{tracked ? `Ce soir à ${z.zone.label}` : `Prix à la nuit à ${z.zone.label}`}</h2>
         <p className="text-xs text-muted">{tracked ? `Calendriers tenus dans Moboo Resi, mis à jour à ${at}` : "Prix affichés par les hôtes"}</p>
       </div>
       <dl className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -40,7 +40,7 @@ export async function StaysLive({ zone }: { zone: string }) {
         <div className="rounded-xl bg-slate-50 p-4">
           <dt className="text-xs uppercase tracking-wide text-muted">Prix médian de la nuitée</dt>
           <dd className="mt-1 font-display text-2xl font-extrabold text-ink">{z.night ? nightly(z.night.median) : "—"}</dd>
-          {z.night ? <p className="text-xs text-muted">{tracked && z.freeTonightFrom ? `dès ${nightly(z.freeTonightFrom)} ce soir` : `dès ${nightly(z.night.min)}`}{z.night.count >= 4 ? ` · la moitié entre ${nightly(z.night.p25)} et ${nightly(z.night.p75)}` : ""}</p> : null}
+          {z.night ? <p className="text-xs text-muted">{tracked && z.freeTonightFrom ? `dès ${nightly(z.freeTonightFrom)} ce soir` : `dès ${nightly(z.night.from ?? z.night.min)}`}{z.night.count >= 4 ? ` · la moitié entre ${nightly(z.night.p25)} et ${nightly(z.night.p75)}` : ""}</p> : null}
         </div>
       </dl>
       {z.market ? (

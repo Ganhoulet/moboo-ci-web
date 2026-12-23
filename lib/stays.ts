@@ -7,7 +7,7 @@ import { API_URL } from "./api";
  */
 
 /** common = prix le plus fréquent (deux en cas d'égalité), commonCount = logements à ce(s) prix. */
-export interface NightStats { count: number; min: number; median: number; p25: number; p75: number; common?: number[]; commonCount?: number }
+export interface NightStats { count: number; min: number; /** Prix « dès », sans les tarifs isolés. */ from?: number; median: number; p25: number; p75: number; common?: number[]; commonCount?: number }
 export interface StayCard {
   id: string; name: string; href: string; quartier: string | null; commune: string | null; city: string; photo: string | null;
   fromPrice: number | null; apartments: number; tracked?: boolean; verified?: boolean; generator?: boolean; freeTonight: number; freeTonightFrom: number | null;

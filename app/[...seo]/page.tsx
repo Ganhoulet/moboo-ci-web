@@ -13,7 +13,7 @@ import { hasMap, layoutFor, zoneSlug } from "@/lib/result-layouts";
 import { getSiteSettings } from "@/lib/settings";
 import type { Property } from "@/lib/property";
 import { bottomMeta, fcfaText, getSeoBottom, withNightPrices, type SeoBottom } from "@/lib/seo-bottom";
-import { getPriceIndex } from "@/lib/stays";
+import { getPriceIndex, getZoneStays } from "@/lib/stays";
 import { SeoBottomBlock, bottomFaq } from "@/components/seo/seo-bottom";
 import { StaysLive } from "@/components/stays/stays-live";
 
@@ -27,7 +27,8 @@ export async function generateMetadata({ params }: { params: { seo: string[] } }
   const [{ branding }, raw] = await Promise.all([getSiteSettings(), getSeoBottom(p.slug)]);
   const b = await furnished(p.filters?.transaction, raw);
   // Texte du bas publié avec « titre automatique » : titre et description avec les vrais chiffres.
-  const auto = b?.text?.autoMeta ? bottomMeta(shortTitle(p.title), { ...b, count: (await pageListings(p)).total || b.count }) : null;
+  // Meublés d'un quartier : aussi sans texte, dès que le prix à la nuit est connu.
+  const auto = b?.text?.autoMeta || (p.source === "generator" && b?.unit === "night" && b.median) ? bottomMeta(shortTitle(p.title), { ...b!, count: (await pageListings(p)).total || b!.count }) : null;
   const title = auto?.title || p.seoTitle || `${p.title} | ${branding.siteName}`;
   const description = auto?.description || p.metaDescription || undefined;
   return {
@@ -181,7 +182,10 @@ async function furnished(tx: string | undefined, b: SeoBottom | null): Promise<S
   const idx = await getPriceIndex();
   if (!idx) return b;
   const row = !b.zone || b.zone.level === "pays" ? { night: idx.national.night, byType: {} as Record<string, { median: number }> } : idx.communes.find((c) => c.slug === b.zone!.slug);
-  return row?.night && row.night.count >= 3 ? withNightPrices(b, row.night, row.byType?.STUDIO?.median ? row.byType.STUDIO : null) : b;
+  if (row?.night && row.night.count >= 3) return withNightPrices(b, row.night, row.byType?.STUDIO?.median ? row.byType.STUDIO : null);
+  // Quartier (Angré, Riviera…) : prix des résidences du lieu, à partir de 5 logements.
+  const night = b.zone && b.zone.level !== "pays" ? (await getZoneStays(b.zone.slug))?.night : null;
+  return night && night.count >= 5 ? withNightPrices(b, night) : b;
 }
 
 const shortTitle = (t: string) => t.replace(/ : prix, annonces et vie de quartier$/, "");
