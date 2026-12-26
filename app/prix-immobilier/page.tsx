@@ -34,7 +34,7 @@ export default async function PricesIndex() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(dataset) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(breadcrumbLd([{ label: "Accueil", href: "/" }, { label: "Prix de l’immobilier" }])) }} />
       <h1 className="font-display text-3xl font-extrabold text-ink sm:text-4xl">Prix de l’immobilier en Côte d’Ivoire en {YEAR}</h1>
-      <p className="mt-2 max-w-3xl text-muted">Loyers et prix de vente médians par commune, calculés sur les annonces réelles publiées sur Moboo.ci (prix aberrants écartés). Cliquez sur une commune pour le détail par type de bien.</p>
+      <p className="mt-2 max-w-3xl text-muted">Loyers et prix de vente médians par commune, calculés sur les annonces réelles publiées sur Moboo.ci (prix aberrants écartés). Une commune apparaît quand elle a assez d’annonces pour un prix fiable. Cliquez sur une commune pour le détail par type de bien.</p>
       {rows.length ? [...byCity].map(([city, list]) => (
         <section key={city} className="mt-8">
           <h2 className="mb-3 font-display text-xl font-bold text-ink">{city}</h2>
