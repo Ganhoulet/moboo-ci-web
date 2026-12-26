@@ -10,6 +10,19 @@ import { editorLists, getTaxonomies } from "@/lib/taxonomies";
 import { draftFromListing } from "@/lib/listing-draft";
 import { getAdminListing, saveAdminListingAction } from "../actions";
 
+/** Vues de l'annonce : visiteurs et robots séparés, ancien cumul à part, et ce que la fiche affiche. */
+function ViewsSplit({ l, mode }: { l: { views?: number; viewsBefore?: number | null; robotViews?: number }; mode?: string }) {
+  const views = l.views ?? 0, robots = l.robotViews ?? 0, before = Math.min(views, l.viewsBefore ?? 0);
+  const n = (x: number) => x.toLocaleString("fr-FR");
+  return (
+    <p className="mt-1 text-sm text-muted">
+      <b className="text-ink">{n(views - before)}</b> visiteur(s) · <b className="text-ink">{n(robots)}</b> robot(s)
+      {before ? <> · <b className="text-ink">{n(before)}</b> avant la séparation (mélangés)</> : null} · total <b className="text-ink">{n(views + robots)}</b>.{" "}
+      Sur la fiche : {mode === "hidden" ? "rien" : mode === "visitors" ? "visiteurs seulement" : "total, robots compris"} (<Link href="/admin/reglages/listing" className="font-semibold text-brand-800 hover:underline">changer</Link>)
+    </p>
+  );
+}
+
 export default async function AdminEditListing({ params, searchParams }: { params: { id: string }; searchParams: { creee?: string } }) {
   const [l, settings, tax] = await Promise.all([getAdminListing(params.id), getSiteSettings(), getTaxonomies()]);
   if (!l) notFound();
@@ -21,7 +34,8 @@ export default async function AdminEditListing({ params, searchParams }: { param
         <div>
           <Link href="/admin/immobilier" className="text-sm font-semibold text-brand-800 hover:underline">← Annonces</Link>
           <h1 className="mt-1 font-display text-2xl font-extrabold text-ink">{l.title}</h1>
-          <p className="text-sm text-muted">Créée le {new Date(l.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })} · {l.views ?? 0} vues</p>
+          <p className="text-sm text-muted">Créée le {new Date(l.createdAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</p>
+          <ViewsSplit l={l} mode={settings.listing.viewsMode} />
         </div>
         {viewHref ? <a href={viewHref} target="_blank" rel="noopener" className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold hover:bg-slate-50">Voir sur le site ↗</a>
           : <span className="rounded-md bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-600">Pas visible sur le site</span>}

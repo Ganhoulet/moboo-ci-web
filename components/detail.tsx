@@ -146,14 +146,14 @@ export function Breadcrumbs({ items }: { items: { label: string; href?: string }
 }
 
 /** Référence + date de mise à jour (comme l'appli). */
-export function DetailMeta({ reference, updatedAt, views }: { reference?: number | string | null; updatedAt?: string; views?: number }) {
+export function DetailMeta({ reference, updatedAt, views }: { reference?: number | string | null; updatedAt?: string; views?: string | null }) {
   const date = updatedAt ? new Date(updatedAt) : null;
   const parts = [
     reference ? `Réf. ${reference}` : null,
     date && !Number.isNaN(date.getTime())
       ? `Mis à jour le ${date.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}`
       : null,
-    views ? `${views.toLocaleString("fr-FR")} vues` : null,
+    views || null,
   ].filter(Boolean);
   if (!parts.length) return null;
   return <p className="text-xs text-muted">{parts.join(" · ")}</p>;

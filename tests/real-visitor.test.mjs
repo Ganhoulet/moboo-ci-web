@@ -6,7 +6,7 @@ import { test } from "node:test";
 
 const ts = createRequire(import.meta.url)("typescript");
 const src = ts.transpileModule(readFileSync(new URL("../lib/real-visitor.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText;
-const { isRobot, publicViews } = await import(`data:text/javascript;base64,${Buffer.from(src).toString("base64")}`);
+const { isRobot, knownRobot, viewsLabel } = await import(`data:text/javascript;base64,${Buffer.from(src).toString("base64")}`);
 
 test("téléphones et ordinateurs comptés", () => {
   for (const ua of [
@@ -26,10 +26,16 @@ test("robots, aperçus et scripts ignorés", () => {
     "Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)",
   ]) assert.equal(isRobot(ua), true, String(ua));
 });
-test("affichage du total : interrupteur et minimum", () => {
-  assert.equal(publicViews(138, { showViews: true, minViews: 50 }), 138);
-  assert.equal(publicViews(49, { showViews: true, minViews: 50 }), undefined);
-  assert.equal(publicViews(50, {}), 50);
-  assert.equal(publicViews(5000, { showViews: false, minViews: 1 }), undefined);
-  assert.equal(publicViews(undefined, {}), undefined);
+test("robots connus reconnus, scripts et téléphones non", () => {
+  assert.equal(knownRobot("Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"), "google");
+  assert.equal(knownRobot("facebookexternalhit/1.1"), "facebook");
+  for (const ua of ["curl/8.4.0", "python-requests/2.31", "Mozilla/5.0 (Linux; Android 13; TECNO KI5k) Chrome/130 Mobile Safari/537.36", null]) assert.equal(knownRobot(ua), null);
+});
+test("affichage : tout, visiteurs seulement ou rien, avec un minimum", () => {
+  const c = { visitors: 60, all: 240 };
+  assert.equal(viewsLabel(c, { viewsMode: "all", minViews: 50 }), "240 consultations, robots compris");
+  assert.equal(viewsLabel(c, { viewsMode: "visitors", minViews: 50 }), "60 vues");
+  assert.equal(viewsLabel(c, { viewsMode: "visitors", minViews: 61 }), null);
+  assert.equal(viewsLabel(c, { viewsMode: "hidden", minViews: 1 }), null);
+  assert.equal(viewsLabel(undefined, {}), null);
 });

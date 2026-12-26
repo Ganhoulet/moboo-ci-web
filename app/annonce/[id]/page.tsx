@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { ListingViewBeacon } from "@/components/stats-beacons";
-import { publicViews } from "@/lib/real-visitor";
+import { viewsLabel } from "@/lib/real-visitor";
 import { LivePartners, LiveSignals } from "@/components/deferred-blocks";
 import { videoLd, SITE_URL } from "@/lib/structured-data";
 import { ReviewsSection } from "@/components/reviews";
@@ -186,7 +186,7 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
     l.bathrooms ? `${l.bathrooms} salle${l.bathrooms > 1 ? "s" : ""} de bain` : null,
     l.surface ? `${l.surface} m²` : null,
   ];
-  const meta = <DetailMeta reference={l.reference} updatedAt={l.updatedAt} views={publicViews(l.views, cfg)} />;
+  const meta = <DetailMeta reference={l.reference} updatedAt={l.updatedAt} views={viewsLabel(l.viewCounts, cfg)} />;
 
   return (
     <div className="container-page py-8 pb-24 lg:pb-8">
