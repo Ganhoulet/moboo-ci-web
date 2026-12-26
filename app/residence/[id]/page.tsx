@@ -3,7 +3,7 @@ import { formulasOf, formulaText } from "@/lib/formulas";
 import { LiveSignals } from "@/components/deferred-blocks";
 import { AdSlot } from "@/components/ad-slot";
 import { zoneKey } from "@/lib/ads";
-import { videoLd } from "@/lib/structured-data";
+import { SITE_URL, videoLd } from "@/lib/structured-data";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -23,7 +23,7 @@ import {
 import { getSiteSettings } from "@/lib/settings";
 import { cancellationPolicy } from "@/lib/booking-policy";
 import { rulesText } from "@/lib/pricing-rules";
-import { img } from "@/lib/img";
+import { img, photoUrl } from "@/lib/img";
 import { canonicalVideoUrl } from "@/lib/video-resolve";
 import { getResidenceCheck } from "@/lib/stays";
 import { getStayReviews } from "@/lib/stay-reviews";
@@ -152,7 +152,8 @@ export default async function ResidencePage({ params, searchParams }: { params: 
           "@type": "LodgingBusiness",
           name: r.name,
           description: r.description ?? undefined,
-          image: photos.slice(0, 5),
+          url: `${SITE_URL}${residencePath(r)}`,
+          image: Array.from(new Set(photos)).slice(0, 5).map((p) => photoUrl(p, SITE_URL)),
           address: { "@type": "PostalAddress", addressLocality: main, addressRegion: city, addressCountry: "CI" },
           priceRange: r.minNightlyPrice ? `${formatXOF(r.minNightlyPrice)} / nuit` : undefined,
           // Confort constaté sur place par un agent Moboo.
@@ -195,6 +196,7 @@ export default async function ResidencePage({ params, searchParams }: { params: 
           </>
         }
         title={r.name}
+        photoAlt={staySeoTitle({ name: r.name, place: main })}
         zone={zone}
         summary={summary}
         price={

@@ -1,6 +1,6 @@
 import { sharePhoto } from "@/lib/share-image";
 import { LiveSignals } from "@/components/deferred-blocks";
-import { videoLd } from "@/lib/structured-data";
+import { SITE_URL, videoLd } from "@/lib/structured-data";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatXOF, getEspace, getEspaceConditions, getEspaceOccupied } from "@/lib/api";
@@ -21,6 +21,7 @@ import {
   KeyFacts, Section, displayName, type Fact,
 } from "@/components/detail";
 import { getSiteSettings } from "@/lib/settings";
+import { photoUrl } from "@/lib/img";
 import { venueSeoTitle } from "@/lib/listing-seo-title";
 import { ESPACE_TYPE_LABEL, fromTarif, isWorkspace, uniteTarif } from "@/lib/espace-types";
 import { regleAnnulation } from "@/lib/espace-durees";
@@ -137,7 +138,8 @@ export default async function EspacePage({ params }: { params: { slug: string } 
           "@type": "EventVenue",
           name: e.nom,
           description: e.description ?? undefined,
-          image: photos.slice(0, 5),
+          url: `${SITE_URL}/espace/${e.slug}`,
+          image: Array.from(new Set(photos)).slice(0, 5).map((p) => photoUrl(p, SITE_URL)),
           maximumAttendeeCapacity: e.capaciteMax,
           address: { "@type": "PostalAddress", addressLocality: e.commune, addressCountry: "CI" },
           // Avis approuvés : étoiles dans Google.
@@ -178,6 +180,7 @@ export default async function EspacePage({ params }: { params: { slug: string } 
           </>
         }
         title={e.nom}
+        photoAlt={venueSeoTitle({ name: e.nom, label: typeLabel, place: e.commune })}
         zone={zone}
         summary={summary}
         price={
