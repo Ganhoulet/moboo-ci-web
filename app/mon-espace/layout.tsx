@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { getSession, displayName, initials } from "@/lib/session";
 import { ADVERTISER_MENU, accountLabel, isAdvertiser, isPublisher } from "@/lib/accounts";
 import { blockedActions, blockedActionsCss, spaceMenu } from "@/lib/member-space";
-import { DashboardDrawer, DashboardSideNav } from "@/components/dashboard-nav";
+import { AccountMenuList, DashboardDrawer, DashboardSideNav, PhoneAccount } from "@/components/dashboard-nav";
 import { FavoritesSync } from "@/components/favorites-sync";
 import { logoutAction } from "@/app/compte/actions";
 import { listMyInquiries, unreadMessages } from "./actions";
@@ -60,24 +60,9 @@ export default async function EspaceLayout({ children }: { children: React.React
   const badges = { ...(newInquiries ? { demandes: newInquiries } : {}), ...(unread ? { messages: unread } : {}), ...(infos ? { infos } : {}) };
   const name = account.companyName && (type === "entreprise" || type === "agent") ? account.companyName : displayName(account);
 
-  // Même contenu pour la barre latérale (bureau) et le panneau « Menu » (téléphone).
-  const sidebar = (
+  // Back-office, aide, déconnexion.
+  const links = (
     <>
-      <div className="rounded-2xl bg-white p-4 shadow-card">
-        <div className="flex items-center gap-3">
-          <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-800 font-bold text-white"><AccountAvatar src={account.avatarUrl} initials={initials(account)} /></span>
-          <div className="min-w-0">
-            <p className="truncate font-display font-bold text-ink">{name}</p>
-            <p className="truncate text-xs text-muted">{accountLabel(account, roleNames(settings))}</p>
-          </div>
-        </div>
-        {publisher && account.username ? (
-          <Link href={`/pro/${account.username}`} className="mt-3 block rounded-lg bg-slate-50 px-3 py-2 text-center text-xs font-semibold text-brand-800 hover:bg-brand-50">
-            Voir ma page publique ↗
-          </Link>
-        ) : null}
-      </div>
-      <DashboardSideNav items={menu} badges={badges} />
       {account.isAdmin ? (
         <Link href="/admin" className="flex items-center gap-3 rounded-xl bg-[#1f2327] px-3 py-2.5 text-sm font-semibold text-white hover:bg-black">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /></svg>
@@ -96,6 +81,54 @@ export default async function EspaceLayout({ children }: { children: React.React
       </form>
     </>
   );
+  // Page « Compte » du téléphone : photo, coordonnées, puis toutes les rubriques.
+  const place = [account.commune, account.city].filter(Boolean).filter((v, i, xs) => xs.indexOf(v) === i).join(", ");
+  const phoneProfile = (
+    <div className="space-y-4">
+      <section className="rounded-2xl bg-white p-5 shadow-card">
+        <div className="flex items-center gap-4">
+          <span className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-800 text-2xl font-bold text-white"><AccountAvatar src={account.avatarUrl} initials={initials(account)} /></span>
+          <div className="min-w-0">
+            <h1 className="break-words font-display text-xl font-extrabold leading-tight text-ink">{name || "Mon compte"}</h1>
+            <p className="mt-0.5 text-sm text-muted">{accountLabel(account, roleNames(settings))}</p>
+          </div>
+        </div>
+        <ul className="mt-4 space-y-1 text-sm text-slate-600">
+          {account.phone ? <li>{account.phone}</li> : null}
+          {account.email ? <li className="break-all">{account.email}</li> : null}
+          {place ? <li>{place}</li> : null}
+        </ul>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link href="/mon-espace/profil" className="flex-1 whitespace-nowrap rounded-xl bg-ink px-3 py-2.5 text-center text-sm font-bold text-white">Modifier mon profil</Link>
+          {publisher && account.username ? <Link href={`/pro/${account.username}`} className="flex-1 whitespace-nowrap rounded-xl border border-slate-200 px-3 py-2.5 text-center text-sm font-semibold text-ink">Ma page publique</Link> : null}
+        </div>
+      </section>
+      <AccountMenuList items={menu.filter((i) => i.key !== "profil")} badges={badges} />
+      <div className="space-y-1">{links}</div>
+    </div>
+  );
+
+  // Même contenu pour la barre latérale (bureau) et le panneau « Menu » (téléphone).
+  const sidebar = (
+    <>
+      <div className="rounded-2xl bg-white p-4 shadow-card">
+        <div className="flex items-center gap-3">
+          <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-800 font-bold text-white"><AccountAvatar src={account.avatarUrl} initials={initials(account)} /></span>
+          <div className="min-w-0">
+            <p className="truncate font-display font-bold text-ink">{name}</p>
+            <p className="truncate text-xs text-muted">{accountLabel(account, roleNames(settings))}</p>
+          </div>
+        </div>
+        {publisher && account.username ? (
+          <Link href={`/pro/${account.username}`} className="mt-3 block rounded-lg bg-slate-50 px-3 py-2 text-center text-xs font-semibold text-brand-800 hover:bg-brand-50">
+            Voir ma page publique ↗
+          </Link>
+        ) : null}
+      </div>
+      <DashboardSideNav items={menu} badges={badges} />
+      {links}
+    </>
+  );
 
   return (
     <div className="container-page py-6 lg:py-8">
@@ -112,8 +145,8 @@ export default async function EspaceLayout({ children }: { children: React.React
 
         {/* Contenu */}
         <main className="min-w-0">
-          <div className="mb-5 lg:hidden print:hidden">
-            <DashboardDrawer items={menu} badges={badges}>{sidebar}</DashboardDrawer>
+          <div className="lg:hidden print:hidden">
+            <PhoneAccount menu={<DashboardDrawer items={menu} badges={badges}>{sidebar}</DashboardDrawer>}>{phoneProfile}</PhoneAccount>
           </div>
           {/* Inscription arrivée par le lien d'un ambassadeur : rattachement du compte. */}
           {cookies().get(AMB_COOKIE)?.value ? <AmbassadorClaim /> : null}

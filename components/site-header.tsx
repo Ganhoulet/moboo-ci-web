@@ -45,13 +45,13 @@ function Actions({ settings, tone, mobile }: { settings: SiteSettings; tone: Ton
       ) : null}
       {account ? (
         <Link href="/mon-espace" aria-label="Mon espace"
-          className={"grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full text-sm font-bold transition " + (tone === "dark" ? "bg-white text-brand-900 ring-2 ring-white/70 hover:bg-brand-50" : "bg-brand-800 text-white hover:bg-brand-900")}>
+          className={"header-account grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full text-sm font-bold transition " + (tone === "dark" ? "bg-white text-brand-900 ring-2 ring-white/70 hover:bg-brand-50" : "bg-brand-800 text-white hover:bg-brand-900")}>
           {/* Photo de profil (Mon espace → Profil), sinon les initiales. */}
           <AccountAvatar src={account.avatarUrl} initials={initials(account)} />
         </Link>
       ) : (
         <>
-          <Link href="/compte" aria-label="Se connecter" className={"grid h-10 w-10 place-items-center rounded-full border transition " + ghost}>
+          <Link href="/compte" aria-label="Se connecter" className={"header-account grid h-10 w-10 place-items-center rounded-full border transition " + ghost}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="8" r="4" /><path d="M4 20c0-3.3 3.6-6 8-6s8 2.7 8 6" strokeLinecap="round" /></svg>
           </Link>
         </>

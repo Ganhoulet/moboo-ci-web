@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { DashItem, DashKey } from "@/lib/accounts";
 
@@ -35,7 +35,8 @@ export const DASH_ICONS: Record<DashKey, React.ReactNode> = {
 };
 
 function isActive(pathname: string, href: string) {
-  if (href === "/mon-espace" || href === "/annonceurs/espace") return pathname === href;
+  if (href === "/mon-espace") return pathname === href || pathname === "/mon-espace/tableau";
+  if (href === "/annonceurs/espace") return pathname === href;
   if (href === "/mon-espace/annonces") return pathname === "/mon-espace/annonces" || /^\/mon-espace\/annonces\/(?!nouvelle)/.test(pathname);
   return pathname === href || pathname.startsWith(href + "/");
 }
@@ -110,6 +111,35 @@ export function DashboardDrawer({ items, badges, children, title = "Mon espace" 
         </div>
       </div>
     </>
+  );
+}
+
+/**
+ * Téléphone : sur /mon-espace (onglet « Compte » du menu du bas), la page du compte s'affiche directement,
+ * comme dans une application ; dans les rubriques, le bouton « Menu » habituel.
+ */
+export function PhoneAccount({ menu, children }: { menu: React.ReactNode; children: React.ReactNode }) {
+  const pathname = usePathname();
+  const welcome = useSearchParams().get("bienvenue");
+  return pathname === "/mon-espace" && !welcome ? <>{children}</> : <div className="mb-5">{menu}</div>;
+}
+
+/** Rubriques de l'espace membre en liste, pour la page « Compte » du téléphone. */
+export function AccountMenuList({ items, badges }: { items: DashItem[]; badges?: Partial<Record<DashKey, number>> }) {
+  return (
+    <nav aria-label="Mon espace" className="divide-y divide-slate-100 overflow-hidden rounded-2xl bg-white shadow-card">
+      {items.map((it) => {
+        const n = badges?.[it.key];
+        return (
+          <Link key={it.key} href={it.key === "tableau" ? "/mon-espace/tableau" : it.href} className="flex items-center gap-3 px-4 py-3.5 text-[15px] font-semibold text-ink active:bg-slate-50">
+            <span className="text-brand-800">{DASH_ICONS[it.key]}</span>
+            <span className="min-w-0 flex-1 truncate">{it.label}</span>
+            {n ? <span className="rounded-full bg-accent-600 px-2 py-0.5 text-[11px] font-bold text-white">{n}</span> : null}
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="shrink-0 text-slate-400" aria-hidden="true"><path d="m9 6 6 6-6 6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 
