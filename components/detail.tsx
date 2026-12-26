@@ -147,7 +147,8 @@ export function Breadcrumbs({ items }: { items: { label: string; href?: string }
 
 /** Référence + date de mise à jour (comme l'appli), ou de publication si l'annonce n'a pas été modifiée depuis. */
 export function DetailMeta({ reference, updatedAt, createdAt, views }: { reference?: number | string | null; updatedAt?: string; createdAt?: string; views?: string | null }) {
-  const date = updatedAt ? new Date(updatedAt) : null;
+  // Fiche reprise de l'ancien site et jamais modifiée depuis : la date est celle de la reprise (27 et 28/09/2026), on ne l'affiche pas.
+  const date = updatedAt && !(reference && updatedAt < "2026-09-29") ? new Date(updatedAt) : null;
   const parts = [
     reference ? `Réf. ${reference}` : null,
     date && !Number.isNaN(date.getTime())
