@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { formatXOF } from "@/lib/api";
 import { fmtDate } from "@/components/backoffice/ui";
 import {
-  assignMoboociAction, setOrgAccessAction, setOrgCatalogAction, setOrgTermsAction, setProPlanAction, stopMoboociAction,
+  activateOrgAnnualAction, assignMoboociAction, setOrgAccessAction, setOrgCatalogAction, setOrgTermsAction, setProPlanAction, stopMoboociAction,
   type ClientPlans, type OrgPlan,
 } from "@/app/admin/utilisateurs/forfaits-actions";
 
@@ -108,6 +108,39 @@ function ProBlock({ id, d, canEdit }: { id: string; d: ClientPlans; canEdit: boo
   );
 }
 
+/** Durée en cours, dite simplement. */
+const CYCLE: Record<string, string> = { QUARTERLY: "3 mois", SEMESTER: "6 mois", ANNUAL: "1 an" };
+
+/** Forfait 1 an : activé ici, compte par compte. Le client ne le voit pas dans ses choix. */
+function AnnualBlock({ id, o, plans }: { id: string; o: OrgPlan; plans: ClientPlans["catalog"]["resiEvent"] }) {
+  const { pending, run, Msg } = useAct();
+  const paid = plans.filter((p) => p.code !== "DECOUVERTE");
+  const [plan, setPlan] = useState(paid.some((p) => p.code === o.plan) ? o.plan! : paid.find((p) => p.code === "PRO")?.code ?? paid[0]?.code ?? "");
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
+  const chosen = paid.find((p) => p.code === plan);
+  const after = o.state === "ACTIVE" && o.plan === plan && o.endsAt && new Date(o.endsAt) > new Date() ? o.endsAt : null;
+  const total = Number(amount) || 0;
+  if (!paid.length) return null;
+  return (
+    <div className="space-y-2 rounded-md bg-white p-3 ring-1 ring-slate-200">
+      <p className="text-sm font-bold text-ink">Forfait 1 an (offre spéciale)</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <select className="input text-sm" aria-label="Forfait à activer 1 an" value={plan} onChange={(e) => setPlan(e.target.value)}>
+          {paid.map((p) => <option key={p.code} value={p.code}>{p.name}{p.annualPrice ? ` — ${formatXOF(p.annualPrice)}/an` : ""}</option>)}
+        </select>
+        <label className="flex items-center gap-1 text-sm">Montant encaissé <input type="number" min={0} placeholder="0 = offert" className="input w-28 text-sm" value={amount} onChange={(e) => setAmount(e.target.value)} /> F</label>
+        <input className="input min-w-[10rem] flex-1 text-sm" placeholder="Raison (facultatif)" aria-label="Raison" value={note} onChange={(e) => setNote(e.target.value)} />
+        <button className={primary} disabled={pending || !plan}
+          onClick={() => confirm(`Activer ${chosen?.name ?? plan} pour 1 an sur « ${o.name} » (${total ? `${formatXOF(total)} encaissés` : "offert"}) ?`)
+            && run(() => activateOrgAnnualAction(id, o.id, { plan, amount: total, ...(note.trim() ? { note: note.trim() } : {}) }), "Forfait 1 an activé ✓")}>Activer 1 an</button>
+      </div>
+      <p className="text-xs text-muted">{after ? `L’année s’ajoute après le ${fmtDate(after)}.` : "L’année commence aujourd’hui."} Sans renouvellement automatique. Le client choisit lui-même 1, 3 ou 6 mois ; le forfait 1 an s’active seulement ici.</p>
+      <Msg />
+    </div>
+  );
+}
+
 /* ─── Moboo Resi / Event ───────────────────────────────────────────────── */
 function OrgBlock({ id, o, d, canEdit }: { id: string; o: OrgPlan; d: ClientPlans; canEdit: boolean }) {
   const { pending, run, Msg } = useAct();
@@ -123,7 +156,7 @@ function OrgBlock({ id, o, d, canEdit }: { id: string; o: OrgPlan; d: ClientPlan
   return (
     <Section title={`${apps} — ${o.name}`}>
       <p className="flex flex-wrap items-center gap-2 text-sm text-slate-700">
-        Forfait <strong>{o.planName ?? "Pro (essai)"}</strong> <Badge s={st} />
+        Forfait <strong>{o.planName ?? "Pro (essai)"}{o.state === "ACTIVE" && o.cycle && CYCLE[o.cycle] ? ` · ${CYCLE[o.cycle]}` : ""}</strong> <Badge s={st} />
         {o.endsAt ? <span>jusqu’au {fmtDate(o.endsAt)}{o.inGrace ? " (délai de grâce)" : ""}</span> : null}
         {o.customPrice ? <span>· prix spécial {formatXOF(o.customPrice)}/mois</span> : o.discountPercent ? <span>· remise {o.discountPercent} %</span> : null}
       </p>
@@ -155,6 +188,7 @@ function OrgBlock({ id, o, d, canEdit }: { id: string; o: OrgPlan; d: ClientPlan
               onClick={() => run(() => setOrgAccessAction(id, o.id, { ...(plan ? { plan } : {}), ...(until ? { until } : Number(days) ? { days: Number(days) } : {}) }), "Forfait mis à jour ✓")}>Appliquer</button>
           </div>
           <p className="text-xs text-muted">Jours positifs = prolonger, négatifs = raccourcir. Sans durée, un nouveau forfait court jusqu’à l’échéance actuelle (ou 30 jours).</p>
+          <AnnualBlock id={id} o={o} plans={plans} />
           <div className="flex flex-wrap items-center gap-2 border-t border-slate-200 pt-2">
             <label className="flex items-center gap-1 text-sm">Prix spécial <input type="number" min={0} placeholder="aucun" className="input w-24 text-sm" value={price} onChange={(e) => setPrice(e.target.value)} /> F/mois</label>
             <label className="flex items-center gap-1 text-sm">ou remise <input type="number" min={0} max={100} placeholder="0" className="input w-16 text-sm" value={disc} onChange={(e) => setDisc(e.target.value)} /> %</label>
