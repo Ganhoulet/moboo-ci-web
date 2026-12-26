@@ -75,25 +75,22 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
   }
   // Arrivée depuis une annonce sponsorisée : clic compté pour l'annonceur.
   if (searchParams?.sp) trackAdClick("boost", searchParams.sp);
-  const [partners, signals, market, ownerConfirm] = await Promise.all([getZonePartners(l.id), getSignals("listing", l.id), isOn("prix.repere-fiche").then((on) => (on ? getMarketEstimate(l.id) : null)), getOwnerConfirmPublic()]);
+  // Tout ce qui ne dépend pas d'une autre lecture part en même temps.
+  const [partners, signals, market, ownerConfirm, links, settings, tax, similar] = await Promise.all([getZonePartners(l.id), getSignals("listing", l.id), isOn("prix.repere-fiche").then((on) => (on ? getMarketEstimate(l.id) : null)), getOwnerConfirmPublic(),
+    l.listingKind === "event" ? [] : getSeoLinks(true), getSiteSettings(), getTaxonomies(),
+    getSiteSettings().then((s) => (s.listing.showSimilar
+      ? similarListings({ city: l.city, transaction: l.transaction, excludeId: l.id, limit: s.listing.similarCount }).catch(() => [])
+      : [])),
+  ]);
 
   // Pages de quartier du même bien : fil d'Ariane et « Continuer la recherche ».
-  const related = relatedPages({ ...l, furnished: l.listingKind === "furnished" }, l.listingKind === "event" ? [] : await getSeoLinks(true));
+  const related = relatedPages({ ...l, furnished: l.listingKind === "furnished" }, links);
   const zone = [l.quartier, l.commune, l.city].filter(Boolean).join(", ") || "Côte d'Ivoire";
   // Numéro WhatsApp au format international (premier numéro si le champ en contient deux).
   const phoneDigits = waNumber((co ? co.whatsapp || co.phone : null) || l.agent?.whatsapp || l.agent?.phone || l.contactPhone || l.owner?.whatsapp || l.owner?.phone) ?? "";
   // Sections affichées, extrait, biens similaires : back-office → Détails de la propriété.
-  const { listing: cfg, general, print, moderation, forms, reviews: reviewsCfg, bookingWidget } = await getSiteSettings();
-  const tax = await getTaxonomies();
+  const { listing: cfg, general, print, moderation, forms, reviews: reviewsCfg, bookingWidget } = settings;
   const TYPE = (slug: string) => typeLabel(tax, slug);
-  const similar = cfg.showSimilar
-    ? await similarListings({
-        city: l.city,
-        transaction: l.transaction,
-        excludeId: l.id,
-        limit: cfg.similarCount,
-      }).catch(() => [])
-    : [];
 
   const specs: Fact[] = [
     { icon: I.home, label: "Type", value: TYPE(l.propertyType) },

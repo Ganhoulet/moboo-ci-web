@@ -16,11 +16,11 @@ export function AppStoreBadges({ config, source, size = "md", className = "" }: 
   const h = size === "sm" ? "h-10" : "h-12";
   const play = (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src="/badges/google-play-fr.png" alt="Disponible sur Google Play" className={`${h} w-auto`} width={646} height={192} />
+    <img src="/badges/google-play-fr.png" alt="Disponible sur Google Play" className={`${h} w-auto`} width={646} height={192} loading="lazy" />
   );
   const apple = (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src="/badges/app-store.svg" alt="Télécharger dans l’App Store" className={`${h} w-auto`} width={120} height={40} />
+    <img src="/badges/app-store.svg" alt="Télécharger dans l’App Store" className={`${h} w-auto`} width={120} height={40} loading="lazy" />
   );
   return (
     <div className={`flex flex-wrap items-center gap-3 ${className}`}>

@@ -5,7 +5,7 @@ import { FavoriteButton } from "./favorite-button";
 import { imgProps } from "@/lib/img";
 import { CardRating } from "./card-rating";
 
-export function PropertyCard({ p }: { p: Property }) {
+export function PropertyCard({ p, eager }: { p: Property; /** Première photo de la page : chargée tout de suite. */ eager?: boolean }) {
   return (
     <Link href={p.href} className="group block">
       <article className={"overflow-hidden rounded-2xl bg-white shadow-card transition duration-200 hover:-translate-y-1 hover:shadow-card-hover" + (p.showcase ? " ring-2 ring-accent-500" : "")}>
@@ -16,7 +16,8 @@ export function PropertyCard({ p }: { p: Property }) {
             <img
               {...imgProps(p.image, { width: 480, sizes: "(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 100vw" })}
               alt={p.title}
-              loading="lazy"
+              loading={eager ? "eager" : "lazy"}
+              fetchPriority={eager ? "high" : undefined}
               decoding="async"
               className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
             />
