@@ -4,7 +4,10 @@ import { absUrl, breadcrumbLd } from "@/lib/structured-data";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSeoInsights, getSeoLinks, getSeoPage, searchHref, seoLinkLabel, type SeoInsights, type SeoPage } from "@/lib/seo";
-import { getPriceCommunes } from "@/lib/prices";
+import { fcfa as money, getLandM2, getPriceCommunes } from "@/lib/prices";
+import { tidyTitle } from "@/lib/title-tidy";
+import { isIn, localFirst } from "@/lib/city-pages";
+import { PropertyCard } from "@/components/property-card";
 import { getZones } from "@/lib/pro-reviews";
 import { espacesPage, listListingsPage, residencesPage } from "@/lib/property";
 import { ResultsView } from "@/components/results-view";
@@ -30,7 +33,11 @@ export async function generateMetadata({ params }: { params: { seo: string[] } }
   // Meublés d'un quartier : aussi sans texte, dès que le prix à la nuit est connu.
   const auto = b?.text?.autoMeta || (p.source === "generator" && b?.unit === "night" && b.median) ? bottomMeta(shortTitle(p.title), { ...b!, count: (await pageListings(p)).total || b!.count }) : null;
   const title = auto?.title || p.seoTitle || `${p.title} | ${branding.siteName}`;
-  const description = auto?.description || p.metaDescription || undefined;
+  // Terrains : le prix au m² du lieu, ce que cherchent les acheteurs.
+  const land = await landOf(p.filters, b?.zone?.slug);
+  const perM2 = land ? ` Prix du m² : autour de ${money(land.median)}.` : "";
+  const base = auto?.description || p.metaDescription || undefined;
+  const description = base && perM2 && base.length + perM2.length <= 230 ? `${base}${perM2}` : base;
   return {
     title: { absolute: title },
     description,
@@ -54,6 +61,8 @@ export default async function SeoLandingPage({ params }: { params: { seo: string
 
   const f = page.filters ?? {};
   const { items, total } = await pageListings(page);
+  const zoneSlugOf = bottom?.zone?.slug ?? ins?.zone?.slug;
+  const [land, near] = await Promise.all([landOf(f, zoneSlugOf), total ? null : alternatives(page)]);
 
   // Modèle d'affichage : celui de cette page SEO, sinon de la zone, sinon de l'onglet.
   const tpl = await layoutFor([`seo:${page.slug}`, f.q ? `zone:${zoneSlug(f.q)}` : null, `search:${f.transaction ?? "all"}`]);
@@ -124,6 +133,12 @@ export default async function SeoLandingPage({ params }: { params: { seo: string
           <Link href={more} className="btn-primary mt-4 inline-flex bg-ink hover:bg-black">Voir la recherche</Link>
         </div>
       )}
+      {near?.items.length ? (
+        <section className="mt-10">
+          <h2 className="font-display text-xl font-bold text-ink">{near.title}</h2>
+          <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">{near.items.map((p) => <PropertyCard key={p.id} p={p} />)}</div>
+        </section>
+      ) : null}
       {total > items.length ? (
         <div className="mt-8 text-center">
           <Link href={more} className="inline-flex rounded-full bg-ink px-6 py-3 text-sm font-semibold text-white hover:bg-black">Voir les {total.toLocaleString("fr-FR")} annonces</Link>
@@ -132,6 +147,12 @@ export default async function SeoLandingPage({ params }: { params: { seo: string
 
       {/* Chiffres sous les annonces : d'abord la liste, ensuite les repères de prix. */}
       {ins ? <div className="mt-12"><GenFacts ins={ins} slug={page.slug} /><PriceTables ins={ins} title={shortTitle(page.title)} /></div> : null}
+      {land ? (
+        <section className="mt-10 rounded-xl bg-white p-5 ring-1 ring-slate-200">
+          <h2 className="font-display text-xl font-bold text-ink">Prix du terrain au m² à {land.zone}</h2>
+          <p className="mt-2 text-sm text-muted"><strong className="text-ink">{money(land.median)} le m²</strong> en prix médian ; la moitié des terrains entre {money(land.p25)} et {money(land.p75)}, sur {land.count} annonces. <Link href="/prix-au-m2" className="font-semibold text-brand-700 hover:underline">Comparer les communes</Link></p>
+        </section>
+      ) : null}
       {/* Meublés : chiffres du soir tirés de Moboo Resi (libres ce soir, prix réels, repères). */}
       {f.transaction === "furnished" && (zone?.slug || f.q) ? <StaysLive zone={zone?.slug ?? zoneSlug(String(f.q))} /> : null}
 
@@ -160,19 +181,41 @@ export default async function SeoLandingPage({ params }: { params: { seo: string
 /** Annonces de la page (mêmes appels dans les métadonnées et la page : une seule requête). */
 async function pageListings(page: SeoPage): Promise<{ items: Property[]; total: number }> {
   const f = page.filters ?? {};
+  // Anciennes pages réglées sur 9 : au moins 18. Lieu précisé : on lit plus large pour mettre ses annonces en premier.
+  const show = Math.max(page.perPage || 0, 18);
   try {
     const res = f.transaction === "furnished"
-      ? await residencesPage({ q: f.q, perPage: page.perPage, priceMax: f.priceMax })
+      ? await residencesPage({ q: f.q, perPage: show, priceMax: f.priceMax })
       : f.transaction === "event"
-        ? await espacesPage({ q: f.q, perPage: page.perPage, priceMax: f.priceMax })
+        ? await espacesPage({ q: f.q, perPage: show, priceMax: f.priceMax })
         : await listListingsPage({
             transaction: f.transaction === "rent" || f.transaction === "sale" ? f.transaction : undefined,
             propertyType: f.propertyType, q: f.q, priceMin: f.priceMin, priceMax: f.priceMax, bedrooms: f.bedrooms,
-            perPage: page.perPage, sort: page.sort ?? undefined,
+            perPage: f.q && !page.sort ? Math.max(show, 48) : show, sort: page.sort ?? undefined,
           });
-    return { items: res.items, total: res.total };
+    return { items: (page.sort ? res.items : localFirst(res.items, f.q)).slice(0, show), total: res.total };
   } catch {
     return { items: [], total: 0 }; // annonces indisponibles : la page et son texte restent affichés
+  }
+}
+
+/** Terrains à vendre d'un lieu : son prix au m² (null sans assez d'annonces). */
+async function landOf(f: SeoPage["filters"] | null | undefined, zone: string | undefined) {
+  if (f?.transaction !== "sale" || f.propertyType !== "terrain" || !zone) return null;
+  return (await getLandM2())?.items.find((x) => x.slug === zone) ?? null;
+}
+
+/** Page sans annonce : autres biens du même lieu, sinon le même type de bien dans tout le pays. */
+async function alternatives(page: SeoPage): Promise<{ title: string; items: Property[] } | null> {
+  const f = page.filters ?? {};
+  if (!f.q || (f.transaction !== "rent" && f.transaction !== "sale" && f.transaction !== "furnished")) return null;
+  try {
+    const here = (await listListingsPage({ q: f.q, listingKind: "classic", perPage: 48 })).items.filter((p) => isIn(p, f.q!)).slice(0, 8);
+    if (here.length >= 2) return { title: `Autres annonces à ${tidyTitle(f.q)}`, items: here };
+    if (f.transaction === "furnished") return { title: "Meublés ailleurs en Côte d’Ivoire", items: (await residencesPage({ perPage: 8 })).items };
+    return { title: `${f.transaction === "rent" ? "À louer" : "À vendre"} ailleurs en Côte d’Ivoire`, items: (await listListingsPage({ transaction: f.transaction, propertyType: f.propertyType, listingKind: "classic", perPage: 8 })).items };
+  } catch {
+    return null;
   }
 }
 

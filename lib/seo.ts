@@ -56,7 +56,7 @@ export async function getSeoPage(slug: string): Promise<SeoPage | null> {
     });
     if (!r.ok) return null;
     const p = (await r.json()) as SeoPage;
-    return p.kind === "landing" ? { ...p, title: tidyTitle(p.title), hubLabel: tidyTitle(p.hubLabel) } : p;
+    return p.kind === "landing" ? { ...p, title: tidyTitle(p.title), seoTitle: tidyTitle(p.seoTitle), hubLabel: tidyTitle(p.hubLabel) } : p;
   } catch {
     return null;
   }
