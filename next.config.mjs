@@ -45,7 +45,11 @@ const nextConfig = {
   // Moboo Pro se télécharge sur son propre site. L'adresse reste valable : l'application
   // Moboo Pro la partage dans ses invitations d'agents.
   async redirects() {
-    return [{ source: '/telecharger', destination: 'https://pro.moboo.ci/#dl', permanent: false }];
+    return [
+      { source: '/telecharger', destination: 'https://pro.moboo.ci/#dl', permanent: false },
+      // Invitations d'équipe Moboo Resi déjà envoyées par WhatsApp avec l'adresse moboo.ci.
+      { source: '/invite/:token', destination: 'https://resi.moboo.ci/invite/:token', permanent: false },
+    ];
   },
   // Après la bascule du domaine moboo.ci (WordPress arrêté) :
   // - l'application Moboo.ci (Houzi) appelle toujours moboo.ci/wp-json/… : ces appels
