@@ -130,6 +130,8 @@ export interface EspaceDetail extends Espace {
 
 /** Annonce classique (à louer / à vendre) — feed public /marketplace/properties. */
 export interface ListingItem {
+  /** Copie d'une autre annonce du même annonceur (celle gardée dans les listes). */
+  copyOf?: { id: string; title: string; transaction: "rent" | "sale"; listingKind?: string; quartier?: string | null; commune?: string | null; city: string } | null;
   /** Adresse de partage (/annonce/<slug>, comme WordPress). */
   slug?: string | null;
   /** Label « Bien vérifié Moboo » (visite de contrôle faite, encore valable). */

@@ -62,7 +62,8 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
   return {
     title: seoTitle,
     description,
-    alternates: { canonical: listingPath(l) },
+    // Même bien publié deux fois par le même annonceur : Google ne retient que l'annonce gardée.
+    alternates: { canonical: listingPath(l.copyOf ?? l) },
     openGraph: { title: seoTitle, description, url: listingPath(l), images: sharePhoto(l.photos, seoTitle) },
   };
 }
