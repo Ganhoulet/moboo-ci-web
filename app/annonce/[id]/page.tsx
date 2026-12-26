@@ -32,7 +32,8 @@ import { getProReviews } from "@/lib/pro-reviews";
 import { waMessage, waNumber } from "@/lib/whatsapp";
 import { customDisplay, parseListingForm } from "@/lib/listing-form";
 import { CustomSections } from "@/components/listing-custom-sections";
-import { listingSeoDescription, listingSeoTitle } from "@/lib/listing-seo-title";
+import { photoUrl } from "@/lib/img";
+import { listingSeoDescription, listingSeoTitle, priceOk } from "@/lib/listing-seo-title";
 import { relatedPages } from "@/lib/listing-links";
 import { getSeoLinks } from "@/lib/seo";
 import { RelatedSearches } from "@/components/related-searches";
@@ -121,7 +122,7 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
   if (dt.garageSize) specs.push({ icon: I.car, label: "Taille du garage", value: dt.garageSize });
   if (l.yearBuilt != null && l.yearBuilt > 0) specs.push({ icon: I.cal, label: "Année", value: String(l.yearBuilt) });
 
-  if (l.transaction === "sale" && l.surface && l.price > 0 && l.propertyType === "terrain") {
+  if (l.transaction === "sale" && l.surface && l.price / l.surface >= 100 && l.propertyType === "terrain") {
     specs.push({ icon: I.tag, label: "Prix au m²", value: formatXOF(l.price / l.surface) });
   }
   const features = l.features ?? [];
@@ -198,7 +199,8 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
     l.bathrooms ? `${l.bathrooms} salle${l.bathrooms > 1 ? "s" : ""} de bain` : null,
     l.surface ? `${l.surface} m²` : null,
   ];
-  const meta = <DetailMeta reference={l.reference} updatedAt={l.updatedAt} views={viewsLabel(l.viewCounts, cfg)} />;
+  // Annonce reprise de l'ancien site (référence) : `createdAt` est le jour de la reprise, pas celui de la publication.
+  const meta = <DetailMeta reference={l.reference} updatedAt={l.reference && l.updatedAt === l.createdAt ? undefined : l.updatedAt} createdAt={l.createdAt} views={viewsLabel(l.viewCounts, cfg)} />;
 
   return (
     <div className="container-page py-8 pb-24 lg:pb-8">
@@ -208,14 +210,16 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
           "@type": "RealEstateListing",
           name: l.title,
           description: l.description?.replace(/<[^>]*>|&nbsp;/g, " ").trim() ? l.description : listingSeoDescription(l, formatXOF),
-          image: (l.photos ?? []).slice(0, 5),
-          datePosted: l.createdAt,
-          offers: {
+          url: `${SITE_URL}${path}`,
+          image: (l.photos ?? []).slice(0, 5).map((p) => photoUrl(p, SITE_URL)),
+          ...(l.reference ? {} : { datePosted: l.createdAt }),
+          // Prix manifestement mal saisi (« 800 FCFA ») : affiché sur la page, pas annoncé à Google.
+          ...(priceOk(l.price, l.transaction) ? { offers: {
             "@type": "Offer",
             price: l.price,
             priceCurrency: "XOF",
             businessFunction: l.transaction === "rent" ? "http://purl.org/goodrelations/v1#LeaseOut" : "http://purl.org/goodrelations/v1#Sell",
-          },
+          } } : {}),
           address: { "@type": "PostalAddress", addressLocality: l.commune ?? l.city, addressRegion: l.city, addressCountry: "CI" },
         }}
       />
@@ -251,6 +255,7 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
           </>
         }
         title={l.title}
+        photoAlt={listingSeoTitle(l)}
         zone={zone}
         summary={summary.slice(1)}
         price={
@@ -410,7 +415,7 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
           ) : (
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card">
               <div className="flex flex-wrap items-baseline gap-x-1">{priceView("text-2xl font-extrabold text-ink")}</div>
-              {market ? <MarketPrice e={market} /> : null}
+              {market ? <MarketPrice e={market} compare={priceOk(l.price, l.transaction)} /> : null}
               {/* Coordonnées de l'agent si rattaché, sinon de l'annonceur. */}
               {phoneDigits ? (
                 <div className="mt-4 grid gap-2">

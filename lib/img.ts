@@ -49,3 +49,6 @@ export function imgProps(src: string | null | undefined, opts: { width: number; 
     sizes: opts.sizes,
   };
 }
+
+/** Adresse complète d'une photo pour Google : la même que sur la fiche, à la largeur d'un grand écran. */
+export const photoUrl = (src: string, base: string) => { const u = img(src, 1280); return u.startsWith("/") ? base + u : u; };

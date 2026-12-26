@@ -135,7 +135,7 @@ export function venueSeoTitle(e: { name: string; label: string; place?: string |
 }
 
 /** Prix plausible : « 5 FCFA » ou « 380 FCFA » (faute de saisie, prix au m²) n'est pas annoncé à Google. */
-const priceOk = (price: number, tx: string) => price >= (tx === "rent" ? 5_000 : 500_000);
+export const priceOk = (price: number, tx: string) => price >= (tx === "rent" ? 5_000 : 500_000);
 
 /** Texte de l'annonceur pour Google : sans balises, numéros de téléphone ni adresses e-mail. */
 const excerpt = (s: string) => s.replace(/<[^>]*>/g, " ").replace(/&#8217;|&rsquo;/g, "’").replace(/&nbsp;|&#160;/g, " ").replace(/&amp;|&#0?38;/g, "&").replace(/&#?\w+;/g, " ")
