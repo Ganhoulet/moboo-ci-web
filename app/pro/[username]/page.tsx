@@ -278,10 +278,11 @@ export default async function ProPage({ params }: { params: { username: string }
               </Section>
             ) : null}
 
-            {p.bio || prof?.specialties?.length || summary.about ? (
+            {p.bio?.trim() || prof?.specialties?.length || summary.about ? (
               <Section id="a-propos" title={`À propos de ${isAgency ? p.name : first}`}>
-                {summary.about ? <p className={"max-w-3xl leading-relaxed text-slate-700" + (p.bio ? " mb-4" : "")}>{summary.about}</p> : null}
-                {p.bio ? <p className="max-w-3xl whitespace-pre-line leading-relaxed text-slate-700">{p.bio}</p> : null}
+                {/* La présentation écrite par le pro d'abord ; la phrase tirée de ses annonces ensuite. */}
+                {p.bio?.trim() ? <p className="max-w-3xl whitespace-pre-line leading-relaxed text-slate-700">{p.bio.trim()}</p> : null}
+                {summary.about ? <p className={"max-w-3xl leading-relaxed text-slate-700" + (p.bio?.trim() ? " mt-4" : "")}>{summary.about}</p> : null}
                 {prof?.specialties?.length ? (
                   <div className="mt-6">
                     <p className="mb-2 text-sm font-semibold text-ink">Spécialités</p>
