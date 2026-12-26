@@ -52,6 +52,15 @@ export function nationalColumns(links: QuarterLink[]): QuarterColumn[] {
     .filter((c) => c.links.length);
 }
 
+const OLD_STAYS: [string, string][] = [["appartements-meubles-a-cocody", "Cocody"], ["appartements-meubles-yopougon", "Yopougon"], ["residence-meublee-a-malory", "Marcory"]];
+/** Page « Réserver » : lieux où l'on trouve le plus de meublés. */
+export function stayPages(links: QuarterLink[], max = 12): { href: string; label: string; count: number | null }[] {
+  // Communes dont la page date de l'ancien site (sans compteur dans la liste) : en premier.
+  const old = OLD_STAYS.filter(([slug]) => links.some((l) => l.slug === slug && !l.noindex)).map(([slug, label]) => ({ href: `/${slug}`, label, count: null }));
+  return [...old, ...links.filter(usable).filter((l) => l.genMeta!.tx === "furnished").sort(byCount).slice(0, max)
+    .map((l) => ({ href: `/${l.slug}`, label: l.genMeta!.zoneName ?? short(l.title), count: l.listingCount ?? 0 }))].slice(0, max);
+}
+
 export const placeSlug = (s: string) => {
   const x = String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   return ({ "deux-plateaux": "2-plateaux", "les-deux-plateaux": "2-plateaux", "ii-plateaux": "2-plateaux", bassam: "grand-bassam" } as Record<string, string>)[x] ?? x;

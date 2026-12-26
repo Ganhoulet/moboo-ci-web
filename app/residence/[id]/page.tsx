@@ -27,6 +27,7 @@ import { img } from "@/lib/img";
 import { canonicalVideoUrl } from "@/lib/video-resolve";
 import { getResidenceCheck } from "@/lib/stays";
 import { getStayReviews } from "@/lib/stay-reviews";
+import { stayPlace } from "@/lib/stay-place";
 import { CardRating } from "@/components/card-rating";
 import { StayReviewsSection } from "@/components/stay-reviews/section";
 
@@ -35,11 +36,11 @@ export const revalidate = 60;
 export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
   const r = await getResidence(residenceIdFrom(params.id));
   if (!r) return { title: "Résidence" };
-  const zone = [r.quartier, r.commune, r.city].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(", ");
+  const { zone, main } = stayPlace(r);
   const price = r.minNightlyPrice ? ` dès ${formatXOF(r.minNightlyPrice)} / nuit` : "";
   // Nom saisi en minuscules ou en capitales : forme lisible pour Google.
   const name = r.name === r.name.toLowerCase() || r.name === r.name.toUpperCase() ? r.name.charAt(0).toUpperCase() + r.name.slice(1).toLowerCase() : r.name;
-  const title = `${name} – Meublé à ${r.commune || r.city}${price}`;
+  const title = `${name} – Meublé à ${main}${price}`;
   const description = `${name} : résidence meublée à ${zone}${price}${r.apartmentsCount > 1 ? `, ${r.apartmentsCount} logements` : ""}. Photos, disponibilités et réservation en ligne sur Moboo.ci, acompte sécurisé.`;
   return {
     title,
@@ -64,7 +65,7 @@ export default async function ResidencePage({ params, searchParams }: { params: 
   const dates = { checkIn: searchParams?.checkIn, checkOut: searchParams?.checkOut };
   const signals = await getSignals("residence", r.id, dates);
 
-  const zone = [r.quartier, r.commune, r.city].filter(Boolean).join(", ") || "Côte d'Ivoire";
+  const { zone, main, city } = stayPlace(r);
   const apts = r.apartments ?? [];
   const photos = [...(r.photos ?? []), ...apts.flatMap((a) => a.photos ?? [])];
 
@@ -147,7 +148,7 @@ export default async function ResidencePage({ params, searchParams }: { params: 
           name: r.name,
           description: r.description ?? undefined,
           image: photos.slice(0, 5),
-          address: { "@type": "PostalAddress", addressLocality: r.commune ?? r.city, addressRegion: r.city, addressCountry: "CI" },
+          address: { "@type": "PostalAddress", addressLocality: main, addressRegion: city, addressCountry: "CI" },
           priceRange: r.minNightlyPrice ? `${formatXOF(r.minNightlyPrice)} / nuit` : undefined,
           // Confort constaté sur place par un agent Moboo.
           ...(check?.comfort.length ? { amenityFeature: check.comfort.map((c) => ({ "@type": "LocationFeatureSpecification", name: c.label, value: c.good })) } : {}),
@@ -179,7 +180,7 @@ export default async function ResidencePage({ params, searchParams }: { params: 
         breadcrumbs={[
           { label: "Accueil", href: "/" },
           { label: "Meublés", href: "/annonces?transaction=furnished" },
-          ...(r.commune ? [{ label: r.commune, href: `/annonces?transaction=furnished&q=${encodeURIComponent(r.commune)}` }] : []),
+          { label: main, href: `/annonces?transaction=furnished&q=${encodeURIComponent(main)}` },
           { label: r.name },
         ]}
         badges={
