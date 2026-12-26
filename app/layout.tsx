@@ -10,7 +10,7 @@ import { BackToTop, ClientSettings } from "@/components/site-chrome";
 import { Tracking } from "@/components/tracking";
 import { trackingIds, trackingOn } from "@/lib/tracking-config";
 import { getSiteSettings } from "@/lib/settings";
-import { getSession } from "@/lib/session";
+import { getSession, initials } from "@/lib/session";
 import { LiveNotifications } from "@/components/live-notifications";
 import { SearchStrip } from "@/components/search-strip";
 import { getTaxonomies } from "@/lib/taxonomies";
@@ -77,6 +77,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const tracking = trackingIds(settings.tracking);
   // Espace annonceur (moboo.ci/annonceurs) : en-tête et pied de page à part, sans le menu immobilier.
   const advertiser = /^\/annonceurs(\/|$)/.test(headers().get("x-moboo-path") || "");
+  const session = getSession();
+  const tabAccount = session ? { avatarUrl: session.avatarUrl ?? null, initials: initials(session) } : null;
   return (
     <html lang="fr" className={`${inter.variable} ${poppins.variable}`}>
       <body className="min-h-screen font-sans" style={{ ["--container-max" as string]: `${general.containerWidth}px`, ["--m-card" as string]: `${Math.min(95, Math.max(45, Number(header.mobileCardWidth) || 70))}%` }}>
@@ -93,7 +95,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <main>{children}</main>
         {advertiser ? null : <SeoBottom />}
         {advertiser ? <AdvertiserFooter settings={settings} /> : <SiteFooter chrome={chrome} settings={settings} />}
-        {!advertiser && header.mobileBottomBar ? <MobileTabBar items={header.mobileBottomBarItems} style={header.mobileBottomBarStyle} color={header.mobileBottomBarColor} loggedIn={!!getSession()} zones={zonesFrom(header.mobileBottomBarZones, ["home", "results", "pros", "account", "content"])} /> : null}
+        {!advertiser && header.mobileBottomBar ? <MobileTabBar items={header.mobileBottomBarItems} style={header.mobileBottomBarStyle} color={header.mobileBottomBarColor} account={tabAccount} zones={zonesFrom(header.mobileBottomBarZones, ["home", "results", "pros", "account", "content"])} /> : null}
         {general.backToTop ? <BackToTop /> : null}
         {trackingOn(tracking) ? <Suspense fallback={null}><Tracking ids={tracking} text={settings.tracking.consentText} /></Suspense> : null}
         {/* Une information ciblée ouverte passe avant la pop-up marketing (jamais deux fenêtres à la fois). */}

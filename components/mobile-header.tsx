@@ -34,9 +34,9 @@ export function MobileHeader({ settings, menu, actions, account }: { settings: S
   const { header, branding } = settings;
   const color = BG[header.mobileHeaderColor] ?? BG.brand;
   const tone = header.mobileHeaderColor === "white" ? "light" : "dark";
-  // Connecté : la photo reste à côté de la recherche (sinon le profil disparaît dès que la recherche s'affiche).
+  // Connecté : photo à côté de la recherche, seulement là où le menu du bas n'a pas l'onglet « Compte » (cf. MobileTabBar).
   const me = account ? (
-    <Link href="/mon-espace" aria-label="Mon espace" className={"grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full text-xs font-bold " + (tone === "dark" ? "bg-white text-brand-900" : "bg-brand-800 text-white")}>
+    <Link href="/mon-espace" aria-label="Mon espace" className={"header-account grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full text-xs font-bold " + (tone === "dark" ? "bg-white text-brand-900" : "bg-brand-800 text-white")}>
       <AccountAvatar src={account.avatarUrl} initials={account.initials} />
     </Link>
   ) : null;
