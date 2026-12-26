@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { supprimerAction, type Collecte, type EtatSource, type PlateformesData } from "./actions";
-import { Frequence, ImportReleve, Interrupteur, Rafraichir } from "./controls";
+import { Essai, Frequence, ImportReleve, Interrupteur, Rafraichir } from "./controls";
+import { SEG } from "./libelles";
+import { Suivi } from "./suivi";
 
 const dateFr = (iso: string | null, heure = false) => (iso ? new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "long", year: "numeric", ...(heure ? { hour: "2-digit", minute: "2-digit" } : {}), timeZone: "Africa/Abidjan" }) : "—");
 const periodeFr = (p: string | null) => (p ? new Date(`${p}-01T12:00:00Z`).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }) : "—");
@@ -13,7 +15,8 @@ const ETAT: Record<NonNullable<EtatSource> | "aucun", { t: string; c: string }> 
   aucun: { t: "Jamais collectée", c: "bg-slate-50 text-slate-600 ring-slate-200" },
 };
 const STATUT: Record<string, string> = { ok: "Réussie", en_cours: "En cours…", bloquee: "Bloquée", interdite: "Interdite", erreur: "Erreur", vide: "Aucun chiffre" };
-const DECL: Record<Collecte["declencheur"], string> = { auto: "Planifiée", manuel: "Rafraîchir", import: "Import manuel" };
+const DECL: Record<Collecte["declencheur"], string> = { auto: "Planifiée", manuel: "Rafraîchir", import: "Import manuel", essai: "Essai limité" };
+const nb = (n: number | undefined) => (n ?? 0).toLocaleString("fr-FR");
 
 /** Back-office uniquement : ici, et seulement ici, les sources sont nommées. */
 export function PlateformesView({ data }: { data: PlateformesData | null }) {
@@ -51,9 +54,12 @@ export function PlateformesView({ data }: { data: PlateformesData | null }) {
             </p>
           </section>
 
+          <Suivi data={data} />
+
           <section className="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
             <h2 className="mb-1 font-bold text-ink">Sources</h2>
-            <p className="mb-3 text-xs text-muted">Chaque source s’allume à part. Les sites qui interdisent la lecture automatique dans leur robots.txt (immobilier.ci, Afrimalin…) ne sont pas prévus : leurs chiffres peuvent entrer par l’import manuel.</p>
+            <p className="mb-3 text-xs text-muted">Chaque source s’allume à part. Les sites qui interdisent la lecture automatique dans leur robots.txt (immobilier.ci, Afrimalin…) ne sont pas prévus : leurs chiffres peuvent entrer par l’import manuel.
+              {data.regles.pagesEssai ? <> L’<strong>essai limité</strong> lit {data.regles.pagesEssai} pages au plus et montre le résultat dans l’historique, sans l’ajouter aux estimations.</> : null}</p>
             <ul className="divide-y divide-slate-100">
               {data.sources.map((s) => {
                 const e = ETAT[s.etat ?? "aucun"];
@@ -66,6 +72,7 @@ export function PlateformesView({ data }: { data: PlateformesData | null }) {
                       <span className={"inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 " + e.c}>{e.t}</span>
                       <p className="mt-1 text-xs text-muted">{s.points ? `${s.points} chiffres · ${periodeFr(s.periode)}` : "Aucun chiffre"}</p>
                       {s.message ? <p className="mt-1 max-w-sm text-xs text-red-700">{s.message}</p> : null}
+                      {data.regles.pagesEssai ? <Essai source={s.id} nom={s.nom} pages={data.regles.pagesEssai} disabled={data.enCours} /> : null}
                     </div>
                   </li>
                 );
@@ -94,8 +101,8 @@ export function PlateformesView({ data }: { data: PlateformesData | null }) {
             <h2 className="mb-3 font-bold text-ink">Historique des collectes</h2>
             {data.collectes.length === 0 ? <p className="text-sm text-muted">Aucune collecte pour l’instant.</p> : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[720px] text-sm">
-                  <thead className="text-left text-xs uppercase tracking-wide text-slate-500"><tr><th className="py-1.5">Date</th><th className="py-1.5">Source</th><th className="py-1.5">Origine</th><th className="py-1.5">Résultat</th><th className="py-1.5 text-right">Pages</th><th className="py-1.5 text-right">Annonces lues</th><th className="py-1.5 text-right">Chiffres</th><th className="py-1.5 pl-4">Erreurs</th></tr></thead>
+                <table className="w-full min-w-[940px] text-sm [&_td]:pr-3 [&_th]:pr-3">
+                  <thead className="text-left text-xs uppercase tracking-wide text-slate-500"><tr><th className="py-1.5">Date</th><th className="py-1.5">Source</th><th className="py-1.5">Origine</th><th className="py-1.5">Résultat</th><th className="py-1.5 text-right">Pages</th><th className="py-1.5 text-right">Lues</th><th className="py-1.5 text-right">Doublons</th><th className="py-1.5 text-right">Prix absurdes</th><th className="py-1.5 text-right">Retenues</th><th className="py-1.5 text-right">Chiffres</th><th className="py-1.5 pl-4">Erreurs</th></tr></thead>
                   <tbody>
                     {data.collectes.map((c) => (
                       <tr key={c.id} className="border-t border-slate-100 align-top">
@@ -104,9 +111,25 @@ export function PlateformesView({ data }: { data: PlateformesData | null }) {
                         <td className="py-2 text-xs">{DECL[c.declencheur] ?? c.declencheur}</td>
                         <td className={"py-2 text-xs font-semibold " + (c.statut === "ok" ? "text-emerald-700" : c.statut === "en_cours" ? "text-sky-700" : "text-red-700")}>{STATUT[c.statut] ?? c.statut}</td>
                         <td className="py-2 text-right tabular-nums">{c.pages}</td>
-                        <td className="py-2 text-right tabular-nums">{c.annonces.toLocaleString("fr-FR")}</td>
+                        <td className="py-2 text-right tabular-nums">{c.lues ? nb(c.lues) : "—"}</td>
+                        <td className="py-2 text-right tabular-nums">{c.lues ? nb(c.doublons) : "—"}</td>
+                        <td className="py-2 text-right tabular-nums">{c.lues ? nb(c.ecartees) : "—"}</td>
+                        <td className="py-2 text-right tabular-nums">{nb(c.annonces)}</td>
                         <td className="py-2 text-right tabular-nums">{c.points}</td>
-                        <td className="py-2 pl-4 text-xs text-red-700 whitespace-pre-line">{c.erreurs ?? ""}</td>
+                        <td className="py-2 pl-4 text-xs text-red-700 whitespace-pre-line">
+                          {c.erreurs ?? ""}
+                          {c.apercu?.length ? (
+                            <details className="text-ink">
+                              <summary className="cursor-pointer font-semibold text-brand-800">Voir le résultat de l’essai</summary>
+                              <ul className="mt-1 min-w-[260px] space-y-0.5">
+                                {c.apercu.map((a) => (
+                                  <li key={`${a.commune}${a.tx}${a.seg}`}>{a.commune === "*" ? "Toutes communes" : a.commune} · {a.tx === "rent" ? "location" : "vente"} · {SEG[a.seg] ?? a.seg} : <b>{a.median.toLocaleString("fr-FR")} F</b> ({a.count} annonces)</li>
+                                ))}
+                              </ul>
+                              <p className="mt-1 text-muted">Non ajouté aux estimations.</p>
+                            </details>
+                          ) : null}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
