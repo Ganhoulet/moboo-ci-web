@@ -123,6 +123,11 @@ export function ProfileForm({ account: a, publicProfile }: { account: SiteAccoun
             <span className="mb-1 block text-sm font-semibold text-ink">Présentation</span>
             <textarea className="input min-h-[110px]" maxLength={1500} value={f.bio} onChange={(e) => set({ bio: e.target.value })}
               placeholder="Votre activité, vos zones, vos spécialités…" />
+            <span className="mt-1.5 block text-xs text-muted">
+              Dites depuis quand vous exercez, les communes et quartiers que vous connaissez, les biens que vous traitez et les services que vous rendez.
+              Écrivez avec vos propres mots : Google lit ce texte pour proposer votre page à ceux qui cherchent dans vos zones.
+              {f.bio.trim().length < 200 ? " Visez au moins 3 ou 4 phrases." : ""}
+            </span>
           </label>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             {input("whatsapp", "WhatsApp (contact public)", { inputMode: "tel", placeholder: "07 00 00 00 00" })}
