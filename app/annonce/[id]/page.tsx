@@ -30,7 +30,10 @@ import { getProReviews } from "@/lib/pro-reviews";
 import { waMessage, waNumber } from "@/lib/whatsapp";
 import { customDisplay, parseListingForm } from "@/lib/listing-form";
 import { CustomSections } from "@/components/listing-custom-sections";
-import { listingSeoTitle, listingZone } from "@/lib/listing-seo-title";
+import { listingSeoDescription, listingSeoTitle } from "@/lib/listing-seo-title";
+import { relatedPages } from "@/lib/listing-links";
+import { getSeoLinks } from "@/lib/seo";
+import { RelatedSearches } from "@/components/related-searches";
 import { getTaxonomies, typeLabel } from "@/lib/taxonomies";
 import { questionVisite } from "@/lib/champs-reservation";
 import { ListingReservation } from "@/components/listing-reservation";
@@ -42,17 +45,12 @@ import { canonicalVideoUrl } from "@/lib/video-resolve";
 export const revalidate = 60;
 
 const TX_LABEL: Record<string, string> = { rent: "À louer", sale: "À vendre" };
-const TYPE_LABEL: Record<string, string> = {
-  appartement: "Appartement", maison: "Maison", villa: "Villa", studio: "Studio",
-  terrain: "Terrain", bureau: "Bureau", magasin: "Magasin", autre: "Bien",
-};
 
 export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
   const l = await getListing(listingIdFrom(params.id));
   if (!l) return { title: "Annonce" };
-  const zone = listingZone(l);
   const seoTitle = listingSeoTitle(l);
-  const description = `${TYPE_LABEL[l.propertyType] ?? "Bien"} ${l.transaction === "rent" ? "à louer" : "à vendre"} à ${zone} — ${formatXOF(l.price)}${l.transaction === "rent" ? " / mois" : ""}. Contact direct sur Moboo.ci.`;
+  const description = listingSeoDescription(l, formatXOF);
   return {
     title: seoTitle,
     description,
@@ -79,6 +77,8 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
   if (searchParams?.sp) trackAdClick("boost", searchParams.sp);
   const [partners, signals, market, ownerConfirm] = await Promise.all([getZonePartners(l.id), getSignals("listing", l.id), isOn("prix.repere-fiche").then((on) => (on ? getMarketEstimate(l.id) : null)), getOwnerConfirmPublic()]);
 
+  // Pages de quartier du même bien : fil d'Ariane et « Continuer la recherche ».
+  const related = relatedPages({ ...l, furnished: l.listingKind === "furnished" }, l.listingKind === "event" ? [] : await getSeoLinks(true));
   const zone = [l.quartier, l.commune, l.city].filter(Boolean).join(", ") || "Côte d'Ivoire";
   // Numéro WhatsApp au format international (premier numéro si le champ en contient deux).
   const phoneDigits = waNumber((co ? co.whatsapp || co.phone : null) || l.agent?.whatsapp || l.agent?.phone || l.contactPhone || l.owner?.whatsapp || l.owner?.phone) ?? "";
@@ -222,7 +222,7 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
         breadcrumbs={[
           { label: "Accueil", href: "/" },
           { label: txLabel, href: `/annonces?transaction=${l.transaction}` },
-          ...(l.commune ? [{ label: l.commune, href: `/annonces?transaction=${l.transaction}&q=${encodeURIComponent(l.commune)}` }] : []),
+          ...(related.crumb ? [related.crumb] : l.commune ? [{ label: l.commune, href: `/annonces?transaction=${l.transaction}&q=${encodeURIComponent(l.commune)}` }] : []),
           { label: l.title },
         ]}
         badges={
@@ -451,6 +451,8 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
           </div>
         </section>
       ) : null}
+
+      <RelatedSearches links={related.links} />
 
       <MobileContactBar listingId={l.id} coRef={coRef} phone={barPhone} whatsapp={barWhatsapp} waText={waText}
         bar={cfg} price={l.price} transaction={l.transaction} messageHref={cfg.showContactForm ? "#message" : null}

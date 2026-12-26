@@ -27,6 +27,9 @@ import { img } from "@/lib/img";
 import { canonicalVideoUrl } from "@/lib/video-resolve";
 import { getResidenceCheck } from "@/lib/stays";
 import { getStayReviews } from "@/lib/stay-reviews";
+import { relatedPages } from "@/lib/listing-links";
+import { getSeoLinks } from "@/lib/seo";
+import { RelatedSearches } from "@/components/related-searches";
 import { stayPlace } from "@/lib/stay-place";
 import { CardRating } from "@/components/card-rating";
 import { StayReviewsSection } from "@/components/stay-reviews/section";
@@ -66,6 +69,7 @@ export default async function ResidencePage({ params, searchParams }: { params: 
   const signals = await getSignals("residence", r.id, dates);
 
   const { zone, main, city } = stayPlace(r);
+  const related = relatedPages({ transaction: "furnished", furnished: true, title: r.name, quartier: r.quartier, commune: main, city }, await getSeoLinks(true));
   const apts = r.apartments ?? [];
   const photos = [...(r.photos ?? []), ...apts.flatMap((a) => a.photos ?? [])];
 
@@ -180,7 +184,7 @@ export default async function ResidencePage({ params, searchParams }: { params: 
         breadcrumbs={[
           { label: "Accueil", href: "/" },
           { label: "Meublés", href: "/annonces?transaction=furnished" },
-          { label: main, href: `/annonces?transaction=furnished&q=${encodeURIComponent(main)}` },
+          related.crumb ?? { label: main, href: `/annonces?transaction=furnished&q=${encodeURIComponent(main)}` },
           { label: r.name },
         ]}
         badges={
@@ -369,6 +373,8 @@ export default async function ResidencePage({ params, searchParams }: { params: 
           </div>
         </section>
       ) : null}
+
+      <RelatedSearches links={related.links} />
 
       <MobileBookBar price={r.minNightlyPrice} unit="/ nuit" prefix={apts.length > 1 ? "dès" : undefined} cta={look.buttonText || undefined} color={look.buttonColor} />
     </div>
