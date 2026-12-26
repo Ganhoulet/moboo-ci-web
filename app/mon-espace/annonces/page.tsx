@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { canAccess, PROPERTY_TYPES } from "@/lib/accounts";
 import { EmptyState, PageHeader, STATUS_LABEL, fmtXOF } from "@/components/dashboard-ui";
+import { CopyNotice } from "@/components/copy-notice";
 import { ListingRowActions } from "@/components/listing-row-actions";
 import { MarkClosedButton, StillAvailable } from "@/components/still-available";
 import { getMyInvoice, getMySubscription, listMyListings } from "../actions";
@@ -32,6 +33,7 @@ export default async function MesAnnonces({ searchParams }: { searchParams: { st
   const items = all
     .filter((l) => (tab === "" ? true : tab === "CLOSED" ? ["SOLD", "RENTED"].includes(l.status) : l.status === tab))
     .filter((l) => !q || `${l.title} ${l.commune ?? ""} ${l.city}`.toLowerCase().includes(q));
+  const copies = all.filter((l) => l.copyOfId && l.status === "ACTIVE").length;
   const tax = await getTaxonomies();
   const typeLabel = (k: string) => tax.type.find((t) => t.slug === k)?.label ?? PROPERTY_TYPES.find((t) => t.key === k)?.label ?? "Bien";
 
@@ -59,6 +61,12 @@ export default async function MesAnnonces({ searchParams }: { searchParams: { st
       ) : null}
 
       <StillAvailable items={all.filter((l) => l.askAvailable).map((l) => ({ id: l.id, title: l.title, transaction: l.transaction, photo: l.photo, place: [l.commune, l.city].filter(Boolean).join(", ") }))} />
+
+      {copies ? (
+        <p className="mb-4 rounded-2xl bg-sky-50 p-4 text-sm text-sky-900">
+          <strong>{copies > 1 ? `${copies} annonces sont en double.` : "Une annonce est en double."}</strong> Pour chaque bien, une seule apparaît dans les recherches ; rien n’est supprimé. Vous pouvez retirer les copies ci-dessous, ou nous dire s’il s’agit d’un autre bien.
+        </p>
+      ) : null}
 
       {plan?.enabled && (plan.limit >= 0 || plan.subscription) ? (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 text-sm shadow-card">
@@ -124,6 +132,7 @@ export default async function MesAnnonces({ searchParams }: { searchParams: { st
                         : "Masquée : votre compte est suspendu."}
                     </p>
                   ) : null}
+                  {l.copyOfId && l.status === "ACTIVE" ? <CopyNotice id={l.id} mainId={l.copyOfId} /> : null}
                   <p className="truncate text-sm font-bold text-ink">{fmtXOF(l.price)}{l.transaction === "rent" ? <span className="font-medium text-muted"> / mois</span> : null}</p>
                   <p className="truncate text-xs text-muted">
                     {[l.commune, l.city].filter(Boolean).join(", ")} · <SiteIcon value="👁" size={14} className="mr-1 inline-block align-[-3px]" />{l.views} · <SiteIcon value="💬" size={14} className="mr-1 inline-block align-[-3px]" />{l.inquiries} · <SiteIcon value="📞" size={14} className="mr-1 inline-block align-[-3px]" />{l.callClicks ?? 0} · WhatsApp {l.whatsappClicks ?? 0} · modifiée le {new Date(l.updatedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}

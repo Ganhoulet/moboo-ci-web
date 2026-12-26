@@ -84,4 +84,6 @@ test("lettres décoratives et mots-dièse : texte lisible", () => {
   const l = { title: "#LOCATION | #Villa_Duplex 200 m²", propertyType: "duplex", transaction: "rent", city: "Abidjan", price: 1000000, description: "𝐋𝐎𝐂𝐀𝐓𝐈𝐎𝐍 Villa Duplex de 08 pièces, standing et sécurité" };
   assert.equal(listingSeoTitle(l), "Duplex à louer à Abidjan : LOCATION Villa Duplex 200 m²");
   assert.match(listingSeoDescription(l, (n) => `${n} F`), /LOCATION Villa Duplex de 08 pièces/);
+  assert.match(listingSeoDescription({ ...l, description: "Standing &#038; Sécurité 24/24 dans une cité calme" }, (n) => `${n} F`), /Standing & Sécurité 24\/24/);
+  assert.equal(listingSeoTitle({ ...l, title: "Villa &#038; jardin" }), "Duplex à louer à Abidjan : Villa & jardin");
 });
