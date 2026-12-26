@@ -31,14 +31,16 @@ function relayHeaders(ip: string): Record<string, string> {
 
 async function load(api: string) {
   try {
-    const r = await fetch(`${api}/site/redirects/map`, { headers: relayHeaders(""), signal: AbortSignal.timeout(2500) });
+    const r = await fetch(`${api}/site/redirects/map`, { headers: relayHeaders(""), signal: AbortSignal.timeout(cache?.map.size ? 2500 : 6000) });
     if (!r.ok) throw new Error(String(r.status));
     const d = (await r.json()) as { items: [string, string, number][] };
     cache = { at: Date.now(), map: new Map(d.items.map(([s, t, c]) => [s, [t, c]])) };
   } catch {
     // API indisponible : on garde l'ancienne liste et on ne réessaie qu'une minute plus tard
-    // (sinon chaque visite attendrait le délai d'expiration).
-    cache = { at: Date.now(), map: cache?.map ?? new Map() };
+    // (sinon chaque visite attendrait le délai d'expiration). Aucune liste encore (démarrage) : nouvel
+    // essai 5 s plus tard, sinon tous les renvois tomberaient en 404 pendant une minute.
+    const empty = !cache?.map.size;
+    cache = { at: Date.now() - (empty ? 55_000 : 0), map: cache?.map ?? new Map() };
   }
 }
 
