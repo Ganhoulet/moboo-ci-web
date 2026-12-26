@@ -41,6 +41,8 @@ export interface SiteSettings {
     bannerStyle: "mosaic" | "wide" | "split" | "collage";
     showVideo: boolean; showFeatures: boolean; showMap: boolean; showVisitForm: boolean;
     showContactForm: boolean; showSimilar: boolean; similarCount: number; contactNotice: string;
+    /** Total des vues écrit sur la fiche : affiché ou non, à partir d’un minimum. */
+    showViews: boolean; minViews: number;
     videoAutoplay: "muted" | "click";
     waListing: string; waFurnished: string; waAgent: string; waAgency: string; waLinkBase: string;
     /** Barre de contact des fiches sur téléphone (builder du back-office). */
@@ -144,7 +146,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   listing: {
     bannerStyle: "mosaic",
     showVideo: true, showFeatures: true, showMap: true, showVisitForm: true, showContactForm: true,
-    showSimilar: true, similarCount: 4, videoAutoplay: "muted",
+    showSimilar: true, similarCount: 4, showViews: true, minViews: 50, videoAutoplay: "muted",
     waListing: "Bonjour, je suis intéressé(e) par [{titre}] {lien}",
     waFurnished: "Bonjour, je souhaite réserver [{titre}]. Est-il disponible ? {lien}",
     waAgent: "Bonjour {prenom}, je vous ai trouvé sur Moboo.ci et j’aimerais échanger avec vous au sujet d’un bien : {lien}",

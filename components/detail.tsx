@@ -153,7 +153,7 @@ export function DetailMeta({ reference, updatedAt, views }: { reference?: number
     date && !Number.isNaN(date.getTime())
       ? `Mis à jour le ${date.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}`
       : null,
-    views && views > 10 ? `${views} vues` : null,
+    views ? `${views.toLocaleString("fr-FR")} vues` : null,
   ].filter(Boolean);
   if (!parts.length) return null;
   return <p className="text-xs text-muted">{parts.join(" · ")}</p>;
