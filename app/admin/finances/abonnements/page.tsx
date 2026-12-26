@@ -21,7 +21,7 @@ export default async function FinanceSubscriptions({ searchParams }: { searchPar
     <div className="space-y-4">
       <div>
         <h1 className="font-display text-2xl font-extrabold text-ink">Abonnements et forfaits</h1>
-        <p className="text-sm text-muted">Moboo Resi et Event, forfaits moboo.ci et Moboo Pro. Le détail de chaque paiement est dans le <Link href="/admin/finances/journal" className="font-semibold text-brand-800 hover:underline">journal</Link>.</p>
+        <p className="text-sm text-muted">Moboo Resi et Event, forfaits moboo.ci et Moboo Pro. Le détail de chaque paiement est dans le <Link href="/admin/finances/journal" className="font-semibold text-brand-800 hover:underline">journal</Link>. Pour activer un forfait <strong>1 an</strong> : <Link href="/admin/utilisateurs" className="font-semibold text-brand-800 hover:underline">fiche du client</Link> → Forfaits → « Activer 1 an ».</p>
       </div>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         {TABS.map(([k, label]) => (

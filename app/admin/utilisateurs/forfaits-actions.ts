@@ -16,6 +16,8 @@ export interface OrgPlan {
   /** Catalogue de forfaits appliqué au compte, et s'il a été fixé par l'équipe. */
   planApp?: "resi" | "event"; planAppForced?: boolean;
   plan: string | null; planName: string | null; status: string | null; state: string | null; endsAt: string | null; inGrace: boolean;
+  /** Durée du forfait : MONTHLY, QUARTERLY (3 mois), SEMESTER (6 mois), ANNUAL (1 an). */
+  cycle?: string | null;
   customPrice: number | null; discountPercent: number | null; note: string | null;
 }
 export interface ClientPlans {
@@ -23,8 +25,8 @@ export interface ClientPlans {
   pro: ProPlanInfo | null;
   orgs: OrgPlan[];
   catalog: {
-    resiEvent: { code: string; name: string; monthlyPrice: number; maxApartments: number }[];
-    event?: { code: string; name: string; monthlyPrice: number; maxApartments: number }[];
+    resiEvent: { code: string; name: string; monthlyPrice: number; annualPrice?: number; maxApartments: number }[];
+    event?: { code: string; name: string; monthlyPrice: number; annualPrice?: number; maxApartments: number }[];
     pro: { key: string; label: string; price: number }[];
     mobooci: { id: string; name: string; price: number; durationDays: number; listings: number }[];
   };
@@ -51,6 +53,9 @@ export const setProPlanAction = async (id: string, input: { plan: string; days: 
   post(id, "/pro", input, "Changement impossible.");
 export const setOrgAccessAction = async (id: string, orgId: string, input: { plan?: string; days?: number; until?: string; note?: string }) =>
   post(id, `/org/${encodeURIComponent(orgId)}/access`, input, "Changement impossible.");
+/** Forfait 1 an : offre spéciale, jamais proposée au client dans les applications. */
+export const activateOrgAnnualAction = async (id: string, orgId: string, input: { plan: string; amount: number; note?: string }) =>
+  post(id, `/org/${encodeURIComponent(orgId)}/annuel`, input, "Activation impossible.");
 export const setOrgCatalogAction = async (id: string, orgId: string, app: "resi" | "event" | "auto") =>
   post(id, `/org/${encodeURIComponent(orgId)}/catalogue`, { app }, "Changement impossible.");
 export const setOrgTermsAction = async (id: string, orgId: string, input: { customMonthlyPrice?: number; discountPercent?: number; note?: string }) =>
