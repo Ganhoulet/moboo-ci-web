@@ -26,7 +26,7 @@ export async function replyReviewAction(id: string, reply: string): Promise<{ ok
 
 // ─── Invitation à noter un agent ou une agence ─────────────────────────────
 
-export interface ProInviteCheck { eligible: boolean; certified: boolean; reason: string | null; client_nom: string; qualites: { cle: string; libelle: string }[]; projets: { cle: string; libelle: string }[] }
+export interface ProInviteCheck { eligible: boolean; certified: boolean; reason: string | null; client_nom: string; qualites: { cle: string; libelle: string }[]; projets: { cle: string; libelle: string }[]; affaire?: { titre: string; lieu: string; type: string } | null }
 
 /** Lien d'invitation (?avis=1&t=<jeton>) : peut-on noter ce pro sans connexion ? */
 export async function proInviteAction(ref: string, token: string): Promise<ProInviteCheck> {

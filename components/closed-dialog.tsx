@@ -39,7 +39,7 @@ export function ClosedDialog({ target, onClose, onDone }: { target: ClosedTarget
     if (!r.ok) { setError(r.error); return; }
     onDone?.(by === "other" ? `« ${target.title} » est marqué ${word}. L’affaire ne compte pas sur votre profil.`
       : by === "shared" && (partnerId || ref.trim()) ? `« ${target.title} » est marqué ${word} et compte pour vous. Si votre confrère a un compte pro Moboo, il doit confirmer pour que l’affaire compte aussi pour lui.`
-      : `Bravo ! « ${target.title} » est marqué ${word} et s’ajoute à votre profil.`, r.data);
+      : `Bravo ! « ${target.title} » est marqué ${word} et s’ajoute à votre profil.${(r.data as any)?.canInvite ? " Dans « Vendus et loués », demandez l’avis du client pour la faire confirmer." : ""}`, r.data);
     onClose();
   });
 

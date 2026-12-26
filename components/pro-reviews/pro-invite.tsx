@@ -38,7 +38,7 @@ export function ProInvite({ refId, path, children }: { refId: string; path: stri
   return (
     <div className="space-y-3 scroll-mt-24">
       {check.client_nom ? <p className="text-sm font-semibold text-ink">Bonjour {check.client_nom}, merci de prendre une minute.</p> : null}
-      <ProReviewForm refId={refId} path={path} qualities={check.qualites} projects={check.projets} initial={null} certified={check.certified} token={token} />
+      <ProReviewForm refId={refId} path={path} qualities={check.qualites} projects={check.projets} initial={null} certified={check.certified} token={token} deal={check.affaire ?? null} />
     </div>
   );
 }

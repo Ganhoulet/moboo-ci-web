@@ -199,7 +199,7 @@ export interface ProPageProfile {
 
 export interface ProClosedDeal {
   id: string; title: string; price: number; transaction: string; status: string; propertyType: string;
-  place: string; photo: string | null; photos?: string[]; date: string; bedrooms: number | null; surface: number | null; shared?: boolean;
+  place: string; photo: string | null; photos?: string[]; date: string; bedrooms: number | null; surface: number | null; shared?: boolean; confirmed?: boolean;
 }
 
 /** Page publique d'un pro (agent, agence, propriétaire). null si introuvable. */
