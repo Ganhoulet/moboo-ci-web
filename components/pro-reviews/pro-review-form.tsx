@@ -19,7 +19,7 @@ function StarInput({ value, onChange, label }: { value: number; onChange: (n: nu
 }
 
 /** Formulaire d'avis (identique à l'application) : 4 critères, recommandation, qualités, commentaire. */
-export function ProReviewForm({ refId, path, qualities, projects = [], initial, certified, token }: { refId: string; path: string; qualities: Quality[]; projects?: Project[]; initial: AvisItem | null; certified: boolean; token?: string }) {
+export function ProReviewForm({ refId, path, qualities, projects = [], initial, certified, token, deal = null }: { refId: string; path: string; qualities: Quality[]; projects?: Project[]; initial: AvisItem | null; certified: boolean; token?: string; deal?: { titre: string; lieu: string; type: string } | null }) {
   const labelToKey = new Map(qualities.map((q) => [q.libelle, q.cle]));
   const [scores, setScores] = useState<Record<CategoryKey, number>>({
     fiabilite: initial?.categories.fiabilite ?? 0, reactivite: initial?.categories.reactivite ?? 0,
@@ -30,6 +30,7 @@ export function ProReviewForm({ refId, path, qualities, projects = [], initial, 
   // Projet déjà choisi : retrouvé au début du titre enregistré (« J’ai loué … »).
   const [project, setProject] = useState(projects.find((p) => initial?.titre?.startsWith(p.libelle))?.cle ?? "");
   const [comment, setComment] = useState(initial?.commentaire ?? "");
+  const [dealOk, setDealOk] = useState<boolean | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -39,11 +40,12 @@ export function ProReviewForm({ refId, path, qualities, projects = [], initial, 
     <form className="space-y-5 rounded-2xl border border-slate-200 p-4 sm:p-6"
       onSubmit={(e) => {
         e.preventDefault();
+        if (deal && dealOk === null) { setErr("Dites-nous si cette affaire a bien été faite avec ce professionnel."); return; }
         if (CATEGORIES.some((c) => !scores[c.key])) { setErr("Notez les 4 critères."); return; }
         if (recommend === null) { setErr("Dites-nous si vous recommandez ce professionnel."); return; }
         start(async () => {
           setErr(null);
-          const r = await submitProReviewAction(refId, { ...scores, recommande: recommend ? 1 : 0, qualites: picked, commentaire: comment, ...(project ? { projet: project } : {}), ...(token ? { token } : {}) }, path);
+          const r = await submitProReviewAction(refId, { ...scores, recommande: recommend ? 1 : 0, qualites: picked, commentaire: comment, ...(project ? { projet: project } : {}), ...(token ? { token } : {}), ...(deal ? { affaire: dealOk } : {}) }, path);
           if (r.ok) setDone(r.message ?? "Merci pour votre avis !");
           else setErr(r.error ?? "Envoi impossible.");
         });
@@ -54,6 +56,19 @@ export function ProReviewForm({ refId, path, qualities, projects = [], initial, 
         {!certified && !token ? <p className="mt-1 text-sm text-slate-600">Votre avis sera relu par l’équipe Moboo avant d’être publié.</p> : null}
         {token ? <p className="mt-1 text-sm text-slate-600">Pas besoin de compte : ce lien est personnel et sert une seule fois.</p> : null}
       </div>
+      {deal ? (
+        <div className="rounded-xl bg-slate-50 p-4">
+          <p className="text-sm font-semibold text-ink">Avez-vous {deal.type === "sale" ? "acheté" : "loué"} ce bien avec ce professionnel ?</p>
+          <p className="mt-0.5 text-sm text-slate-600">{deal.titre}{deal.lieu ? ` · ${deal.lieu}` : ""}</p>
+          <div className="mt-2 flex gap-2">
+            {[{ v: true, l: "Oui" }, { v: false, l: "Non" }].map((o) => (
+              <button key={String(o.v)} type="button" onClick={() => setDealOk(o.v)} aria-pressed={dealOk === o.v}
+                className={`rounded-full border px-4 py-1.5 text-sm font-semibold ${dealOk === o.v ? "border-brand-800 bg-brand-800 text-white" : "border-slate-300 text-slate-700 hover:border-brand-700"}`}>{o.l}</button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-muted">Si vous répondez oui, son profil indiquera « Confirmée par le client » à côté de ce bien.</p>
+        </div>
+      ) : null}
       {projects.length ? (
         <div>
           <p className="text-sm font-semibold text-ink">Qu’avez-vous fait avec ce professionnel ? <span className="font-normal text-muted">(facultatif)</span></p>

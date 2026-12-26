@@ -2,13 +2,14 @@
 
 import { useRef, useState, useTransition } from "react";
 import { ClosedDialog, type ClosedTarget } from "@/components/closed-dialog";
+import { DealReviewDialog, type DealReviewTarget } from "@/components/deal-review-dialog";
 import { addDeal, answerDeal, removeDeal } from "@/app/mon-espace/realisations/actions";
 import { uploadImageAction } from "@/app/mon-espace/actions";
 
-interface Deal { id: string; listingId: string | null; transaction: string; title: string; price: number; place: string; closedAt: string; photos: string[]; shared?: boolean; from?: string }
+interface Deal { id: string; listingId: string | null; transaction: string; title: string; price: number; place: string; closedAt: string; photos: string[]; shared?: boolean; from?: string; proof?: "confirmed" | "checking" | "invited" | null; invitedAt?: string | null }
 interface Listing { id: string; title: string; transaction: string; price: number; status: string; place: string; photo: string | null; closedBy?: string | null }
 interface Sum { count: number; amount: number }
-interface Data { deals: Deal[]; listings: Listing[]; toConfirm?: Deal[]; totals?: { sales: Sum; rents: Sum } }
+interface Data { deals: Deal[]; listings: Listing[]; toConfirm?: Deal[]; totals?: { sales: Sum; rents: Sum }; canInvite?: boolean }
 
 const input = "w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-ink focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink";
 const fmt = (n: number) => `${Math.round(n).toLocaleString("fr-FR").replace(/[  ]/g, " ")} FCFA`;
@@ -34,6 +35,7 @@ export function DealsManager({ initial }: { initial: Data }) {
   const [uploading, setUploading] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
+  const [inviting, setInviting] = useState<DealReviewTarget | null>(null);
   const [closing, setClosing] = useState<ClosedTarget | null>(null);
 
   const apply = (r: { ok: boolean; data?: any; error?: string }, text: string) => {
@@ -114,6 +116,12 @@ export function DealsManager({ initial }: { initial: Data }) {
                 <p className="line-clamp-1 font-semibold text-ink">{x.title}</p>
                 <p className="text-sm text-slate-600">{x.price ? fmt(x.price) : "Prix non affiché"}</p>
                 <p className="text-xs text-muted">{x.place}{x.place ? " · " : ""}{new Date(x.closedAt).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}{x.shared ? " · en collaboration" : ""}</p>
+                {x.proof === "confirmed" ? <p className="mt-1 text-xs font-semibold text-emerald-700">✓ Confirmée par le client</p>
+                  : x.proof === "checking" ? <p className="mt-1 text-xs font-semibold text-amber-700">Avis du client en cours de vérification</p>
+                  : x.proof === "invited" && x.invitedAt ? <p className="mt-1 text-xs text-muted">Avis demandé le {new Date(x.invitedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}</p> : null}
+                {d.canInvite && x.proof !== "confirmed" && x.proof !== "checking" ? (
+                  <button type="button" onClick={() => setInviting({ id: x.id, title: x.title, transaction: x.transaction })} className="mt-2 block w-full rounded-lg bg-ink px-3 py-2 text-sm font-semibold text-white">{x.proof === "invited" ? "Relancer ou choisir un autre client" : "Demander l’avis du client"}</button>
+                ) : null}
                 <button data-action="deals.manage" type="button" disabled={pending} onClick={() => { if (confirm("Retirer cette réalisation ?")) start(async () => apply(await removeDeal(x.id), "Réalisation retirée.")); }} className="mt-2 text-xs font-semibold text-red-600 hover:underline">Retirer</button>
               </div>
             </article>
@@ -185,6 +193,7 @@ export function DealsManager({ initial }: { initial: Data }) {
           if (r.ok) setF({ title: "", transaction: "sale", price: "", place: "", closedAt: new Date().toISOString().slice(0, 10), photos: [] });
         })} className="mt-4 rounded-xl bg-gradient-to-r from-accent-500 to-accent-600 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">Ajouter</button>
       </section>
+      {inviting ? <DealReviewDialog target={inviting} onClose={() => setInviting(null)} onDone={(text, data) => { if (data) setD(data); setMsg({ ok: true, text }); }} /> : null}
       {closing ? <ClosedDialog target={closing} onClose={() => setClosing(null)} onDone={(text, data) => { setD(data); setMsg({ ok: true, text }); }} /> : null}
     </div>
   );
