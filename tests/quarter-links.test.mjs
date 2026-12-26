@@ -6,7 +6,7 @@ import { test } from "node:test";
 
 const ts = createRequire(import.meta.url)("typescript");
 const src = ts.transpileModule(readFileSync(new URL("../lib/quarter-links.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText;
-const { distinctPlaces, quarterColumns, placeHubs, placeSlug, stayPages, nationalColumns } = await import(`data:text/javascript;base64,${Buffer.from(src).toString("base64")}`);
+const { distinctPlaces, quarterColumns, placeHubs, placeSlug, stayPages, nationalColumns, zonePages } = await import(`data:text/javascript;base64,${Buffer.from(src).toString("base64")}`);
 
 const gen = (slug, tx, type, zone, n, more = {}) => ({ slug, kind: "landing", title: `T ${slug}`, noindex: false, source: "generator", listingCount: n, genMeta: { tx, type, zone, zoneName: zone, level: "commune", mod: null, ...more } });
 
@@ -46,4 +46,13 @@ test("page Réserver : meublés par lieu ; accueil : pages nationales par rubriq
   const cocody = { slug: "appartements-meubles-a-cocody", kind: "landing", title: "Appartements meublés à Cocody", noindex: false, source: "manual" };
   assert.deepEqual(stayPages([...links, cocody])[0], { href: "/appartements-meubles-a-cocody", label: "Cocody", count: null });
   assert.deepEqual(nationalColumns(links).map((c) => [c.title, c.links.map((l) => l.href)]), [["À vendre", ["/vente/cote-divoire"]], ["Séjours et événements", ["/residence-meublee/cote-divoire"]]]);
+});
+
+test("pages d'une zone : ses biens seulement, sans page générale ni filtre", () => {
+  const links = [
+    gen("location/studio/cocody", "rent", "studio", "cocody", 56), gen("location/appartement/cocody", "rent", "appartement", "cocody", 347),
+    gen("location/cocody", "rent", null, "cocody", 522), gen("immobilier/cocody", "hub", null, "cocody", 720), gen("residences-meublees/cocody", "furnished", null, "cocody", 90),
+    gen("location/appartement/cocody/pas-cher", "rent", "appartement", "cocody", 80, { mod: "pas-cher" }), gen("location/appartement/angre", "rent", "appartement", "angre", 124),
+  ];
+  assert.deepEqual(zonePages(links, "cocody").map((l) => [l.href, l.count]), [["/location/appartement/cocody", 347], ["/residences-meublees/cocody", 90], ["/location/studio/cocody", 56]]);
 });

@@ -4,6 +4,9 @@ import { Stars } from "@/components/reviews";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { searchPros, getZones, slugZone, type DirectoryPro, type DirectoryQuery, type ZoneSummary } from "@/lib/pro-reviews";
 import { absUrl, breadcrumbLd, ldJson } from "@/lib/structured-data";
+import { atPlaces } from "@/lib/pro-summary";
+import { zonePages } from "@/lib/quarter-links";
+import { getSeoLinks } from "@/lib/seo";
 import { waHref } from "@/lib/whatsapp";
 import { ContactLink } from "@/components/contact-link";
 import { SiteIcon } from "@/components/site-icon";
@@ -25,7 +28,7 @@ function href(base: string, q: DirectoryQuery, patch: Partial<DirectoryQuery>) {
 function ProCard({ p }: { p: DirectoryPro }) {
   const waLink = waHref(p.whatsapp, "Bonjour, je vous ai trouvé sur Moboo.ci.");
   return (
-    <li className="flex flex-col rounded-2xl bg-white p-5 shadow-card transition hover:shadow-lg">
+    <li className="flex min-w-0 flex-col rounded-2xl bg-white p-5 shadow-card transition hover:shadow-lg">
       <div className="flex gap-4">
         <Link href={p.href} className="shrink-0">
           {p.photo ? (
@@ -38,19 +41,20 @@ function ProCard({ p }: { p: DirectoryPro }) {
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">{p.kind === "agence" ? "Agence immobilière" : "Agent immobilier"}</p>
           <Link href={p.href} className="mt-0.5 flex flex-wrap items-center gap-1.5 font-display text-lg font-bold leading-tight text-ink hover:text-brand-800">
-            <span className="truncate">{p.name}</span>
+            <span className="max-w-full truncate">{p.name}</span>
             {p.businessVerified ? <VerifiedBadge kind="business" /> : p.verified ? <VerifiedBadge /> : null}
           </Link>
           {p.company ? <p className="truncate text-sm text-muted">{p.company}</p> : null}
           <div className="mt-1 flex flex-wrap items-center gap-x-2 text-sm">
-            {p.reviews ? (<><Stars value={p.rating} size={14} /><strong className="text-ink">{p.rating.toLocaleString("fr-FR")}</strong><span className="text-muted">({p.reviews} avis)</span></>) : <span className="text-muted">Pas encore d’avis</span>}
+            {p.reviews && p.ratingShown === false ? <span className="text-muted">{p.reviews} avis</span> : p.reviews ? (<><Stars value={p.rating} size={14} /><strong className="text-ink">{p.rating.toLocaleString("fr-FR")}</strong><span className="text-muted">({p.reviews} avis)</span></>) : null}
           </div>
         </div>
       </div>
-      <dl className="mt-4 grid grid-cols-2 gap-2 text-center">
-        <div className="rounded-xl bg-slate-50 px-2 py-2"><dt className="text-[11px] text-muted">Annonces en ligne</dt><dd className="font-display text-lg font-bold text-ink">{p.listings}</dd></div>
-        <div className="rounded-xl bg-slate-50 px-2 py-2"><dt className="text-[11px] text-muted">Recommandent</dt><dd className="font-display text-lg font-bold text-emerald-700">{p.recommend !== null ? `${p.recommend} %` : "—"}</dd></div>
-      </dl>
+      {/* Seulement ce qui existe : pas de « 0 » ni de « — ». */}
+      {p.listings || p.recommend !== null ? <dl className="mt-4 grid auto-cols-fr grid-flow-col gap-2 text-center">
+        {p.listings ? <div className="rounded-xl bg-slate-50 px-2 py-2"><dt className="text-[11px] text-muted">Annonces en ligne</dt><dd className="font-display text-lg font-bold text-ink">{p.listings}</dd></div> : null}
+        {p.recommend !== null ? <div className="rounded-xl bg-slate-50 px-2 py-2"><dt className="text-[11px] text-muted">Recommandent</dt><dd className="font-display text-lg font-bold text-emerald-700">{p.recommend} %</dd></div> : null}
+      </dl> : null}
       {p.zones.length ? (
         <p className="mt-3 line-clamp-2 text-sm text-slate-600"><SiteIcon value="📍" size={16} className="mr-1 inline-block align-[-3px]" />{p.zones.slice(0, 5).join(" · ")}{p.zones.length > 5 ? ` +${p.zones.length - 5}` : ""}</p>
       ) : null}
@@ -70,7 +74,7 @@ const prosLd = (items: DirectoryPro[]) => ({
     item: {
       "@type": "RealEstateAgent", name: p.name, url: absUrl(p.href), ...(p.photo ? { image: p.photo } : {}),
       ...(p.zones.length ? { areaServed: p.zones.slice(0, 5) } : {}),
-      ...(p.reviews && p.rating ? { aggregateRating: { "@type": "AggregateRating", ratingValue: p.rating, reviewCount: p.reviews, bestRating: 5, worstRating: 1 } } : {}),
+      ...(p.reviews && p.rating && p.ratingShown !== false ? { aggregateRating: { "@type": "AggregateRating", ratingValue: p.rating, reviewCount: p.reviews, bestRating: 5, worstRating: 1 } } : {}),
     },
   })),
 });
@@ -82,6 +86,8 @@ const prosLd = (items: DirectoryPro[]) => ({
 export async function DirectoryView({ base, query, zoneLabel, summary }: { base: string; query: DirectoryQuery; zoneLabel?: string | null; summary?: ZoneSummary | null }) {
   const [res, zones] = await Promise.all([searchPros(query), getZones()]);
   const place = zoneLabel || null;
+  // Pages de recherche de la même zone (appartements à louer, terrains à vendre…), les plus fournies d'abord.
+  const goods = place ? zonePages(await getSeoLinks(true), slugZone(place)) : [];
   const crumbs = [{ label: "Accueil", href: "/" }, { label: "Agents immobiliers", href: "/agents-immobiliers" }, ...(place ? [{ label: place, href: base }] : [])];
   // Introduction propre à la zone (chiffres Moboo), rendue côté serveur : visible sans JavaScript.
   const intro = summary?.intro?.length ? summary.intro : null;
@@ -105,7 +111,7 @@ export async function DirectoryView({ base, query, zoneLabel, summary }: { base:
             <Link href="/" className="hover:underline">Accueil</Link> › <Link href="/agents-immobiliers" className="hover:underline">Agents immobiliers</Link>{place ? <> › <span className="text-white">{place}</span></> : null}
           </nav>
           <h1 className="mt-3 max-w-3xl font-display text-3xl font-extrabold sm:text-4xl">
-            {place ? `Agences immobilières et agents à ${place}` : "Trouvez une agence immobilière ou un agent près de chez vous"}
+            {place ? `Agences immobilières et agents ${atPlaces([place])}` : "Trouvez une agence immobilière ou un agent près de chez vous"}
           </h1>
           {intro ? (
             <div className="mt-2 max-w-3xl space-y-2 text-white/85">{intro.slice(0, 2).map((t) => <p key={t}>{t}</p>)}</div>
@@ -168,7 +174,7 @@ export async function DirectoryView({ base, query, zoneLabel, summary }: { base:
         </p>
 
         {res.items.length ? (
-          <ul className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {res.items.map((p) => <ProCard key={p.ref} p={p} />)}
           </ul>
         ) : (
@@ -187,9 +193,21 @@ export async function DirectoryView({ base, query, zoneLabel, summary }: { base:
           </nav>
         ) : null}
 
+        {goods.length ? (
+          <section className="mt-12">
+            <h2 className="font-display text-xl font-bold text-ink">Biens à louer et à vendre {atPlaces([place!])}</h2>
+            <p className="mt-1 text-sm text-muted">Les annonces publiées sur Moboo.ci, par type de bien.</p>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {goods.map((g) => (
+                <li key={g.href}><Link href={g.href} className="inline-block rounded-full border border-slate-300 bg-white px-3 py-1.5 text-sm text-ink hover:border-ink">{g.label} <span className="text-muted">({g.count})</span></Link></li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
         {summary && ((intro?.length ?? 0) > 2 || summary.hub) ? (
           <section className="mt-12 max-w-3xl">
-            <h2 className="font-display text-xl font-bold text-ink">Vivre et investir à {summary.zone.name}</h2>
+            <h2 className="font-display text-xl font-bold text-ink">Vivre et investir {atPlaces([summary.zone.name])}</h2>
             {intro && intro.length > 2 ? intro.slice(2).map((t) => <p key={t} className="mt-2 text-slate-700">{t}</p>) : null}
             {summary.hub ? <Link href={summary.hub} className="mt-3 inline-block text-sm font-semibold text-brand-800 hover:underline">Annonces, prix et guide du quartier →</Link> : null}
           </section>
@@ -201,7 +219,7 @@ export async function DirectoryView({ base, query, zoneLabel, summary }: { base:
             <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3 lg:grid-cols-4">
               {/* Seules les zones assez fournies sont proposées (pas de liens vers des pages maigres). */}
               {zones.filter((z) => z.indexable !== false).slice(0, 48).map((z) => (
-                <li key={z.slug}><Link href={`/agents-immobiliers/${z.slug}`} className={`hover:text-brand-800 hover:underline ${slugZone(place ?? "") === z.slug ? "font-semibold text-brand-800" : "text-slate-700"}`}>Agents à {z.label} <span className="text-muted">({z.n})</span></Link></li>
+                <li key={z.slug}><Link href={`/agents-immobiliers/${z.slug}`} className={`hover:text-brand-800 hover:underline ${slugZone(place ?? "") === z.slug ? "font-semibold text-brand-800" : "text-slate-700"}`}>Agents {atPlaces([z.label])} <span className="text-muted">({z.n})</span></Link></li>
               ))}
             </ul>
           </section>

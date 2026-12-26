@@ -40,6 +40,12 @@ export function quarterColumns(links: QuarterLink[], max = 20): QuarterColumn[] 
   }).filter((c) => c.links.length >= 2);
 }
 
+/** Pages de recherche d'une zone, les plus fournies d'abord (page « Agents immobiliers à … »). */
+export function zonePages(links: QuarterLink[], zone: string, max = 12): { href: string; label: string; count: number }[] {
+  return links.filter(usable).filter((l) => l.genMeta!.zone === zone && l.genMeta!.tx !== "hub" && !!(l.genMeta!.type || l.genMeta!.tx === "furnished"))
+    .sort(byCount).slice(0, max).map((l) => ({ href: `/${l.slug}`, label: short(l.title), count: l.listingCount ?? 0 }));
+}
+
 /** Onglet « Toute la Côte d'Ivoire » : pages nationales du générateur, une par type de bien. */
 export const NATIONAL_TAB = "Toute la Côte d'Ivoire";
 export function nationalColumns(links: QuarterLink[]): QuarterColumn[] {

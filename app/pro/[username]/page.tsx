@@ -113,6 +113,8 @@ export default async function ProPage({ params }: { params: { username: string }
   const isAgency = p.accountType === "entreprise";
   const title = prof?.title || p.position || accountLabel(p, names);
   const summary = proSummary({ name: p.name, label: title, areas: zones, listings: p.listings, total: onlineTotal });
+  // Zone du fil d'Ariane : celle qu'il a saisie, sinon la commune où il a le plus d'annonces.
+  const crumbZone = zones[0] || summary.places[0]?.name || null;
   const searches = proLinks(p.listings, seoLinks);
   const first = p.firstName || p.name.split(" ")[0];
   // Message WhatsApp : back-office → Détails de la propriété → Messages WhatsApp (agent ou agence).
@@ -155,7 +157,7 @@ export default async function ProPage({ params }: { params: { username: string }
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(breadcrumbLd([
         { label: "Agents et agences", href: "/agents-immobiliers" },
-        ...(zones[0] ? [{ label: zones[0], href: `/agents-immobiliers/${slugZone(zones[0])}` }] : []),
+        ...(crumbZone ? [{ label: crumbZone, href: `/agents-immobiliers/${slugZone(crumbZone)}` }] : []),
         { label: p.name, href: `/pro/${p.username}` },
       ])) }} />
       {/* Bandeau : image de couverture choisie par le pro, sinon dégradé de marque. */}
@@ -170,7 +172,7 @@ export default async function ProPage({ params }: { params: { username: string }
       <div className="container-page">
         <nav className="hidden pt-4 text-sm text-muted lg:block lg:pl-[392px]" aria-label="Fil d’Ariane">
           <Link href="/agents-immobiliers" className="hover:text-ink hover:underline">Agents et agences</Link>
-          {zones[0] ? <>{" › "}<Link href={`/agents-immobiliers/${slugZone(zones[0])}`} className="hover:text-ink hover:underline">{zones[0]}</Link></> : null}
+          {crumbZone ? <>{" › "}<Link href={`/agents-immobiliers/${slugZone(crumbZone)}`} className="hover:text-ink hover:underline">{crumbZone}</Link></> : null}
           {" › "}<span className="text-ink">{p.name}</span>
         </nav>
 

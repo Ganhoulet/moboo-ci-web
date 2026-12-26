@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { permanentRedirect } from "next/navigation";
 import { DirectoryView } from "@/components/pros/directory-view";
+import { atPlaces } from "@/lib/pro-summary";
 import { getZoneSummary, getZones, searchPros, slugZone, type DirectoryQuery } from "@/lib/pro-reviews";
 
 export const revalidate = 60;
@@ -20,15 +21,21 @@ async function load(raw: string) {
   return { slug, canonical, label, res, summary, indexable: !!z && z.indexable !== false && res.total > 0 };
 }
 
-export async function generateMetadata({ params }: { params: { zone: string } }): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: { params: { zone: string }; searchParams: { page?: string; q?: string; type?: string; sort?: string; verified?: string; minRating?: string } }): Promise<Metadata> {
   const { canonical, label, res, summary, indexable } = await load(params.zone);
   const p = summary?.pros;
+  const where = atPlaces([label]);
+  // Pages 2, 3… : adresse propre, pour que Google suive les liens vers tous les professionnels.
+  const { q, type, sort, verified, minRating } = searchParams;
+  const n = Math.floor(Number(searchParams.page));
+  const page = n > 1 && n <= res.pages && !(q || type || sort || verified || minRating) ? n : 0;
+  const who = p?.pros ? [p.agences ? `${p.agences} agence${p.agences > 1 ? "s" : ""}` : "", p.agents ? `${p.agents} agent${p.agents > 1 ? "s" : ""}` : ""].filter(Boolean).join(" et ") : `${res.total} professionnel${res.total > 1 ? "s" : ""}`;
   // Quelques avis seulement : pas une moyenne à annoncer à Google.
   const rating = p?.reviews && p.reviews >= 10 && p.rating ? ` Note moyenne ${String(p.rating).replace(".", ",")}/5 sur ${p.reviews} avis certifiés.` : "";
   return {
-    title: `Agences immobilières et agents à ${label} : avis et contacts`,
-    description: `Agences immobilières et agents à ${label} : ${res.total} professionnel${res.total > 1 ? "s" : ""} sur Moboo.ci, avis certifiés de leurs clients, annonces en ligne, contact WhatsApp.${rating}`.slice(0, 300),
-    alternates: { canonical: `/agents-immobiliers/${canonical ?? ""}`.replace(/\/$/, "") },
+    title: `Agence immobilière ${where}${res.total > 1 ? ` : ${res.total} agents et agences` : " : agents et contacts"}${page ? ` (page ${page})` : ""}`,
+    description: `Agence immobilière ou agent immobilier ${where} : ${who} sur Moboo.ci, avec leurs annonces en ligne et leur contact direct par téléphone ou WhatsApp.${rating}`,
+    alternates: { canonical: `/agents-immobiliers/${canonical ?? ""}`.replace(/\/$/, "") + (page ? `?page=${page}` : "") },
     // Trop peu de professionnels : page utile aux visiteurs, mais pas proposée à Google.
     robots: indexable ? undefined : { index: false, follow: true },
   };

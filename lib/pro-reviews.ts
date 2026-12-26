@@ -51,6 +51,8 @@ export interface DirectoryPro {
   ref: string; href: string; name: string; kind: "agent" | "agence"; company: string | null; photo: string | null;
   zones: string[]; rating: number; reviews: number; recommend: number | null; listings: number;
   verified: boolean; businessVerified: boolean; phone: string | null; whatsapp: string | null; since: string; bio: string | null;
+  /** Assez d'avis pour montrer la moyenne (même règle que sa page). */
+  ratingShown?: boolean;
 }
 export interface DirectoryResult {
   /** Forme unique de la zone cherchée (« rivera » → riviera) : le site redirige vers sa page. */
