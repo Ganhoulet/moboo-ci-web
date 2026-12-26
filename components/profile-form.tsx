@@ -119,7 +119,7 @@ export function ProfileForm({ account: a, publicProfile }: { account: SiteAccoun
         <section className="rounded-3xl bg-white p-5 shadow-card sm:p-7">
           <h2 className="font-display text-lg font-bold text-ink">Page publique</h2>
           <p className="text-sm text-muted">Ce que voient les clients sur votre page et vos annonces.</p>
-          <label className="mt-4 block">
+          <label id="presentation" className="mt-4 block scroll-mt-24">
             <span className="mb-1 block text-sm font-semibold text-ink">Présentation</span>
             <textarea className="input min-h-[110px]" maxLength={1500} value={f.bio} onChange={(e) => set({ bio: e.target.value })}
               placeholder="Votre activité, vos zones, vos spécialités…" />

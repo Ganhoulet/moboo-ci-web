@@ -103,6 +103,12 @@ export default async function EspaceLayout({ children }: { children: React.React
           {publisher && account.username ? <Link href={`/pro/${account.username}`} className="flex-1 whitespace-nowrap rounded-xl border border-slate-200 px-3 py-2.5 text-center text-sm font-semibold text-ink">Ma page publique</Link> : null}
         </div>
       </section>
+      {publisher && (account.bio ?? "").trim().length < 80 ? (
+        <Link href="/mon-espace/profil#presentation" className="block rounded-2xl bg-brand-50 p-4 ring-1 ring-brand-200">
+          <p className="font-bold text-ink">Présentez-vous à vos clients</p>
+          <p className="mt-0.5 text-sm text-muted">Écrivez 3 ou 4 phrases : c’est ce que les clients et Google lisent sur votre page.</p>
+        </Link>
+      ) : null}
       <AccountMenuList items={menu.filter((i) => i.key !== "profil")} badges={badges} />
       <div className="space-y-1">{links}</div>
     </div>
