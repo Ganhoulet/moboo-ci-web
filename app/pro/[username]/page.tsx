@@ -24,6 +24,9 @@ import { VideoPlayer } from "@/components/pro-page/video-player";
 import { waHref, waMessage } from "@/lib/whatsapp";
 import { SiteIcon } from "@/components/site-icon";
 import { ProViewBeacon } from "@/components/stats-beacons";
+import { proLinks, proSummary } from "@/lib/pro-summary";
+import { getSeoLinks } from "@/lib/seo";
+import { RelatedSearches } from "@/components/related-searches";
 import { ShareProfile } from "@/components/pro-page/share-profile";
 
 export const revalidate = 60;
@@ -32,14 +35,17 @@ export async function generateMetadata({ params }: { params: { username: string 
   const p = await getPro(params.username);
   if (!p) return { title: "Profil" };
   const r = await getProReviews(p.username);
-  const zones = (p.serviceAreas ?? []).slice(0, 3).join(", ");
-  const rating = r?.aggregates.nb_avis && r.aggregates.assez_d_avis ? ` Note ${r.aggregates.note_globale.toLocaleString("fr-FR")}/5 (${r.aggregates.nb_avis} avis).` : "";
+  const rating = r?.aggregates.nb_avis && r.aggregates.assez_d_avis ? `Note ${r.aggregates.note_globale.toLocaleString("fr-FR")}/5 (${r.aggregates.nb_avis} avis).` : null;
   const label = p.profile?.title || accountLabel(p, roleNames(await getSiteSettings()));
-  const description = `${p.name} — ${label} sur Moboo.ci${zones ? ` à ${zones}` : ""}.${rating} ${Math.max((p.stats?.activeSale ?? 0) + (p.stats?.activeRent ?? 0), p.listings.length)} annonce(s) en ligne${p.stats?.closedTotal ? `, ${p.stats.closedTotal} transaction(s) réalisée(s)` : ""}.`;
+  // Lieux et biens lus dans ses annonces quand le profil ne les dit pas.
+  const { title, description } = proSummary({
+    name: p.name, label, areas: p.serviceAreas, listings: p.listings, rating, closed: p.stats?.closedTotal,
+    total: Math.max((p.stats?.activeSale ?? 0) + (p.stats?.activeRent ?? 0), p.listings.length),
+  });
   // Profil sans annonce en ligne ni avis : visible, mais hors de Google (page trop pauvre).
   const empty = !(p.stats?.activeSale || p.stats?.activeRent || p.listings.length) && !r?.aggregates.nb_avis;
   return {
-    title: `${p.name} · ${label}`, description, alternates: { canonical: `/pro/${p.canonical || p.username}` },
+    title, description, alternates: { canonical: `/pro/${p.canonical || p.username}` },
     robots: empty ? { index: false, follow: true } : undefined,
     openGraph: { title: p.name, description },
     twitter: { card: "summary_large_image" },
@@ -102,7 +108,7 @@ export default async function ProPage({ params }: { params: { username: string }
   if (!p) notFound();
   // Agent repris de moboo.ci qui a depuis créé son compte : une seule fiche.
   if (p.canonical && p.canonical !== p.username) permanentRedirect(`/pro/${p.canonical}`);
-  const [reviews, settings, ownerConfirm] = await Promise.all([getProReviews(p.username), getSiteSettings(), getOwnerConfirmPublic(p.legacy ? null : p.username)]);
+  const [reviews, settings, ownerConfirm, seoLinks] = await Promise.all([getProReviews(p.username), getSiteSettings(), getOwnerConfirmPublic(p.legacy ? null : p.username), getSeoLinks(true)]);
   const agg = reviews?.enabled && reviews.aggregates.nb_avis && reviews.aggregates.assez_d_avis ? reviews.aggregates : null;
   const zones = p.serviceAreas ?? [];
   const names = roleNames(settings);
@@ -112,6 +118,8 @@ export default async function ProPage({ params }: { params: { username: string }
   const onlineTotal = Math.max((stats?.activeSale ?? 0) + (stats?.activeRent ?? 0), p.listings.length);
   const isAgency = p.accountType === "entreprise";
   const title = prof?.title || p.position || accountLabel(p, names);
+  const summary = proSummary({ name: p.name, label: title, areas: zones, listings: p.listings, total: onlineTotal });
+  const searches = proLinks(p.listings, seoLinks);
   const first = p.firstName || p.name.split(" ")[0];
   // Message WhatsApp : back-office → Détails de la propriété → Messages WhatsApp (agent ou agence).
   const waLink = waHref(p.whatsapp, waMessage(isAgency ? settings.listing.waAgency : settings.listing.waAgent, {
@@ -138,7 +146,7 @@ export default async function ProPage({ params }: { params: { username: string }
     jobTitle: isAgency ? undefined : title, image: p.avatarUrl || undefined, telephone: p.phone || undefined, url: `https://moboo.ci/pro/${p.username}`,
     worksFor: p.agency ? { "@type": "RealEstateAgent", name: p.agency.name } : undefined,
     knowsLanguage: prof?.languages?.length ? prof.languages : undefined,
-    areaServed: zones.length ? zones.map((z) => ({ "@type": "Place", name: z })) : undefined,
+    areaServed: zones.length || summary.places.length ? (zones.length ? zones : summary.places.map((x) => x.name)).map((z) => ({ "@type": "Place", name: z })) : undefined,
     address: p.commune || p.city ? { "@type": "PostalAddress", addressLocality: p.commune || p.city, addressCountry: "CI" } : undefined,
     aggregateRating: agg ? { "@type": "AggregateRating", ratingValue: agg.note_globale, reviewCount: agg.nb_avis, bestRating: 5 } : undefined,
   };
@@ -281,8 +289,9 @@ export default async function ProPage({ params }: { params: { username: string }
               </Section>
             ) : null}
 
-            {p.bio || prof?.specialties?.length ? (
+            {p.bio || prof?.specialties?.length || summary.about ? (
               <Section id="a-propos" title={`À propos de ${isAgency ? p.name : first}`}>
+                {summary.about ? <p className={"max-w-3xl leading-relaxed text-slate-700" + (p.bio ? " mb-4" : "")}>{summary.about}</p> : null}
                 {p.bio ? <p className="max-w-3xl whitespace-pre-line leading-relaxed text-slate-700">{p.bio}</p> : null}
                 {prof?.specialties?.length ? (
                   <div className="mt-6">
@@ -368,6 +377,7 @@ export default async function ProPage({ params }: { params: { username: string }
                 </div>
               ) : null}
             </Section>
+            <div className="pb-12"><RelatedSearches links={searches} /></div>
           </main>
         </div>
       </div>
