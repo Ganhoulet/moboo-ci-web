@@ -3,7 +3,7 @@ import { listEspaces, listResidences } from "@/lib/api";
 import { ESPACE_FILTERS } from "@/lib/espace-types";
 import { residencePath } from "@/lib/listing-url";
 import { getListingUrls, getSeoLinks } from "@/lib/seo";
-import { getPriceCommunes } from "@/lib/prices";
+import { getLandM2, getPriceCommunes } from "@/lib/prices";
 import { getHelpSitemap } from "@/lib/help";
 import { getProSitemap, getZones } from "@/lib/pro-reviews";
 import { getLandmarks, getEvents } from "@/lib/stays";
@@ -22,10 +22,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .map((l) => ({ url: `${BASE}/${l.slug}`, lastModified: new Date(l.updatedAt), changeFrequency: "daily" as const, priority: 0.7 }));
   // Indice des prix : page générale + une page par commune.
   const communes = (await getPriceCommunes()) ?? [];
+  const land = await getLandM2();
   const prices = communes.length
     ? [{ url: `${BASE}/prix-immobilier`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.7 },
        ...communes.map((c) => ({ url: `${BASE}/prix-immobilier/${c.slug}`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.6 }))]
     : [];
+  if (land?.items.length) prices.push({ url: `${BASE}/prix-au-m2`, lastModified: now, changeFrequency: "weekly" as const, priority: 0.7 });
   // Centre d'aide : accueil, publics, articles.
   const helpRows = (await getHelpSitemap()) ?? [];
   const help = [

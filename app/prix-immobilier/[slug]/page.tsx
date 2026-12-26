@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PriceTable } from "@/components/price-table";
-import { fcfa, getCommunePrices } from "@/lib/prices";
+import { fcfa, getCommunePrices, getLandM2 } from "@/lib/prices";
 import { ldJson } from "@/lib/structured-data";
 
 export const revalidate = 3600;
@@ -22,13 +22,15 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 
 /** « Prix des loyers à Cocody en 2026 » : indice des prix d'une commune (façon Zestimate). */
 export default async function CommunePricesPage({ params }: { params: { slug: string } }) {
-  const d = await getCommunePrices(params.slug);
+  const [d, landAll] = await Promise.all([getCommunePrices(params.slug), getLandM2()]);
   // Commune sans assez d’annonces pour un prix fiable : retour à la liste (temporaire, elle reviendra).
   if (!d) redirect("/prix-immobilier");
   const rent = d.rent, sale = d.sale;
+  const land = landAll?.items.find((x) => x.slug === d.slug);
   const faq = [
     rent?.overall ? { q: `Quel est le loyer moyen à ${d.zone} en ${d.year} ?`, a: `Sur Moboo.ci, le loyer médian à ${d.zone} est de ${fcfa(rent.overall.median)} par mois ; la moitié des biens se louent entre ${fcfa(rent.overall.p25)} et ${fcfa(rent.overall.p75)}.` } : null,
     ...(rent?.segments ?? []).filter((s) => s.segment === "studio").map((s) => ({ q: `Combien coûte un studio à ${d.zone} ?`, a: `Un studio se loue en général ${fcfa(s.median)} par mois à ${d.zone} (de ${fcfa(s.p25)} à ${fcfa(s.p75)}).` })),
+    land ? { q: `Quel est le prix du m² de terrain à ${d.zone} ?`, a: `Le terrain à ${d.zone} se vend autour de ${fcfa(land.median)} le m² (la moitié entre ${fcfa(land.p25)} et ${fcfa(land.p75)}).` } : null,
     sale?.overall ? { q: `Quel est le prix d’achat d’un bien à ${d.zone} ?`, a: `Le prix de vente médian des biens à ${d.zone} est de ${fcfa(sale.overall.median)}.` } : null,
   ].filter(Boolean) as { q: string; a: string }[];
   const jsonLd = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) };
@@ -70,6 +72,13 @@ export default async function CommunePricesPage({ params }: { params: { slug: st
         <section className="mt-8">
           <h2 className="mb-3 font-display text-xl font-bold text-ink">Prix de vente à {d.zone} par type de bien</h2>
           <PriceTable rows={sale.segments} zone={d.zone} transaction="sale" />
+        </section>
+      ) : null}
+
+      {land ? (
+        <section className="mt-8 rounded-xl bg-white p-5 ring-1 ring-slate-200">
+          <h2 className="font-display text-xl font-bold text-ink">Prix du terrain au m² à {d.zone}</h2>
+          <p className="mt-2 text-sm text-muted"><strong className="text-ink">{fcfa(land.median)} le m²</strong> en prix médian ; la moitié des terrains entre {fcfa(land.p25)} et {fcfa(land.p75)}, sur {land.count} annonces. <Link href="/prix-au-m2" className="font-semibold text-brand-700 hover:underline">Comparer les communes</Link></p>
         </section>
       ) : null}
 

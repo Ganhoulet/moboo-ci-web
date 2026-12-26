@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { fcfa, getPriceCommunes, type CommuneRow } from "@/lib/prices";
+import { fcfa, getLandM2, getPriceCommunes, type CommuneRow } from "@/lib/prices";
 import { absUrl, breadcrumbLd, ldJson } from "@/lib/structured-data";
 
 export const revalidate = 3600;
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 /** Indice des prix par commune (façon Zestimate de Zillow). */
 export default async function PricesIndex() {
-  const rows = await getPriceCommunes();
+  const [rows, land] = await Promise.all([getPriceCommunes(), getLandM2()]);
   if (!rows) notFound();
   const dataset = {
     "@context": "https://schema.org", "@type": "Dataset",
@@ -35,6 +35,7 @@ export default async function PricesIndex() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(breadcrumbLd([{ label: "Accueil", href: "/" }, { label: "Prix de l’immobilier" }])) }} />
       <h1 className="font-display text-3xl font-extrabold text-ink sm:text-4xl">Prix de l’immobilier en Côte d’Ivoire en {YEAR}</h1>
       <p className="mt-2 max-w-3xl text-muted">Loyers et prix de vente médians par commune, calculés sur les annonces réelles publiées sur Moboo.ci (prix aberrants écartés). Une commune apparaît quand elle a assez d’annonces pour un prix fiable. Cliquez sur une commune pour le détail par type de bien.</p>
+      {land?.items.length ? <p className="mt-3"><Link href="/prix-au-m2" className="font-semibold text-brand-700 hover:underline">Prix du terrain au m² par commune →</Link></p> : null}
       {rows.length ? [...byCity].map(([city, list]) => (
         <section key={city} className="mt-8">
           <h2 className="mb-3 font-display text-xl font-bold text-ink">{city}</h2>

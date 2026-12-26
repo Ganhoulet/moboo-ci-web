@@ -7,8 +7,8 @@ import { EditablePage } from "@/components/editable-page";
 export const revalidate = 60;
 
 export const metadata: Metadata = {
-  title: "Agents et agences immobilières en Côte d’Ivoire — avis clients",
-  description: "Trouvez un agent ou une agence immobilière par commune et quartier (Abidjan, Cocody, Marcory, Yopougon…) : avis certifiés, annonces en ligne, contact direct sur Moboo.ci.",
+  title: "Agences immobilières et agents en Côte d’Ivoire : avis et contacts",
+  description: "Trouvez une agence immobilière ou un agent par commune et quartier (Abidjan, Cocody, Marcory, Yopougon…) : avis certifiés, annonces en ligne, contact direct sur Moboo.ci.",
   alternates: { canonical: "/agents-immobiliers" },
 };
 
