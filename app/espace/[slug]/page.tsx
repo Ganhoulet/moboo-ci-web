@@ -20,6 +20,7 @@ import {
   KeyFacts, Section, displayName, type Fact,
 } from "@/components/detail";
 import { getSiteSettings } from "@/lib/settings";
+import { venueSeoTitle } from "@/lib/listing-seo-title";
 import { ESPACE_TYPE_LABEL, fromTarif, isWorkspace, uniteTarif } from "@/lib/espace-types";
 import { regleAnnulation } from "@/lib/espace-durees";
 import { canonicalVideoUrl } from "@/lib/video-resolve";
@@ -50,7 +51,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   if (!e) return { title: "Espace" };
   const zone = [e.quartier, e.commune].filter(Boolean).join(", ");
   const description = `${ESPACE_TYPE_LABEL[e.type] ?? "Espace événementiel"} à ${zone} — ${e.capaciteMin} à ${e.capaciteMax} personnes. Réservez votre date sur Moboo.ci.`;
-  const title = `${e.nom} · ${[ESPACE_TYPE_LABEL[e.type] ?? "Espace", e.commune].filter(Boolean).join(", ")}`;
+  const title = venueSeoTitle({ name: e.nom, label: ESPACE_TYPE_LABEL[e.type] ?? "Espace événementiel", place: e.commune });
   return {
     title,
     description,

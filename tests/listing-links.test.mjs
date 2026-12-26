@@ -8,7 +8,7 @@ const ts = createRequire(import.meta.url)("typescript");
 const js = (f) => ts.transpileModule(readFileSync(new URL(`../lib/${f}`, import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText;
 const url = (s) => `data:text/javascript;base64,${Buffer.from(s).toString("base64")}`;
 export const { relatedPages, listingZones } = await import(url(js("listing-links.ts").replace(/from "\.\/quarter-links"/, `from "${url(js("quarter-links.ts"))}"`)));
-export const { listingSeoTitle, listingSeoDescription } = await import(url(js("listing-seo-title.ts")));
+export const { listingSeoTitle, listingSeoDescription, staySeoTitle, venueSeoTitle } = await import(url(js("listing-seo-title.ts")));
 
 const gen = (tx, type, zone, n = 10, more = {}) => ({ slug: `${tx}/${type ?? "tout"}/${zone}`, kind: "landing", title: `${tx} ${type} ${zone}`, noindex: false, source: "generator", listingCount: n, genMeta: { tx, type, zone, zoneName: zone, mod: null, ...more } });
 const pages = [
@@ -41,8 +41,21 @@ test("type mal rangé : lu dans le titre", () => {
 test("titre : duplex nommé, vrai lieu à la place d'Abidjan", () => {
   assert.equal(listingSeoTitle({ title: "TERRAIN JACQUEVILLE", propertyType: "terrain", transaction: "sale", city: "Abidjan" }), "Terrain à vendre à Jacqueville : Terrain jacqueville");
   assert.equal(listingSeoTitle({ title: "3 pièces Angré château", propertyType: "appartement", transaction: "rent", city: "Abidjan" }), "Appartement à louer à Angré : 3 pièces Angré château");
-  assert.equal(listingSeoTitle({ title: "Terrain entre Bingerville et Bassam", propertyType: "terrain", transaction: "sale", city: "Abidjan" }), "Terrain à vendre à Abidjan : Terrain entre Bingerville et");
+  assert.equal(listingSeoTitle({ title: "Terrain entre Bingerville et Bassam", propertyType: "terrain", transaction: "sale", city: "Abidjan" }), "Terrain à vendre à Abidjan : Terrain entre Bingerville");
   assert.equal(listingSeoTitle({ title: "Belle occasion", propertyType: "duplex", transaction: "sale", commune: "Cocody" }), "Duplex à vendre à Cocody : Belle occasion");
+});
+test("meublés : court, sans répétition, prix visible", () => {
+  assert.equal(staySeoTitle({ name: "Studio meublée au Maroc Mosquée Yopougon", place: "Yopougon", nightly: 15000 }), "Studio meublée au Maroc – Yopougon dès 15 000 F/nuit");
+  assert.equal(staySeoTitle({ name: "2 pièces palmeraie", place: "Cocody", nightly: 35000 }), "2 pièces palmeraie – Meublé à Cocody dès 35 000 F/nuit");
+  assert.equal(staySeoTitle({ name: "2 pièces deux plateaux", place: "Abidjan", nightly: 35000 }), "2 pièces deux plateaux – Meublé dès 35 000 FCFA/nuit");
+  assert.match(staySeoTitle({ name: "3 pièces 2 plateaux", place: "Deux Plateaux", nightly: 50000 }), /^3 pièces – Meublé à Deux Plateaux dès 50 000/);
+  assert.equal(staySeoTitle({ name: "STUDIO MEUBLÉ", place: "Bouaké", nightly: 10000 }), "Studio meublé – Bouaké dès 10 000 FCFA/nuit");
+  assert.equal(staySeoTitle({ name: "Résidence Awa", place: "Cocody" }), "Résidence Awa – Meublé à Cocody");
+});
+test("espaces : type court, nom en capitales lisible, commune une seule fois", () => {
+  assert.equal(venueSeoTitle({ name: "ESPACE ÉVÉNEMENTIEL NETH GARDEN", label: "Salle de réunion ou de conférence", place: "Yopougon" }), "Espace Événementiel Neth Garden · Yopougon");
+  assert.equal(venueSeoTitle({ name: "Espace Ballon d'or yopougon niangon Nord", label: "Salle de réception", place: "Yopougon" }).split(" · ").length, 2);
+  for (const n of ["A", "Très long nom de salle de fête et de réception pour les mariages à Cocody"]) assert.ok(venueSeoTitle({ name: n, label: "Salle de réunion ou de conférence", place: "Yamoussoukro" }).length <= 54);
 });
 test("description : faits, texte sans téléphone, prix absurde caché", () => {
   const money = (n) => `${n} FCFA`;

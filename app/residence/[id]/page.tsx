@@ -29,6 +29,7 @@ import { getStayReviews } from "@/lib/stay-reviews";
 import { relatedPages } from "@/lib/listing-links";
 import { getSeoLinks } from "@/lib/seo";
 import { RelatedSearches } from "@/components/related-searches";
+import { staySeoTitle } from "@/lib/listing-seo-title";
 import { stayPlace } from "@/lib/stay-place";
 import { CardRating } from "@/components/card-rating";
 import { StayReviewsSection } from "@/components/stay-reviews/section";
@@ -42,7 +43,7 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
   const price = r.minNightlyPrice ? ` dès ${formatXOF(r.minNightlyPrice)} / nuit` : "";
   // Nom saisi en minuscules ou en capitales : forme lisible pour Google.
   const name = r.name === r.name.toLowerCase() || r.name === r.name.toUpperCase() ? r.name.charAt(0).toUpperCase() + r.name.slice(1).toLowerCase() : r.name;
-  const title = `${name} – Meublé à ${main}${price}`;
+  const title = staySeoTitle({ name: r.name, place: main, nightly: r.minNightlyPrice });
   const description = `${name} : résidence meublée à ${zone}${price}${r.apartmentsCount > 1 ? `, ${r.apartmentsCount} logements` : ""}. Photos, disponibilités et réservation en ligne sur Moboo.ci, acompte sécurisé.`;
   return {
     title,
