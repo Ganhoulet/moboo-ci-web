@@ -206,7 +206,7 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
           "@context": "https://schema.org",
           "@type": "RealEstateListing",
           name: l.title,
-          description: l.description ?? undefined,
+          description: l.description?.replace(/<[^>]*>|&nbsp;/g, " ").trim() ? l.description : listingSeoDescription(l, formatXOF),
           image: (l.photos ?? []).slice(0, 5),
           datePosted: l.createdAt,
           offers: {
