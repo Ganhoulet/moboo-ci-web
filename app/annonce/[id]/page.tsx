@@ -1,6 +1,6 @@
-import { ConversionSignals } from "@/components/conversion-signals";
+import { Suspense } from "react";
+import { LivePartners, LiveSignals } from "@/components/deferred-blocks";
 import { videoLd, SITE_URL } from "@/lib/structured-data";
-import { getSignals } from "@/lib/signals";
 import { ReviewsSection } from "@/components/reviews";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -18,8 +18,7 @@ import {
 import { LocationMap } from "@/components/location-map";
 import { PropertyCard } from "@/components/property-card";
 import { InquiryForm } from "@/components/inquiry-form";
-import { ZonePartners } from "@/components/zone-partners";
-import { getZonePartners, trackAdClick, zoneKey } from "@/lib/ads";
+import { trackAdClick, zoneKey } from "@/lib/ads";
 import { AdSlot } from "@/components/ad-slot";
 import { VisitForm } from "@/components/visit-form";
 import { MobileContactBar } from "@/components/mobile-contact-bar";
@@ -75,12 +74,16 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
   }
   // Arrivée depuis une annonce sponsorisée : clic compté pour l'annonceur.
   if (searchParams?.sp) trackAdClick("boost", searchParams.sp);
+  // Agent ou agence rattaché, sinon le compte qui a publié : profil, note et avis.
+  const proUsername = co ? null : l.agent?.username || l.owner?.username || null;
   // Tout ce qui ne dépend pas d'une autre lecture part en même temps.
-  const [partners, signals, market, ownerConfirm, links, settings, tax, similar] = await Promise.all([getZonePartners(l.id), getSignals("listing", l.id), isOn("prix.repere-fiche").then((on) => (on ? getMarketEstimate(l.id) : null)), getOwnerConfirmPublic(),
+  const [market, ownerConfirm, links, settings, tax, similar, proReviews] = await Promise.all([
+    isOn("prix.repere-fiche").then((on) => (on ? getMarketEstimate(l.id) : null)), getOwnerConfirmPublic(),
     l.listingKind === "event" ? [] : getSeoLinks(true), getSiteSettings(), getTaxonomies(),
     getSiteSettings().then((s) => (s.listing.showSimilar
       ? similarListings({ city: l.city, transaction: l.transaction, excludeId: l.id, limit: s.listing.similarCount }).catch(() => [])
       : [])),
+    getSiteSettings().then((s) => (proUsername && s.reviews.enabled && s.reviews.onPros ? getProReviews(proUsername) : null)),
   ]);
 
   // Pages de quartier du même bien : fil d'Ariane et « Continuer la recherche ».
@@ -155,10 +158,8 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
 
   // Agent / agence rattaché (reprise WP), sinon le compte qui a publié : le nom seul (sans « Annonceur : »),
   // cliquable vers son profil Moboo.ci, avec la note et le nombre d'avis de ce profil.
-  const proUsername = co ? null : l.agent?.username || l.owner?.username || null;
   const proHref = proUsername ? `/pro/${proUsername}` : null;
   const showProReviews = !!proUsername && reviewsCfg.enabled && reviewsCfg.onPros;
-  const proReviews = showProReviews ? await getProReviews(proUsername!) : null;
   const proStats = proReviews?.enabled ? { rating: proReviews.aggregates.assez_d_avis ? proReviews.aggregates.note_globale : null, reviews: proReviews.aggregates.nb_avis } : {};
   const person: HeroPerson | null = co
     ? { role: co.accountType === "entreprise" ? "Agence partenaire" : "Agent partenaire", name: co.name, photoUrl: co.photo, sub: "Partenaire Moboo pour cette annonce" }
@@ -355,7 +356,7 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
             </Section>
           ) : null}
 
-          {l.listingKind === "classic" || !l.listingKind ? <ReviewsSection type="listing" id={l.id} path={path} /> : null}
+          {l.listingKind === "classic" || !l.listingKind ? <Suspense fallback={null}><ReviewsSection type="listing" id={l.id} path={path} /></Suspense> : null}
 
           {dt.disclaimer ? <p className="rounded-2xl bg-slate-50 p-4 text-xs leading-relaxed text-muted">{dt.disclaimer}</p> : null}
 
@@ -380,7 +381,7 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
         </div>
 
         <aside className="lg:self-start">
-          <ConversionSignals type="listing" id={l.id} initial={signals} className="mb-4" />
+          <LiveSignals type="listing" id={l.id} className="mb-4" />
           <AsidePerson person={person} />
           {isReservable ? (
             <ListingReservation
@@ -422,7 +423,7 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
             </div>
           ) : null}
 
-          {partners.zone ? <ZonePartners zone={partners.zone} items={partners.items} waText={encodeURIComponent(`Bonjour, j’ai vu sur Moboo.ci l’annonce « ${l.title} » (réf. ${l.id.slice(0, 8).toUpperCase()}) : ${SITE_URL}${listingShortPath(l)}. Je cherche un bien de ce type à ${partners.zone}, pouvez-vous m’aider ?`)} /> : null}
+          <LivePartners listingId={l.id} waText={(zone) => encodeURIComponent(`Bonjour, j’ai vu sur Moboo.ci l’annonce « ${l.title} » (réf. ${l.id.slice(0, 8).toUpperCase()}) : ${SITE_URL}${listingShortPath(l)}. Je cherche un bien de ce type à ${zone}, pouvez-vous m’aider ?`)} />
 
           {/* Emplacement « Pour votre emménagement » (meubles, électroménager, déménageurs, assurance, fibre), ciblé par zone. */}
           <AdSlot slot="listing_mpu" heading="Pour votre emménagement" className="mt-6"

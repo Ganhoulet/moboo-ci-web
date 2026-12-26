@@ -1,9 +1,8 @@
 import { formulasOf, formulaText } from "@/lib/formulas";
-import { ConversionSignals } from "@/components/conversion-signals";
+import { LiveSignals } from "@/components/deferred-blocks";
 import { AdSlot } from "@/components/ad-slot";
 import { zoneKey } from "@/lib/ads";
 import { videoLd } from "@/lib/structured-data";
-import { getSignals } from "@/lib/signals";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -76,8 +75,7 @@ export default async function ResidencePage({ params, searchParams }: { params: 
     id: a.id, type: apartmentLabel(a.type), nightlyPrice: num(a.nightlyPrice), pricingRules: a.pricingRules ?? [], formulas: formulasOf(a.tariffs),
   }));
   const occupiedByApt: Record<string, OccupiedRange[]> = {};
-  const [signals, links, similar, reviews, check] = await Promise.all([
-    getSignals("residence", r.id, dates),
+  const [links, similar, reviews, check] = await Promise.all([
     getSeoLinks(true),
     similarResidences({ commune: r.commune, city: r.city, excludeId: r.id }).catch(() => []),
     getStayReviews("residence", r.id),
@@ -344,7 +342,7 @@ export default async function ResidencePage({ params, searchParams }: { params: 
         {/* Carte de réservation avec calendrier (façon Airbnb) */}
         {/* Colonne pleine hauteur : le bloc de réservation suit le défilement (façon Airbnb). */}
         <aside id="reserver" className="min-w-0 scroll-mt-24">
-          <ConversionSignals type="residence" id={r.id} initial={signals} checkIn={dates.checkIn} checkOut={dates.checkOut} className="mb-4" />
+          <LiveSignals type="residence" id={r.id} checkIn={dates.checkIn} checkOut={dates.checkOut} className="mb-4" />
           <AsidePerson person={person} />
           <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:pb-2">
           {bookable.length > 0 ? (
