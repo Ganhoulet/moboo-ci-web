@@ -1,3 +1,4 @@
+import { DEFAULT_SHARE } from "@/lib/share-image";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -17,7 +18,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
     sale ? `Prix de vente médian : ${fcfa(sale.median)}.` : null,
     "Studios, appartements, villas : prix réels des annonces Moboo.ci, mis à jour chaque jour.",
   ].filter(Boolean).join(" ");
-  return { title, description, alternates: { canonical: `/prix-immobilier/${d.slug}` }, openGraph: { title, description } };
+  return { title, description, alternates: { canonical: `/prix-immobilier/${d.slug}` }, openGraph: { images: [DEFAULT_SHARE], title, description } };
 }
 
 /** « Prix des loyers à Cocody en 2026 » : indice des prix d'une commune (façon Zestimate). */

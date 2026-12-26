@@ -1,3 +1,4 @@
+import { sharePhoto } from "@/lib/share-image";
 import { Suspense } from "react";
 import { ListingViewBeacon } from "@/components/stats-beacons";
 import { viewsLabel } from "@/lib/real-visitor";
@@ -62,7 +63,7 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
     title: seoTitle,
     description,
     alternates: { canonical: listingPath(l) },
-    openGraph: { title: seoTitle, description, url: listingPath(l), images: l.photos?.slice(0, 1) },
+    openGraph: { title: seoTitle, description, url: listingPath(l), images: sharePhoto(l.photos, seoTitle) },
   };
 }
 

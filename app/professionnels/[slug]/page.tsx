@@ -1,3 +1,4 @@
+import { DEFAULT_SHARE } from "@/lib/share-image";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProPage } from "@/components/pros/pro-page";
@@ -12,7 +13,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   const slug = slugOf(params.slug);
   if (!slug) return {};
   const { meta } = await getProPage(slug);
-  return { title: meta.title, description: meta.description, alternates: { canonical: `/professionnels/${params.slug}` }, openGraph: { title: meta.title, description: meta.description } };
+  return { title: meta.title, description: meta.description, alternates: { canonical: `/professionnels/${params.slug}` }, openGraph: { images: [DEFAULT_SHARE], title: meta.title, description: meta.description } };
 }
 
 /** Page d'un profil professionnel (agents, agences, propriétaires, résidences, espaces). */

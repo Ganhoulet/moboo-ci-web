@@ -1,3 +1,4 @@
+import { DEFAULT_SHARE } from "@/lib/share-image";
 import type { Metadata } from "next";
 import { AdSlot } from "@/components/ad-slot";
 import { zoneKey } from "@/lib/ads";
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
     alternates: { canonical: `/meuble-pres-de/${l.slug}` },
     // Pas de page vide dans Google : indexée à partir d'une résidence.
     robots: d.residences ? undefined : { index: false, follow: true },
-    openGraph: { title, description, url: `/meuble-pres-de/${l.slug}` },
+    openGraph: { images: [DEFAULT_SHARE], title, description, url: `/meuble-pres-de/${l.slug}` },
   };
 }
 

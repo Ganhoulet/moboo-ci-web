@@ -48,14 +48,13 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL("https://moboo.ci"),
     ...((headers().get("x-moboo-path") || "/") === "/" ? { alternates: { canonical: "/" } } : {}),
     openGraph: {
-      title: branding.seoTitle,
-      description: branding.seoDescription,
+      // Titre et description : ceux de chaque page (repris par Next quand ils manquent ici).
       type: "website",
       locale: "fr_CI",
       siteName: branding.siteName,
       url: "https://moboo.ci" + (headers().get("x-moboo-path") || "/"),
     },
-    twitter: { card: "summary_large_image", title: branding.seoTitle, description: branding.seoDescription },
+    twitter: { card: "summary_large_image" },
     ...(branding.faviconUrl ? { icons: { icon: branding.faviconUrl, shortcut: branding.faviconUrl } } : {}),
   });
 }

@@ -1,3 +1,4 @@
+import { DEFAULT_SHARE } from "@/lib/share-image";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -9,7 +10,7 @@ import { EditablePage } from "@/components/editable-page";
 
 const title = "Réserver un meublé ou une salle en Côte d’Ivoire";
 const description = "Réservez en ligne un appartement meublé, une résidence ou une salle d’événement à Abidjan et en Côte d’Ivoire : photos, prix, disponibilités et acompte sécurisé.";
-export const metadata: Metadata = { title, description, alternates: { canonical: "/reserver" }, openGraph: { title, description, url: "/reserver" } };
+export const metadata: Metadata = { title, description, alternates: { canonical: "/reserver" }, openGraph: { images: [DEFAULT_SHARE], title, description, url: "/reserver" } };
 
 async function ReserverPageContent({
   searchParams,

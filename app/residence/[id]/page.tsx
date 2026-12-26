@@ -1,3 +1,4 @@
+import { sharePhoto } from "@/lib/share-image";
 import { formulasOf, formulaText } from "@/lib/formulas";
 import { LiveSignals } from "@/components/deferred-blocks";
 import { AdSlot } from "@/components/ad-slot";
@@ -49,7 +50,7 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
     title,
     description,
     alternates: { canonical: residencePath(r) },
-    openGraph: { title, description, url: residencePath(r), images: r.photos?.slice(0, 1) },
+    openGraph: { title, description, url: residencePath(r), images: sharePhoto(r.photos, title) },
   };
 }
 
