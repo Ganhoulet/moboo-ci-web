@@ -8,7 +8,7 @@ const ts = createRequire(import.meta.url)("typescript");
 const js = (f) => ts.transpileModule(readFileSync(new URL(`../lib/${f}`, import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText;
 const url = (s) => `data:text/javascript;base64,${Buffer.from(s).toString("base64")}`;
 const links = url(js("listing-links.ts").replace(/from "\.\/quarter-links"/, `from "${url(js("quarter-links.ts"))}"`));
-const { proSummary, proPlaces, atPlaces, proLinks } = await import(url(js("pro-summary.ts").replace(/from "\.\/listing-links"/, `from "${links}"`)));
+const { proStatCards, proSummary, proPlaces, atPlaces, proLinks } = await import(url(js("pro-summary.ts").replace(/from "\.\/listing-links"/, `from "${links}"`)));
 
 const l = (o) => ({ transaction: "rent", propertyType: "appartement", title: "2 pièces", price: 150000, priceUnit: "month", city: "Abidjan", commune: null, quartier: null, ...o });
 const pro = (listings, o = {}) => proSummary({ name: "Ouattara", label: "Agent immobilier", listings, total: listings.length, ...o });
@@ -46,4 +46,16 @@ test("beaucoup d'annonces : total réel, sans dire que la liste est complète", 
 test("liens vers les pages de recherche les plus fréquentes", () => {
   const g = (zone, n = 10) => ({ slug: `location/${zone}`, kind: "landing", title: zone, noindex: false, source: "generator", listingCount: n, genMeta: { tx: "rent", type: "appartement", zone, zoneName: zone, mod: null } });
   assert.equal(proLinks([l({ quartier: "Yopougon" }), l({ quartier: "Yopougon" }), l({ quartier: "Cocody" })], [g("cocody"), g("yopougon")])[0].href, "/location/yopougon");
+});
+test("chiffres : seulement ceux qui existent, jamais « 0 » ni « — »", () => {
+  assert.deepEqual(proStatCards(null), []);
+  assert.deepEqual(proStatCards({ closedTotal: 0, closedLast12: 0, sold: 0, rented: 0, priceMin: null, priceMax: null, avgSale: null }), []);
+  const c = proStatCards({ closedTotal: 4, closedLast12: 3, sold: 1, rented: 3, priceMin: 12e6, priceMax: 85e6, avgSale: 40e6 });
+  assert.deepEqual(c.map((x) => x.value), ["4", "3", "12 M – 85 M", "40 M"]);
+  assert.equal(c[0].hint, "1 vente · 3 locations");
+  assert.equal(proStatCards({ closedTotal: 1, sold: 0, rented: 1 })[0].hint, "1 location");
+});
+test("un seul prix : pas de fourchette ; prix de saisie écarté", () => {
+  assert.deepEqual(proStatCards({ priceMin: 8e6, priceMax: 8e6 }).map((x) => [x.value, x.label]), [["8 M", "Prix de vente"]]);
+  assert.deepEqual(proStatCards({ priceMin: 5, priceMax: 45e6 }), []);
 });
