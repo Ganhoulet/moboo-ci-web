@@ -86,3 +86,27 @@ export function proLinks(items: ProListing[], all: QuarterLink[], max = 8): Rela
   });
   return [...n.values()].sort((a, b) => b.score - a.score).slice(0, max).map(({ href, label }) => ({ href, label }));
 }
+
+/** Montant court : 45 M, 350 k. */
+export function shortAmount(n: number): string {
+  const f = (v: number, d = 1) => v.toLocaleString("fr-FR", { maximumFractionDigits: d });
+  return n >= 1e9 ? `${f(n / 1e9)} Md` : n >= 1e6 ? `${f(n / 1e6)} M` : n >= 1e3 ? `${f(n / 1e3, 0)} k` : f(n, 0);
+}
+
+export interface ProStats { closedTotal?: number; closedLast12?: number; sold?: number; rented?: number; priceMin?: number | null; priceMax?: number | null; avgSale?: number | null }
+
+/** Chiffres de la page pro : seulement ceux qui existent (pas de « 0 transaction » ni de « — »). */
+export function proStatCards(s: ProStats | null | undefined): { value: string; label: string; hint: string }[] {
+  if (!s) return [];
+  const out: { value: string; label: string; hint: string }[] = [];
+  const n = (v: number, one: string) => (v ? [`${v} ${one}${v > 1 ? "s" : ""}`] : []);
+  if (s.closedTotal) out.push({ value: String(s.closedTotal), label: s.closedTotal > 1 ? "Transactions réalisées" : "Transaction réalisée", hint: [...n(s.sold ?? 0, "vente"), ...n(s.rented ?? 0, "location")].join(" · ") });
+  if (s.closedLast12) out.push({ value: String(s.closedLast12), label: "Sur 12 mois", hint: "ventes et locations" });
+  // Prix de saisie (« 5 FCFA ») : fourchette trompeuse, on ne l'affiche pas.
+  if (s.priceMin && s.priceMax && s.priceMin >= 100_000) {
+    const [a, b] = [shortAmount(s.priceMin), shortAmount(s.priceMax)];
+    out.push({ value: a === b ? a : `${a} – ${b}`, label: a === b ? "Prix de vente" : "Fourchette de prix", hint: "biens à vendre (FCFA)" });
+  }
+  if (s.avgSale) out.push({ value: shortAmount(s.avgSale), label: "Prix moyen vendu", hint: "FCFA" });
+  return out;
+}

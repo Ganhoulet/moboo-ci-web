@@ -24,7 +24,7 @@ import { VideoPlayer } from "@/components/pro-page/video-player";
 import { waHref, waMessage } from "@/lib/whatsapp";
 import { SiteIcon } from "@/components/site-icon";
 import { ProViewBeacon } from "@/components/stats-beacons";
-import { proLinks, proSummary } from "@/lib/pro-summary";
+import { proLinks, proStatCards, proSummary } from "@/lib/pro-summary";
 import { getSeoLinks } from "@/lib/seo";
 import { RelatedSearches } from "@/components/related-searches";
 import { ShareProfile } from "@/components/pro-page/share-profile";
@@ -50,15 +50,6 @@ export async function generateMetadata({ params }: { params: { username: string 
     openGraph: { title: p.name, description },
     twitter: { card: "summary_large_image" },
   };
-}
-
-/** Montant court : 45 M, 350 k (chiffres de la page pro). */
-function short(n: number | null | undefined) {
-  if (!n) return "—";
-  if (n >= 1e9) return `${(n / 1e9).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Md`;
-  if (n >= 1e6) return `${(n / 1e6).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} M`;
-  if (n >= 1e3) return `${Math.round(n / 1e3).toLocaleString("fr-FR")} k`;
-  return n.toLocaleString("fr-FR");
 }
 
 function Fact({ value, label }: { value: React.ReactNode; label: string }) {
@@ -116,6 +107,7 @@ export default async function ProPage({ params }: { params: { username: string }
   const stats = p.stats;
   // Total réel des annonces en ligne : la page n’en charge qu’une partie (60 au plus).
   const onlineTotal = Math.max((stats?.activeSale ?? 0) + (stats?.activeRent ?? 0), p.listings.length);
+  const cards = proStatCards(stats);
   const isAgency = p.accountType === "entreprise";
   const title = prof?.title || p.position || accountLabel(p, names);
   const summary = proSummary({ name: p.name, label: title, areas: zones, listings: p.listings, total: onlineTotal });
@@ -219,10 +211,10 @@ export default async function ProPage({ params }: { params: { username: string }
                   {prof?.tagline ? <p className="mt-3 text-sm italic text-slate-600">« {prof.tagline} »</p> : null}
                 </div>
 
-                <div className="mt-5 grid grid-cols-3 gap-2">
-                  <Fact value={prof?.experienceYears != null ? `${prof.experienceYears} an${prof.experienceYears > 1 ? "s" : ""}` : `${new Date().getFullYear() - memberYear || "<1"} an`} label={prof?.experienceYears != null ? "Expérience" : "Sur Moboo"} />
-                  <Fact value={stats?.closedLast12 ?? 0} label="Transactions 12 mois" />
-                  <Fact value={onlineTotal} label="Annonces" />
+                <div className={"mt-5 grid gap-2 " + (stats?.closedLast12 && onlineTotal ? "grid-cols-3" : stats?.closedLast12 || onlineTotal ? "grid-cols-2" : "grid-cols-1")}>
+                  <Fact value={prof?.experienceYears != null ? `${prof.experienceYears} an${prof.experienceYears > 1 ? "s" : ""}` : `${new Date().getFullYear() - memberYear || "<1"} an${new Date().getFullYear() - memberYear > 1 ? "s" : ""}`} label={prof?.experienceYears != null ? "Expérience" : "Sur Moboo"} />
+                  {stats?.closedLast12 ? <Fact value={stats.closedLast12} label={stats.closedLast12 > 1 ? "Transactions 12 mois" : "Transaction 12 mois"} /> : null}
+                  {onlineTotal ? <Fact value={onlineTotal} label={onlineTotal > 1 ? "Annonces" : "Annonce"} /> : null}
                 </div>
 
                 {prof?.licenseNumber ? (
@@ -262,19 +254,15 @@ export default async function ProPage({ params }: { params: { username: string }
               </section>
             ) : null}
 
-            {stats && (stats.closedTotal || p.listings.length) ? (
+            {/* Seulement les chiffres connus : jamais de case à zéro ou « — ». */}
+            {cards.length ? (
               <section className="pb-10">
-                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                  {[
-                    { v: stats.closedTotal, l: "Transactions réalisées", s: `${stats.sold} vente(s) · ${stats.rented} location(s)` },
-                    { v: stats.closedLast12, l: "Sur 12 mois", s: "ventes et locations" },
-                    { v: stats.priceMin ? `${short(stats.priceMin)} – ${short(stats.priceMax)}` : "—", l: "Fourchette de prix", s: "biens à vendre (FCFA)" },
-                    { v: short(stats.avgSale), l: "Prix moyen vendu", s: "FCFA" },
-                  ].map((x) => (
-                    <div key={x.l} className="rounded-2xl border border-slate-200 p-4">
-                      <p className="font-display text-2xl font-extrabold text-ink">{x.v}</p>
-                      <p className="mt-1 text-sm font-semibold text-ink">{x.l}</p>
-                      <p className="text-xs text-muted">{x.s}</p>
+                <div className="flex flex-wrap gap-3">
+                  {cards.map((x) => (
+                    <div key={x.label} className="min-w-[45%] flex-1 rounded-2xl border border-slate-200 p-4 md:min-w-0">
+                      <p className="font-display text-2xl font-extrabold text-ink">{x.value}</p>
+                      <p className="mt-1 text-sm font-semibold text-ink">{x.label}</p>
+                      <p className="text-xs text-muted">{x.hint}</p>
                     </div>
                   ))}
                 </div>
@@ -302,7 +290,7 @@ export default async function ProPage({ params }: { params: { username: string }
               </Section>
             ) : null}
 
-            <Section id="annonces" title="Annonces et transactions">
+            <Section id="annonces" title={closed.length ? "Annonces et transactions" : "Annonces"}>
               <ListingTabs tabs={[
                 { key: "sale", label: "À vendre", count: Math.max(stats?.activeSale ?? 0, sale.length), content: grid(sale) },
                 { key: "rent", label: "À louer", count: Math.max(stats?.activeRent ?? 0, rent.length), content: grid(rent) },
