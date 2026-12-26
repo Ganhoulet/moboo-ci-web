@@ -40,6 +40,18 @@ export function quarterColumns(links: QuarterLink[], max = 20): QuarterColumn[] 
   }).filter((c) => c.links.length >= 2);
 }
 
+/** Onglet « Toute la Côte d'Ivoire » : pages nationales du générateur, une par type de bien. */
+export const NATIONAL_TAB = "Toute la Côte d'Ivoire";
+export function nationalColumns(links: QuarterLink[]): QuarterColumn[] {
+  const pages = links.filter((l) => l.kind === "landing" && !l.noindex && l.source === "generator" && !!l.genMeta && !l.genMeta.mod && l.genMeta.level === "pays" && (l.listingCount ?? 0) >= 3).sort(byCount);
+  return [
+    { title: "À louer", tx: ["rent"] },
+    { title: "À vendre", tx: ["sale"] },
+    { title: "Séjours et événements", tx: ["furnished", "event"] },
+  ].map((c) => ({ title: c.title, links: pages.filter((l) => c.tx.includes(l.genMeta!.tx ?? "")).map((l) => ({ href: `/${l.slug}`, label: short(l.title) })) }))
+    .filter((c) => c.links.length);
+}
+
 export const placeSlug = (s: string) => {
   const x = String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   return ({ "deux-plateaux": "2-plateaux", "les-deux-plateaux": "2-plateaux", "ii-plateaux": "2-plateaux", bassam: "grand-bassam" } as Record<string, string>)[x] ?? x;
