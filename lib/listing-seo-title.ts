@@ -65,7 +65,7 @@ export function listingZone(l: L): string {
 }
 
 export function listingSeoTitle(l: L): string {
-  const title = unshout(readable(l.title));
+  const title = unshout(readable(l.title.replace(/&#0?38;|&amp;/g, "&").replace(/&#8217;|&rsquo;/g, "’").replace(/&#?\w+;/g, " ")));
   const place = titlePlace(l)?.name ?? unshout(String(l.commune || l.quartier || l.city || ""));
   const hay = plain(title);
   const saysDeal = /\b(louer|location|vendre|vente)\b/.test(hay);
@@ -138,7 +138,7 @@ export function venueSeoTitle(e: { name: string; label: string; place?: string |
 const priceOk = (price: number, tx: string) => price >= (tx === "rent" ? 5_000 : 500_000);
 
 /** Texte de l'annonceur pour Google : sans balises, numéros de téléphone ni adresses e-mail. */
-const excerpt = (s: string) => s.replace(/<[^>]*>/g, " ").replace(/&#8217;|&rsquo;/g, "’").replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&").replace(/&#?\w+;/g, " ")
+const excerpt = (s: string) => s.replace(/<[^>]*>/g, " ").replace(/&#8217;|&rsquo;/g, "’").replace(/&nbsp;|&#160;/g, " ").replace(/&amp;|&#0?38;/g, "&").replace(/&#?\w+;/g, " ")
   .replace(/https?:\/\/\S+|\S+@\S+/g, " ").replace(/(?:\+|00)?\d(?:[ .\-/]?\d){7,}/g, (m) => (/^\d{1,3}(?:[ .]\d{3})+$/.test(m) ? m : " "))
   .replace(/[\p{Extended_Pictographic}\uFE0F*_#•|]+/gu, " ").replace(/\s+/g, " ").replace(/[\s,.;:/–-]*(?:t[ée]l|t[ée]l[ée]phone|contacts?|whatsapp|appelez|infoline)?\s*[:.]*\s*$/iu, "").trim();
 
@@ -160,13 +160,13 @@ export function listingSeoDescription(l: L & { price: number; bedrooms?: number 
     ].filter(Boolean).join(", ");
     return `${TYPE_LABEL[l.propertyType ?? ""] ?? "Bien"} ${rent ? "à louer" : "à vendre"}${zone ? ` à ${cut(zone, 60)}` : ""}${facts ? ` : ${facts}` : ""}.`;
   };
-  const text = unshout(excerpt(readable(String(l.description ?? ""))));
+  const text = unshout(readable(excerpt(String(l.description ?? ""))));
   const head = start(false), room = DESC_MAX - head.length;
   if (text.length > 30 && room > 40) return `${head} ${cut(text, room)}${text.length > room ? "…" : ""}`;
   // Pas de texte de l'annonceur : ce que dit son titre (« 2 pièces toit rouge »), puis le nombre de photos.
   const n = l.photos?.length ?? 0, end = `${n > 1 ? `${n} photos` : "Photos"} et contact direct sur Moboo.ci.`;
   const known = new Set(plain(head).split(/[^a-z0-9]+/));
-  const title = withoutPlace(unshout(excerpt(readable(l.title))).replace(/[\s.:;,!–-]+$/, ""), unshout(String(l.commune || l.quartier || l.city || "")).split(",")[0]);
+  const title = withoutPlace(unshout(readable(excerpt(l.title))).replace(/[\s.:;,!–-]+$/, ""), unshout(String(l.commune || l.quartier || l.city || "")).split(",")[0]);
   const adds = plain(title).split(/[^a-z0-9]+/).some((w) => (w.length > 2 || /\d/.test(w)) && !known.has(w) && !EMPTY_WORDS.has(w));
   if (!adds) return `${start(true)} ${end}`;
   const tail = (t: string) => ` ${t.charAt(0).toUpperCase()}${t.slice(1)} : ${n > 1 ? end : end.charAt(0).toLowerCase() + end.slice(1)}`;
