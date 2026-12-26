@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { importAction, rafraichirAction, reglagesAction, type ImportResult } from "./actions";
+import { essaiAction, importAction, rafraichirAction, reglagesAction, type ImportResult } from "./actions";
+import { SEG } from "./libelles";
 
 const pill = (on: boolean) => "rounded-full px-3 py-1 font-semibold ring-1 " + (on ? "bg-brand-700 text-white ring-brand-700" : "bg-white text-ink ring-slate-300 hover:bg-slate-50");
 
@@ -87,10 +88,29 @@ export function Rafraichir({ disabled }: { disabled?: boolean }) {
   );
 }
 
+/** Essai limité : demande confirmation, car le site est vraiment visité. */
+export function Essai({ source, nom, pages, disabled }: { source: string; nom: string; pages: number; disabled?: boolean }) {
+  const [sur, setSur] = useState(false);
+  const { run, busy, Msg } = useAction();
+  return (
+    <div className="mt-2 flex flex-wrap items-center justify-end gap-2 text-xs">
+      {sur ? (
+        <>
+          <span className="text-ink">Lire {pages} pages de {nom} maintenant ?</span>
+          <button type="button" disabled={busy} onClick={async () => { await run(() => essaiAction(source)); setSur(false); }} className="rounded-md bg-brand-700 px-3 py-1 font-semibold text-white hover:bg-brand-800 disabled:opacity-50">{busy ? "Lancement…" : "Lancer l’essai"}</button>
+          <button type="button" onClick={() => setSur(false)} className="font-semibold text-muted hover:underline">Annuler</button>
+        </>
+      ) : (
+        <button type="button" disabled={disabled} onClick={() => setSur(true)} className="rounded-md bg-white px-3 py-1 font-semibold text-ink ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-50">Essai limité</button>
+      )}
+      <Msg />
+    </div>
+  );
+}
+
 const MODELE_STATS = "commune;transaction;type;chambres;mediane;bas;haut;nombre;mois\nCocody;location;Appartement;2;300000;250000;350000;12;2026-11\nYopougon;vente;Terrain;;15000000;12000000;18000000;8;2026-11\n";
 const MODELE_ANNONCES = "commune;transaction;type;chambres;prix;mois\nCocody;location;Appartement;2;300000;2026-11\nMarcory;location;Studio;;120000;2026-11\n";
 const modele = (csv: string) => `data:text/csv;charset=utf-8,${encodeURIComponent("﻿" + csv)}`;
-const SEG: Record<string, string> = { studio: "Studio", appartement: "Appartement", "appartement-1": "Appart. 2 p.", "appartement-2": "Appart. 3 p.", "appartement-3": "Appart. 4 p.", "appartement-4": "Appart. 5 p. +", maison: "Villa, maison", terrain: "Terrain", commercial: "Bureau, commerce" };
 
 /** Import manuel d'un relevé : aperçu, puis enregistrement des seules statistiques. */
 export function ImportReleve() {
@@ -128,7 +148,7 @@ export function ImportReleve() {
       {err ? <p className="rounded-md bg-red-50 p-3 text-sm text-red-700">{err}</p> : null}
       {res ? (
         <div className={"rounded-md p-3 text-sm " + (res.enregistre ? "bg-emerald-50 text-emerald-800" : "bg-slate-50 text-slate-700")}>
-          <p className="font-semibold">{res.enregistre ? `${res.points} chiffre(s) enregistré(s) (${res.format}).` : `Format « ${res.format} » : ${res.valides} ligne(s) valide(s) → ${res.points} chiffre(s) ; ${res.nbErreurs} ligne(s) à corriger.`}</p>
+          <p className="font-semibold">{res.enregistre ? `${res.points} chiffre(s) enregistré(s) (${res.format}).` : `Format « ${res.format} » : ${res.valides} ligne(s) valide(s) → ${res.points} chiffre(s) ; ${res.nbErreurs} ligne(s) à corriger${res.ecartees ? ` ; ${res.ecartees} prix absurde(s) écarté(s)` : ""}.`}</p>
           {res.apercu.length ? (
             <ul className="mt-1 text-xs">{res.apercu.map((a, i) => <li key={i}>{a.commune} · {a.tx === "rent" ? "location" : "vente"} · {SEG[a.seg] ?? a.seg} : {a.median.toLocaleString("fr-FR")} F ({a.count} annonces, {a.periode})</li>)}</ul>
           ) : null}
