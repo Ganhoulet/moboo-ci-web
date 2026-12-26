@@ -178,6 +178,7 @@ export interface ListingItem {
   };
   reference?: number | null;
   views?: number;
+  viewCounts?: { visitors: number; robots: number; before: number; all: number };
   createdAt?: string;
   updatedAt?: string;
   agent?: {

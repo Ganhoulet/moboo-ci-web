@@ -14,6 +14,26 @@ export function ImpressionsBeacon({ ids, commune }: { ids: string[]; commune?: s
   return null;
 }
 
+/**
+ * Vue d'une fiche : envoyée par le navigateur après 2 secondes à l'écran (un onglet resté en
+ * arrière-plan ou une page préchargée ne compte pas). Le moteur en garde une par visiteur et par jour.
+ */
+export function ListingViewBeacon({ listingId }: { listingId: string }) {
+  useEffect(() => {
+    if (navigator.webdriver) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stop = () => { clearTimeout(timer); document.removeEventListener("visibilitychange", check); };
+    const check = () => {
+      clearTimeout(timer);
+      if (document.visibilityState === "visible") timer = setTimeout(() => { stop(); beacon({ kind: "view", listingId }); }, 2000);
+    };
+    document.addEventListener("visibilitychange", check);
+    check();
+    return stop;
+  }, [listingId]);
+  return null;
+}
+
 /** Vue de la page pro (statistiques du compte). */
 export function ProViewBeacon({ username }: { username: string }) {
   useEffect(() => {

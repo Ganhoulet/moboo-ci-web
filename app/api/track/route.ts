@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { API_URL } from "@/lib/api";
 import { relayHeaders } from "@/lib/relay";
+import { isRobot } from "@/lib/real-visitor";
 import "@/lib/client-ip";
 
 /**
@@ -27,6 +28,12 @@ export async function POST(req: NextRequest) {
   if (body.kind === "share") {
     if (!body.listingId || !ID.test(body.listingId)) return NextResponse.json({ ok: false }, { status: 400 });
     await relay("/site/track/share", { listingId: body.listingId });
+    return NextResponse.json({ ok: true });
+  }
+  if (body.kind === "view") {
+    if (!body.listingId || !ID.test(body.listingId)) return NextResponse.json({ ok: false }, { status: 400 });
+    // Vrai navigateur : pas un robot, et le cookie posé à l'ouverture de la fiche est revenu.
+    if (!isRobot(req.headers.get("user-agent")) && req.cookies.has("moboo_did")) await relay("/site/track/view", { listingId: body.listingId });
     return NextResponse.json({ ok: true });
   }
   if (body.kind === "impressions") {

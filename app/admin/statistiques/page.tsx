@@ -29,7 +29,8 @@ export default async function StatsPage({ searchParams }: { searchParams: { rang
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <KpiTile label="Contacts reçus" value={num(d.kpis.contacts.value)} change={d.kpis.contacts.change}
               hint={`${num(d.kpis.contacts.calls)} appels · ${num(d.kpis.contacts.whatsapp)} WhatsApp · ${num(d.kpis.contacts.forms)} formulaires`} />
-            <KpiTile label="Vues des annonces" value={num(d.kpis.views.value)} change={d.kpis.views.change} hint={`taux de contact ${d.kpis.conversion.value.toLocaleString("fr-FR")} %`} />
+            <KpiTile label="Vues des annonces (visiteurs)" value={num(d.kpis.views.value)} change={d.kpis.views.change} hint={`taux de contact ${d.kpis.conversion.value.toLocaleString("fr-FR")} %`} />
+            {d.kpis.robots ? <KpiTile label="Passages de robots" value={num(d.kpis.robots.value)} change={d.kpis.robots.change} hint="Google, Bing, aperçus WhatsApp… comptés à part" href="/admin/reglages/listing" /> : null}
             <KpiTile label="Chiffre d’affaires" value={fcfa(d.kpis.revenue.value)} change={d.kpis.revenue.change} hint={`${d.kpis.revenue.invoices} facture(s) · ${d.kpis.revenue.subscriptions} forfait(s) actif(s)`} href="/admin/immobilier/factures" />
             <KpiTile label="Nouveaux comptes" value={num(d.kpis.accounts.value)} change={d.kpis.accounts.change} href="/admin/utilisateurs" />
             <KpiTile label="Nouvelles annonces" value={num(d.kpis.listings.value)} change={d.kpis.listings.change} hint={`${num(d.kpis.listings.active)} en ligne · ${d.kpis.listings.pending} à valider`} href="/admin/immobilier" />

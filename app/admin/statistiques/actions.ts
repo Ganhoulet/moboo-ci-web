@@ -8,7 +8,7 @@ export type Kpi = { value: number; prev: number; change: number | null };
 export interface Overview {
   range: { days: number; start: string; end: string };
   kpis: {
-    accounts: Kpi; listings: Kpi & { active: number; pending: number }; views: Kpi;
+    accounts: Kpi; listings: Kpi & { active: number; pending: number }; views: Kpi; robots?: Kpi;
     contacts: Kpi & { calls: number; whatsapp: number; forms: number }; conversion: { value: number; prev: number };
     revenue: Kpi & { invoices: number; subscriptions: number }; searches: Kpi & { zero: number; zeroRate: number }; app: Kpi;
   };

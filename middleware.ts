@@ -1,4 +1,5 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
+import { knownRobot } from "./lib/real-visitor";
 import { findRedirect } from "./lib/redirects-edge";
 
 /**
@@ -124,7 +125,18 @@ function legacyHostRedirect(method: string, host: string, pathname: string, sear
   return `${official.origin}${pathname}${search}`;
 }
 
-export async function middleware(req: NextRequest) {
+/** Robot connu (Google, Bing, aperçu WhatsApp…) sur une fiche : compté à part des visiteurs, sans retarder la page. */
+function countRobot(req: NextRequest, ev: NextFetchEvent) {
+  const key = process.env.SITE_RELAY_KEY;
+  const ref = /^\/annonce\/([\w-]{6,200})$/.exec(req.nextUrl.pathname)?.[1];
+  const robot = ref && key && req.method === "GET" ? knownRobot(req.headers.get("user-agent")) : null;
+  if (!robot) return;
+  ev.waitUntil(fetch(`${API_URL}/site/track/robot-view`, {
+    method: "POST", headers: { "Content-Type": "application/json", "X-Moboo-Relay-Key": key! }, body: JSON.stringify({ ref, robot }), cache: "no-store",
+  }).catch(() => undefined));
+}
+
+export async function middleware(req: NextRequest, ev: NextFetchEvent) {
   const official = legacyHostRedirect(req.method, req.headers.get("host") || "", req.nextUrl.pathname, req.nextUrl.search);
   if (official) return NextResponse.redirect(official, 308);
   const toAdvertiser = advertiserRedirect(req);
@@ -146,6 +158,7 @@ export async function middleware(req: NextRequest) {
   const portal = portalOf(req);
   if (portal.redirect) return NextResponse.redirect(portal.redirect, 307);
   const res = await handle(req, portal.rewrite);
+  if (res.status === 200) countRobot(req, ev);
   if (did !== known) res.cookies.set(DID, did, { ...cookieOpts, maxAge: 60 * 60 * 24 * 365 });
   if (portal.cookie === "clear") res.cookies.delete(PORTAL);
   if (teamHost) res.headers.set("X-Robots-Tag", "noindex, nofollow");
