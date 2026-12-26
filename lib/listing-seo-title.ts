@@ -23,6 +23,14 @@ const cut = (s: string, n: number) => {
   return c.slice(0, c.lastIndexOf(" ") > n * 0.6 ? c.lastIndexOf(" ") : n).replace(/[\s,;:.–-]+$/, "");
 };
 
+/** Titre coupé au mot entier, sans finir sur « à », « de », « et »… */
+const cutTitle = (s: string, n: number) => {
+  let t = cut(s, n);
+  if (t === s) return t;
+  for (let prev = ""; prev !== t;) { prev = t; t = t.replace(/[\s,;:.(&–-]+$/, "").replace(/\s+(?:à|a|au|aux|de|du|des|d['’]\S{0,2}|l['’]|le|la|les|un|une|et|ou|en|dans|sur|sous|avec|pour|par|chez|près|n°)$/iu, ""); }
+  return t;
+};
+
 /** Lieu cité dans le titre quand seul « Abidjan » (valeur par défaut du formulaire) est saisi. */
 const TITLE_PLACES: [RegExp, string, boolean][] = ([
   ["riviera", "Riviera", true], ["angre", "Angré", true], ["cocody", "Cocody", true], ["yopougon", "Yopougon", true], ["marcory", "Marcory", true], ["koumassi", "Koumassi", true],
@@ -58,9 +66,55 @@ export function listingSeoTitle(l: L): string {
   const place = titlePlace(l)?.name ?? unshout(String(l.commune || l.quartier || l.city || ""));
   const hay = plain(title);
   const saysDeal = /\b(louer|location|vendre|vente)\b/.test(hay);
-  if (place && hay.includes(plain(place)) && saysDeal) return cut(title, MAX);
+  if (place && hay.includes(plain(place)) && saysDeal) return cutTitle(title, MAX);
   const head = `${TYPE_LABEL[l.propertyType ?? ""] ?? "Bien"} ${l.transaction === "rent" ? "à louer" : "à vendre"}${place ? ` à ${place}` : ""}`;
-  return cut(`${head} : ${title}`, MAX);
+  return cutTitle(`${head} : ${title}`, MAX);
+}
+
+const SHORT_MAX = 54; // titre entier, « · Moboo.ci » compris, visible dans Google
+/**
+ * Nom le plus complet qui tient avec sa suite. La suite est recalculée à chaque mot retiré :
+ * le lieu ou « meublé » perdus en raccourcissant le nom y reviennent.
+ */
+const fit = (full: string, tails: (name: string) => string[]) => {
+  // « 2 Plateaux », « Riviera 3 » : jamais coupés en deux (espace insécable le temps du calcul).
+  const glued = full.replace(/\b(2|deux|les)\s+(plateaux?)\b/gi, "$1\u00a0$2").replace(/\b(rivi[eé]ra)\s+(\d)\b/gi, "$1\u00a0$2");
+  return fitTo(glued, (x) => tails(x.replace(/\u00a0/g, " "))).replace(/\u00a0/g, " ");
+};
+const fitTo = (full: string, tails: (name: string) => string[]) => {
+  for (let name = full; ;) {
+    for (const t of tails(name)) if (name.length + t.length <= SHORT_MAX) return name + t;
+    const next = cutTitle(name, name.length - 1);
+    if (!name.includes(" ") || next === name || next.length < 8) { const t = tails(name).slice(-1)[0]; return cut(name, Math.max(8, SHORT_MAX - t.length)) + t; }
+    name = next;
+  }
+};
+
+/** Résidence meublée : nom, lieu et prix de la nuit, sans répéter « meublé » ni le lieu déjà dits dans le nom. */
+export function staySeoTitle(r: { name: string; place: string; nightly?: number | null }): string {
+  const typed = r.name.trim().replace(/\s+/g, " ");
+  const name = typed === typed.toLowerCase() || typed === typed.toUpperCase() ? typed.charAt(0).toUpperCase() + typed.slice(1).toLowerCase() : typed;
+  const n = r.nightly ? r.nightly.toLocaleString("fr-FR").replace(/\s/g, " ") : "";
+  return fit(name, (x) => {
+    const hay = plain(x), kind = /\bmeubl/.test(hay), here = !r.place || hay.includes(plain(r.place));
+    const where = here ? (kind ? "" : " – Meublé") : kind ? ` – ${r.place}` : ` – Meublé à ${r.place}`;
+    // Quartier déjà dans le nom (« 2 pièces Deux Plateaux ») : on retire « Abidjan » avant de couper le nom.
+    const bare = !here && /^abidjan$/i.test(r.place) && x.split(" ").length > 3 ? (kind ? "" : " – Meublé") : null;
+    const wheres = bare === null ? [where] : [where, bare];
+    return n ? wheres.flatMap((w) => [`${w} dès ${n} FCFA/nuit`, `${w} dès ${n} F/nuit`]) : wheres;
+  });
+}
+
+/** Espace événementiel : nom, type court et commune, sans répéter la commune déjà dite dans le nom. */
+export function venueSeoTitle(e: { name: string; label: string; place?: string | null }): string {
+  const typed = e.name.trim().replace(/\s+/g, " ");
+  // Nom tout en capitales : une majuscule par mot (c'est un nom propre).
+  const name = typed.length > 4 && typed === typed.toUpperCase() ? typed.toLowerCase().replace(/(^|[\s('’-])(\p{L})/gu, (_, a: string, b: string) => a + b.toUpperCase()) : typed;
+  const label = e.label.replace(/^Salle de réunion ou de conférence$/, "Salle de réunion").replace(/^Bureau ou espace pro$/, "Bureau");
+  return fit(name, (x) => {
+    const place = e.place && !plain(x).includes(plain(e.place)) ? e.place : "";
+    return [[label, place].filter(Boolean).join(", "), place || label].map((t) => ` · ${t}`);
+  });
 }
 
 /** Prix plausible : « 5 FCFA » ou « 380 FCFA » (faute de saisie, prix au m²) n'est pas annoncé à Google. */
