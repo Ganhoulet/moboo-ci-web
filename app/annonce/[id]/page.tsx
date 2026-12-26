@@ -7,7 +7,7 @@ import { ReviewsSection } from "@/components/reviews";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { listingIdFrom, listingPath, listingShortPath } from "@/lib/listing-url";
-import { formatXOF, getListing } from "@/lib/api";
+import { formatXOF, getListing, getClosedListing } from "@/lib/api";
 import { mapListing, similarListings } from "@/lib/property";
 import { ReadMore } from "@/components/detail-actions";
 import { ReportButton } from "@/components/report-button";
@@ -37,6 +37,8 @@ import { getSeoLinks } from "@/lib/seo";
 import { RelatedSearches } from "@/components/related-searches";
 import { getTaxonomies, typeLabel } from "@/lib/taxonomies";
 import { questionVisite } from "@/lib/champs-reservation";
+import { ClosedListingView } from "@/components/closed-listing-view";
+import { closedText } from "@/lib/closed-listing";
 import { ListingReservation } from "@/components/listing-reservation";
 import { MarketPrice } from "@/components/market-price";
 import { getMarketEstimate } from "@/lib/prices";
@@ -49,7 +51,11 @@ const TX_LABEL: Record<string, string> = { rent: "À louer", sale: "À vendre" }
 
 export async function generateMetadata({ params }: { params: { id: string } }): Promise<Metadata> {
   const l = await getListing(listingIdFrom(params.id));
-  if (!l) return { title: "Annonce" };
+  if (!l) {
+    // Louée, vendue ou retirée : utile au visiteur, mais hors de Google.
+    const c = await getClosedListing(listingIdFrom(params.id));
+    return c ? { title: closedText(c, "", "").title, robots: { index: false, follow: true } } : { title: "Annonce" };
+  }
   const seoTitle = listingSeoTitle(l);
   const description = listingSeoDescription(l, formatXOF);
   return {
@@ -62,7 +68,11 @@ export async function generateMetadata({ params }: { params: { id: string } }): 
 
 export default async function AnnoncePage({ params, searchParams }: { params: { id: string }; searchParams: { sp?: string; ref?: string } }) {
   const l = await getListing(listingIdFrom(params.id));
-  if (!l) notFound();
+  if (!l) {
+    const closed = await getClosedListing(listingIdFrom(params.id));
+    if (!closed) notFound();
+    return <ClosedListingView l={closed} param={params.id} />;
+  }
   // Lien d'un confrère (collaboration) : son contact remplace celui de l'annonceur.
   const co = await getCoContact(l.id, typeof searchParams?.ref === "string" ? searchParams.ref : undefined);
   const coRef = co ? searchParams.ref : undefined;
