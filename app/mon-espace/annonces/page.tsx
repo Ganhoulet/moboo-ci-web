@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/session";
 import { canAccess, PROPERTY_TYPES } from "@/lib/accounts";
 import { EmptyState, PageHeader, STATUS_LABEL, fmtXOF } from "@/components/dashboard-ui";
+import { CompleteListings } from "@/components/complete-listings";
+import { completionOrder, gapLabels } from "@/lib/listing-gaps";
 import { CopyNotice } from "@/components/copy-notice";
 import { ListingRowActions } from "@/components/listing-row-actions";
 import { MarkClosedButton, StillAvailable } from "@/components/still-available";
@@ -34,6 +36,7 @@ export default async function MesAnnonces({ searchParams }: { searchParams: { st
     .filter((l) => (tab === "" ? true : tab === "CLOSED" ? ["SOLD", "RENTED"].includes(l.status) : l.status === tab))
     .filter((l) => !q || `${l.title} ${l.commune ?? ""} ${l.city}`.toLowerCase().includes(q));
   const copies = all.filter((l) => l.copyOfId && l.status === "ACTIVE").length;
+  const online = all.filter((l) => l.gaps?.length && !l.awaitingPayment && (l.moderation ?? "approved") === "approved");
   const tax = await getTaxonomies();
   const typeLabel = (k: string) => tax.type.find((t) => t.slug === k)?.label ?? PROPERTY_TYPES.find((t) => t.key === k)?.label ?? "Bien";
 
@@ -61,6 +64,8 @@ export default async function MesAnnonces({ searchParams }: { searchParams: { st
       ) : null}
 
       <StillAvailable items={all.filter((l) => l.askAvailable).map((l) => ({ id: l.id, title: l.title, transaction: l.transaction, photo: l.photo, place: [l.commune, l.city].filter(Boolean).join(", ") }))} />
+
+      <CompleteListings items={completionOrder(online).map((l) => ({ id: l.id, title: l.title, transaction: l.transaction, price: l.price, photo: l.photo, photoCount: l.photoCount, gaps: l.gaps ?? [] }))} />
 
       {copies ? (
         <p className="mb-4 rounded-2xl bg-sky-50 p-4 text-sm text-sky-900">
@@ -133,6 +138,7 @@ export default async function MesAnnonces({ searchParams }: { searchParams: { st
                     </p>
                   ) : null}
                   {l.copyOfId && l.status === "ACTIVE" ? <CopyNotice id={l.id} mainId={l.copyOfId} /> : null}
+                  {l.gaps?.length && online.includes(l) ? <p className="mt-0.5 text-xs font-semibold text-amber-800">À compléter : {gapLabels(l.gaps)}</p> : null}
                   <p className="truncate text-sm font-bold text-ink">{fmtXOF(l.price)}{l.transaction === "rent" ? <span className="font-medium text-muted"> / mois</span> : null}</p>
                   <p className="truncate text-xs text-muted">
                     {[l.commune, l.city].filter(Boolean).join(", ")} · <SiteIcon value="👁" size={14} className="mr-1 inline-block align-[-3px]" />{l.views} · <SiteIcon value="💬" size={14} className="mr-1 inline-block align-[-3px]" />{l.inquiries} · <SiteIcon value="📞" size={14} className="mr-1 inline-block align-[-3px]" />{l.callClicks ?? 0} · WhatsApp {l.whatsappClicks ?? 0} · modifiée le {new Date(l.updatedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}

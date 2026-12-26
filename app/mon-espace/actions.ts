@@ -35,6 +35,8 @@ export interface MyListing {
   moderationNote?: string | null;
   /** Même bien déjà publié par ce compte : annonce gardée dans les listes. */
   copyOfId?: string | null;
+  /** Ce qui manque à l'annonce ; prix : correction probable à confirmer. */
+  gaps?: { key: "price" | "description" | "place" | "photos"; suggest?: number }[];
   expiresAt?: string | null;
   /** En ligne depuis longtemps, pas confirmée récemment : « Toujours disponible ? ». */
   askAvailable?: boolean;
