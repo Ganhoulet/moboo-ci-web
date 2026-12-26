@@ -16,7 +16,7 @@ export default async function Realisations() {
   const r = await authedFetch("/site/me/deals", { method: "GET" });
   return (
     <div className="max-w-5xl">
-      <PageHeader title="Biens vendus et loués" sub="Montrez vos réussites : marquez vos annonces (même celles déjà retirées du site) comme vendues ou louées, ou ajoutez un bien conclu hors du site avec ses photos ou son affiche. Le total s’affiche sur votre page pro." />
+      <PageHeader title="Biens vendus et loués" sub="Montrez vos réussites : marquez vos annonces (même celles déjà retirées du site) comme vendues ou louées, ou ajoutez un bien conclu hors du site avec ses photos ou son affiche. Seules les affaires auxquelles vous avez participé comptent sur votre page pro." />
       {r.ok ? <DealsManager initial={r.data} /> : <p className="rounded-xl bg-white p-6 text-sm text-red-600 shadow-card">Réalisations indisponibles.</p>}
     </div>
   );
