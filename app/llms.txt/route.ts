@@ -22,7 +22,7 @@ export function GET() {
     l("Publier une résidence meublée", "https://resi.moboo.ci", "avec l’application Moboo Resi"), "",
     "## Aide et prix", "",
     l("Centre d’aide", "/aide", "réservation, paiement, comptes"),
-    l("Prix de l’immobilier", "/prix-immobilier", "prix observés par commune"), "",
+    l("Prix de l’immobilier", "/prix-immobilier", "prix observés par commune"), l("Prix du terrain au m²", "/prix-au-m2", "prix médian au m² par commune"), "",
   ].join("\n");
   return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 }

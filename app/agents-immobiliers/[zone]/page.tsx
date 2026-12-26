@@ -23,10 +23,11 @@ async function load(raw: string) {
 export async function generateMetadata({ params }: { params: { zone: string } }): Promise<Metadata> {
   const { canonical, label, res, summary, indexable } = await load(params.zone);
   const p = summary?.pros;
-  const rating = p?.reviews && p.rating ? ` Note moyenne ${String(p.rating).replace(".", ",")}/5 sur ${p.reviews} avis certifiés.` : "";
+  // Quelques avis seulement : pas une moyenne à annoncer à Google.
+  const rating = p?.reviews && p.reviews >= 10 && p.rating ? ` Note moyenne ${String(p.rating).replace(".", ",")}/5 sur ${p.reviews} avis certifiés.` : "";
   return {
-    title: `Agents immobiliers à ${label} — avis et contacts`,
-    description: `${res.total} agent(s) et agence(s) immobilière(s) à ${label} sur Moboo.ci : avis certifiés de leurs clients, annonces en ligne, contact WhatsApp.${rating}`.slice(0, 300),
+    title: `Agences immobilières et agents à ${label} : avis et contacts`,
+    description: `Agences immobilières et agents à ${label} : ${res.total} professionnel${res.total > 1 ? "s" : ""} sur Moboo.ci, avis certifiés de leurs clients, annonces en ligne, contact WhatsApp.${rating}`.slice(0, 300),
     alternates: { canonical: `/agents-immobiliers/${canonical ?? ""}`.replace(/\/$/, "") },
     // Trop peu de professionnels : page utile aux visiteurs, mais pas proposée à Google.
     robots: indexable ? undefined : { index: false, follow: true },

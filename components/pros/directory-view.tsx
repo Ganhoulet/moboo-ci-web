@@ -3,7 +3,7 @@ import { img } from "@/lib/img";
 import { Stars } from "@/components/reviews";
 import { VerifiedBadge } from "@/components/verified-badge";
 import { searchPros, getZones, slugZone, type DirectoryPro, type DirectoryQuery, type ZoneSummary } from "@/lib/pro-reviews";
-import { breadcrumbLd, ldJson } from "@/lib/structured-data";
+import { absUrl, breadcrumbLd, ldJson } from "@/lib/structured-data";
 import { waHref } from "@/lib/whatsapp";
 import { ContactLink } from "@/components/contact-link";
 import { SiteIcon } from "@/components/site-icon";
@@ -62,6 +62,19 @@ function ProCard({ p }: { p: DirectoryPro }) {
   );
 }
 
+/** Liste des professionnels de la page, pour Google : nom, page, note certifiée quand elle existe. */
+const prosLd = (items: DirectoryPro[]) => ({
+  "@context": "https://schema.org", "@type": "ItemList",
+  itemListElement: items.map((p, i) => ({
+    "@type": "ListItem", position: i + 1,
+    item: {
+      "@type": "RealEstateAgent", name: p.name, url: absUrl(p.href), ...(p.photo ? { image: p.photo } : {}),
+      ...(p.zones.length ? { areaServed: p.zones.slice(0, 5) } : {}),
+      ...(p.reviews && p.rating ? { aggregateRating: { "@type": "AggregateRating", ratingValue: p.rating, reviewCount: p.reviews, bestRating: 5, worstRating: 1 } } : {}),
+    },
+  })),
+});
+
 /**
  * Annuaire des agents et agences (façon Zillow « Trouver un agent ») :
  * recherche par zone d'intervention, nom, type ; notes des avis certifiés.
@@ -85,13 +98,14 @@ export async function DirectoryView({ base, query, zoneLabel, summary }: { base:
   return (
     <div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(breadcrumbLd(crumbs)) }} />
+      {res.items.length ? <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ldJson(prosLd(res.items)) }} /> : null}
       <div className="bg-gradient-to-br from-brand-800 to-brand-900 text-white">
         <div className="container-page py-10 sm:py-14">
           <nav className="text-sm text-white/70" aria-label="Fil d’Ariane">
             <Link href="/" className="hover:underline">Accueil</Link> › <Link href="/agents-immobiliers" className="hover:underline">Agents immobiliers</Link>{place ? <> › <span className="text-white">{place}</span></> : null}
           </nav>
           <h1 className="mt-3 max-w-3xl font-display text-3xl font-extrabold sm:text-4xl">
-            {place ? `Agents et agences immobilières à ${place}` : "Trouvez un agent immobilier près de chez vous"}
+            {place ? `Agences immobilières et agents à ${place}` : "Trouvez une agence immobilière ou un agent près de chez vous"}
           </h1>
           {intro ? (
             <div className="mt-2 max-w-3xl space-y-2 text-white/85">{intro.slice(0, 2).map((t) => <p key={t}>{t}</p>)}</div>
@@ -183,7 +197,7 @@ export async function DirectoryView({ base, query, zoneLabel, summary }: { base:
 
         {zones.length ? (
           <section className="mt-14">
-            <h2 className="font-display text-xl font-bold text-ink">Agents immobiliers par zone</h2>
+            <h2 className="font-display text-xl font-bold text-ink">Agences immobilières et agents par zone</h2>
             <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3 lg:grid-cols-4">
               {/* Seules les zones assez fournies sont proposées (pas de liens vers des pages maigres). */}
               {zones.filter((z) => z.indexable !== false).slice(0, 48).map((z) => (

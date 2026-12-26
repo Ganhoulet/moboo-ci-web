@@ -2,6 +2,7 @@
 // sur les annonces réelles. Ne casse jamais le rendu (null si indisponible).
 import { API_URL } from "./api";
 import { relayHeaders } from "./relay";
+import type { LandM2Row } from "./land-m2";
 
 export interface PriceStat { median: number; p25: number; p75: number; count: number }
 export interface PriceSegment extends PriceStat { segment: string; label: string }
@@ -25,6 +26,8 @@ async function get<T>(path: string, revalidate = 3600): Promise<T | null> {
 }
 
 export const getPriceCommunes = () => get<{ items: CommuneRow[] }>("/site/prices").then((d) => d?.items ?? null);
+/** Prix du terrain au m² par commune (null tant que l’API ne le fournit pas). */
+export const getLandM2 = () => get<{ items: LandM2Row[]; minSample: number; year: number; updatedAt: string }>("/site/prices/land-m2").then((d) => (Array.isArray(d?.items) ? d : null));
 export const getCommunePrices = (slug: string) => get<CommunePrices>(`/site/prices/${encodeURIComponent(slug)}`);
 export const getMarketEstimate = (listingId: string) => get<{ estimate: MarketEstimate | null }>(`/site/prices/estimate/${encodeURIComponent(listingId)}`, 600).then((d) => d?.estimate ?? null);
 
