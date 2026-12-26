@@ -33,6 +33,8 @@ export interface MyListing {
   awaitingPayment?: boolean;
   moderation?: "pending" | "approved" | "rejected" | "changes" | "suspended";
   moderationNote?: string | null;
+  /** Même bien déjà publié par ce compte : annonce gardée dans les listes. */
+  copyOfId?: string | null;
   expiresAt?: string | null;
   /** En ligne depuis longtemps, pas confirmée récemment : « Toujours disponible ? ». */
   askAvailable?: boolean;
@@ -98,6 +100,13 @@ export async function setListingStatusAction(id: string, status: string): Promis
 /** « Toujours disponible » : l'annonce reste en ligne, la question ne revient pas tout de suite. */
 export async function confirmListingAction(id: string): Promise<{ ok: boolean; error?: string }> {
   const { ok, data } = await authedFetch(`/site/me/listings/${encodeURIComponent(id)}/status`, { method: "PATCH", body: JSON.stringify({ status: "ACTIVE", confirm: true }) });
+  revalidatePath("/mon-espace", "layout");
+  return ok ? { ok: true } : { ok: false, error: errMsg(data, "Action impossible.") };
+}
+
+/** « Ce sont deux biens différents » : l'annonce revient dans les listes. */
+export async function notCopyAction(id: string): Promise<{ ok: boolean; error?: string }> {
+  const { ok, data } = await authedFetch(`/site/me/listings/${encodeURIComponent(id)}/not-copy`, { method: "PATCH" });
   revalidatePath("/mon-espace", "layout");
   return ok ? { ok: true } : { ok: false, error: errMsg(data, "Action impossible.") };
 }
