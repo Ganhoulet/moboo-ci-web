@@ -145,13 +145,13 @@ export function Breadcrumbs({ items }: { items: { label: string; href?: string }
   );
 }
 
-/** Référence + date de mise à jour (comme l'appli). */
-export function DetailMeta({ reference, updatedAt, views }: { reference?: number | string | null; updatedAt?: string; views?: string | null }) {
+/** Référence + date de mise à jour (comme l'appli), ou de publication si l'annonce n'a pas été modifiée depuis. */
+export function DetailMeta({ reference, updatedAt, createdAt, views }: { reference?: number | string | null; updatedAt?: string; createdAt?: string; views?: string | null }) {
   const date = updatedAt ? new Date(updatedAt) : null;
   const parts = [
     reference ? `Réf. ${reference}` : null,
     date && !Number.isNaN(date.getTime())
-      ? `Mis à jour le ${date.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}`
+      ? `${updatedAt === createdAt ? "Publiée le" : "Mis à jour le"} ${date.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}`
       : null,
     views || null,
   ].filter(Boolean);

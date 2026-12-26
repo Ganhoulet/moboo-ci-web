@@ -116,7 +116,7 @@ export async function withSeoOverride(path: string, base: import("next").Metadat
 }
 
 /** Annonces en ligne (plan du site), adresses descriptives. */
-export async function getListingUrls(): Promise<{ path: string; updatedAt: string }[]> {
+export async function getListingUrls(): Promise<{ path: string; updatedAt: string; photos?: string[] }[]> {
   try {
     const r = await fetch(`${API_URL}/site/seo/listing-urls`, { next: { revalidate: 600 }, headers: { Accept: "application/json", ...relayHeaders(false) } });
     return r.ok ? ((await r.json()).items ?? []) : [];

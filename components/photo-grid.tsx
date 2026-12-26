@@ -194,7 +194,7 @@ export function MobileGallery({
                   <img
                     {...imgProps(m.src, { width: 480, sizes: "100vw" })}
                     fetchPriority={i === 0 ? "high" : undefined}
-                    alt={i === 0 ? alt : ""}
+                    alt={i === 0 ? alt : `${alt} — photo ${i + 1}`}
                     loading={i < 2 ? "eager" : "lazy"}
                     decoding="async"
                     className="h-full w-full object-cover"
@@ -337,7 +337,7 @@ export function PhotoGrid({ photos, alt, videoUrl, variant = "mosaic", autoplay 
         preview(m, i) ?? <Poster m={m} alt={alt} className="h-full w-full object-cover transition hover:scale-[1.02]" />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
-        <img {...(m.kind === "photo" ? imgProps(m.src, { width: i === 0 ? 960 : 480, sizes: i === 0 ? "(min-width: 768px) 50vw, 100vw" : "(min-width: 768px) 25vw, 50vw" }) : { src: thumbSrc(m) ?? "" })} alt={i === 0 ? alt : ""} loading={i === 0 ? undefined : "lazy"} fetchPriority={i === 0 ? "high" : undefined} decoding="async" className="h-full w-full object-cover transition hover:scale-[1.02]" />
+        <img {...(m.kind === "photo" ? imgProps(m.src, { width: i === 0 ? 960 : 480, sizes: i === 0 ? "(min-width: 768px) 50vw, 100vw" : "(min-width: 768px) 25vw, 50vw" }) : { src: thumbSrc(m) ?? "" })} alt={i === 0 ? alt : `${alt} — photo ${i + 1}`} loading={i === 0 ? undefined : "lazy"} fetchPriority={i === 0 ? "high" : undefined} decoding="async" className="h-full w-full object-cover transition hover:scale-[1.02]" />
       )}
       {m.kind === "video" && !preview(m, i) ? <PlayBadge size={i === 0 ? 72 : 44} /> : null}
     </button>
@@ -435,7 +435,7 @@ export function PhotoGrid({ photos, alt, videoUrl, variant = "mosaic", autoplay 
                 aria-label={`Photo ${i + 2}`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img {...(m.kind === "photo" ? imgProps(m.src, { width: 480, sizes: "(min-width: 1024px) 20vw, 50vw" }) : { src: thumbSrc(m) ?? "" })} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition hover:scale-[1.03]" />
+                <img {...(m.kind === "photo" ? imgProps(m.src, { width: 480, sizes: "(min-width: 1024px) 20vw, 50vw" }) : { src: thumbSrc(m) ?? "" })} alt={`${alt} — photo ${i + 2}`} loading="lazy" decoding="async" className="h-full w-full object-cover transition hover:scale-[1.03]" />
               </button>
             ))}
           </div>

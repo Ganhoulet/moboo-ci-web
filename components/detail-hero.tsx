@@ -37,6 +37,7 @@ export async function DetailHero({
   breadcrumbs,
   badges,
   title,
+  photoAlt,
   zone,
   rating,
   summary = [],
@@ -57,6 +58,8 @@ export async function DetailHero({
   breadcrumbs: { label: string; href?: string }[];
   badges?: React.ReactNode;
   title: string;
+  /** Texte des photos pour Google Images et les lecteurs d'écran ; le titre par défaut. */
+  photoAlt?: string;
   zone: string;
   /** Étoiles et nombre d'avis sous le titre (lien vers les avis). */
   rating?: React.ReactNode;
@@ -80,10 +83,10 @@ export async function DetailHero({
       {/* Galerie */}
       <div className="order-1 lg:order-3 lg:mt-6">
         <div className="lg:hidden">
-          <MobileGallery photos={photos} videoUrl={videoUrl} alt={title} backHref={backHref} property={property} autoplay={autoplay} />
+          <MobileGallery photos={photos} videoUrl={videoUrl} alt={photoAlt ?? title} backHref={backHref} property={property} autoplay={autoplay} />
         </div>
         <div className="hidden lg:block">
-          <PhotoGrid photos={photos} videoUrl={videoUrl} alt={title} variant={bannerStyle} autoplay={autoplay} />
+          <PhotoGrid photos={photos} videoUrl={videoUrl} alt={photoAlt ?? title} variant={bannerStyle} autoplay={autoplay} />
         </div>
       </div>
 
