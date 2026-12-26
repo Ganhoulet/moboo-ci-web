@@ -63,3 +63,25 @@ test("description : faits, texte sans téléphone, prix absurde caché", () => {
   assert.equal(d, "Appartement à louer à Cocody, Abidjan : 200000 FCFA / mois, 2 chambres, 80 m². Bel appartement lumineux au 3e étage, proche du marché");
   assert.equal(listingSeoDescription({ title: "x", propertyType: "studio", transaction: "rent", city: "Abidjan", price: 5 }, money), "Studio à louer à Abidjan. Photos et contact direct sur Moboo.ci.");
 });
+
+test("description sans texte de l'annonceur : le titre et les photos la rendent unique", () => {
+  const money = (n) => `${n} FCFA`, l = { title: "2 pièces Yopougon toit rouge", propertyType: "appartement", transaction: "rent", quartier: "Yopougon", city: "Abidjan", price: 80000, bedrooms: 1, description: "&nbsp;", photos: ["a", "b"] };
+  assert.equal(listingSeoDescription(l, money), "Appartement à louer à Yopougon, Abidjan : 80000 FCFA / mois, 1 chambre. 2 pièces toit rouge : 2 photos et contact direct sur Moboo.ci.");
+  // Le quartier passe avant les salles de bain quand la place manque.
+  assert.match(listingSeoDescription({ ...l, bathrooms: 2, title: "2 pièces Yopougon Académie Diop dernière boutique" }, money), /1 chambre\. 2 pièces Académie Diop dernière boutique/);
+  assert.match(listingSeoDescription({ ...l, bathrooms: 2 }, money), /1 chambre, 2 salles de bain\. 2 pièces toit rouge/);
+  assert.equal(listingSeoDescription({ ...l, title: "Appartement à louer", photos: ["a"] }, money), "Appartement à louer à Yopougon, Abidjan : 80000 FCFA / mois, 1 chambre. Photos et contact direct sur Moboo.ci.");
+  assert.doesNotMatch(listingSeoDescription({ ...l, propertyType: "terrain", transaction: "sale" }, money), /chambre/);
+  assert.doesNotMatch(listingSeoDescription({ ...l, title: "Studio Maroc 07 00 00 00 00" }, money), /07 00/);
+  assert.match(listingSeoDescription({ ...l, quartier: "plateau, Abidjan, Côte d'Ivoire" }, money), /^Appartement à louer à plateau, Abidjan :/);
+});
+test("titre trop long : le lieu n'est pas répété, le quartier reste", () => {
+  const l = { propertyType: "appartement", transaction: "rent", commune: "Yopougon", city: "Abidjan" };
+  assert.equal(listingSeoTitle({ ...l, title: "2 pièces Yopougon toit rouge" }), "Appartement à louer à Yopougon : 2 pièces toit rouge");
+  assert.equal(listingSeoTitle({ ...l, title: "Appartement neuf gare de Yopougon Siporex" }), "Appartement à louer à Yopougon : Appartement neuf gare");
+});
+test("lettres décoratives et mots-dièse : texte lisible", () => {
+  const l = { title: "#LOCATION | #Villa_Duplex 200 m²", propertyType: "duplex", transaction: "rent", city: "Abidjan", price: 1000000, description: "𝐋𝐎𝐂𝐀𝐓𝐈𝐎𝐍 Villa Duplex de 08 pièces, standing et sécurité" };
+  assert.equal(listingSeoTitle(l), "Duplex à louer à Abidjan : LOCATION Villa Duplex 200 m²");
+  assert.match(listingSeoDescription(l, (n) => `${n} F`), /LOCATION Villa Duplex de 08 pièces/);
+});
