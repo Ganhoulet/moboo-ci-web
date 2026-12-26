@@ -7,6 +7,7 @@ import { COMMUNES, LISTING_FEATURES, PROPERTY_TYPES } from "@/lib/accounts";
 import { saveListingAction, uploadImageAction } from "@/app/mon-espace/actions";
 import { ListingVideoCard, uploadListingVideo } from "@/components/listing-video-card";
 import type { ListingVideo } from "@/app/mon-espace/video-actions";
+import { compress } from "@/lib/compress-image";
 import { BUILTIN_FIELDS, fieldView, isQuick, visibleSteps, type CustomField, type ListingFormConfig, type StepId } from "@/lib/listing-form";
 import { SiteIcon } from "@/components/site-icon";
 
@@ -62,23 +63,6 @@ export type UnitDraft = { title: string; price: string; priceUnit: string; beds:
 const EMPTY_PLAN: FloorPlanDraft = { title: "", price: "", size: "", rooms: "", baths: "", image: "", description: "" };
 const EMPTY_UNIT: UnitDraft = { title: "", price: "", priceUnit: "", beds: "", baths: "", size: "", sizeUnit: "m²", type: "", availability: "" };
 
-
-/** Compresse une image dans le navigateur (1600 px max, JPEG ~75 %) → data URI. */
-async function compress(file: File): Promise<string> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise<HTMLImageElement>((res, rej) => {
-      const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url;
-    });
-    const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
-    const c = document.createElement("canvas");
-    c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
-    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-    return c.toDataURL("image/jpeg", 0.75);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
 
 function parseCoords(s: string): [number, number] | null {
   const res = [
