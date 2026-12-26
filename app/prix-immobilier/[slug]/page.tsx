@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { PriceTable } from "@/components/price-table";
 import { fcfa, getCommunePrices } from "@/lib/prices";
 import { ldJson } from "@/lib/structured-data";
@@ -23,7 +23,8 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 /** « Prix des loyers à Cocody en 2026 » : indice des prix d'une commune (façon Zestimate). */
 export default async function CommunePricesPage({ params }: { params: { slug: string } }) {
   const d = await getCommunePrices(params.slug);
-  if (!d) notFound();
+  // Commune sans assez d’annonces pour un prix fiable : retour à la liste (temporaire, elle reviendra).
+  if (!d) redirect("/prix-immobilier");
   const rent = d.rent, sale = d.sale;
   const faq = [
     rent?.overall ? { q: `Quel est le loyer moyen à ${d.zone} en ${d.year} ?`, a: `Sur Moboo.ci, le loyer médian à ${d.zone} est de ${fcfa(rent.overall.median)} par mois ; la moitié des biens se louent entre ${fcfa(rent.overall.p25)} et ${fcfa(rent.overall.p75)}.` } : null,
