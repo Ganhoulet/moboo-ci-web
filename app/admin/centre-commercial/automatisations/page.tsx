@@ -7,7 +7,7 @@ import { ListingChecks } from "@/components/backoffice/listing-checks";
 
 export const dynamic = "force-dynamic";
 
-const NUDGES: [string, string][] = [["demandes", "Demandes sans réponse"], ["expiration", "Annonces qui expirent"], ["sans_annonce", "Inscrits sans annonce"], ["inactif", "Agents inactifs"], ["bilan", "Bilan mensuel"]];
+const NUDGES: [string, string][] = [["demandes", "Demandes sans réponse"], ["expiration", "Annonces qui expirent"], ["sans_annonce", "Inscrits sans annonce"], ["inactif", "Agents inactifs"], ["a_completer", "Annonces à compléter"], ["presentation", "Profils sans présentation"], ["bilan", "Bilan mensuel"]];
 const JOURNEYS: Record<string, string> = { pro: "Vers Moboo Pro", resi: "Vers Moboo Resi", event: "Vers Moboo Event", tri: "Comptes à classer" };
 
 function State({ on }: { on: boolean }) {
