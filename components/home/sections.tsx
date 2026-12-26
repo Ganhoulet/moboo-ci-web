@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getSeoLinks, seoLinkLabel } from "@/lib/seo";
 import { SeoLinks, type LinkTab } from "./seo-links";
-import { distinctPlaces, placeHubs, placeSlug, quarterColumns } from "@/lib/quarter-links";
+import { distinctPlaces, placeHubs, placeSlug, quarterColumns, nationalColumns, NATIONAL_TAB } from "@/lib/quarter-links";
 import { getCampaigns } from "@/lib/marketing";
 import { SiteBanners } from "@/components/marketing/site-banners";
 import { blockDef, type Section } from "@/lib/page-blocks";
@@ -391,6 +391,11 @@ async function SeoLinksBlock({ s, edit }: { s: Section; edit?: Edit }) {
     const colNames = order(Array.from(new Set(inTab.map((l) => l.hubColumn || "Autres recherches"))), wantCols);
     return { title: t, columns: colNames.map((c) => ({ title: c, links: inTab.filter((l) => (l.hubColumn || "Autres recherches") === c).map((l) => ({ href: `/${l.slug}`, label: seoLinkLabel(l) })) })).filter((c) => c.links.length) };
   }).filter((t) => t.columns.length);
+  // Pages nationales à jour, avant les anciennes pages du même onglet.
+  const national = nationalColumns(all);
+  const natTab = tabs.find((t) => t.title === NATIONAL_TAB);
+  if (natTab) natTab.columns.unshift(...national);
+  else if (national.length && !wantTabs.length) tabs.push({ title: NATIONAL_TAB, columns: national });
   if (quarters.length) tabs.unshift({ title: "Par quartier", columns: quarters });
   if (!tabs.length) return null;
   const centered = p.style === "columns";
