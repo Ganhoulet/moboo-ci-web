@@ -6,7 +6,7 @@ import { test } from "node:test";
 
 const ts = createRequire(import.meta.url)("typescript");
 const src = ts.transpileModule(readFileSync(new URL("../lib/quarter-links.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText;
-const { distinctPlaces, quarterColumns, placeHubs, placeSlug } = await import(`data:text/javascript;base64,${Buffer.from(src).toString("base64")}`);
+const { distinctPlaces, quarterColumns, placeHubs, placeSlug, stayPages, nationalColumns } = await import(`data:text/javascript;base64,${Buffer.from(src).toString("base64")}`);
 
 const gen = (slug, tx, type, zone, n, more = {}) => ({ slug, kind: "landing", title: `T ${slug}`, noindex: false, source: "generator", listingCount: n, genMeta: { tx, type, zone, zoneName: zone, level: "commune", mod: null, ...more } });
 
@@ -38,4 +38,12 @@ test("ancienne version du serveur (sans nombre d'annonces) : rien, sans erreur",
 test("duplex et immeubles ont leur colonne", () => {
   const links = ["cocody", "angre"].flatMap((z) => [gen(`vente/duplex/${z}`, "sale", "duplex", z, 34), gen(`location/duplex/${z}`, "rent", "duplex", z, 5), gen(`vente/immeuble/${z}`, "sale", "immeuble", z, 6)]);
   assert.deepEqual(quarterColumns(links).map((c) => c.title), ["Duplex à louer", "Duplex à vendre", "Immeubles à vendre"]);
+});
+test("page Réserver : meublés par lieu ; accueil : pages nationales par rubrique", () => {
+  const links = [gen("residence-meublee/angre", "furnished", null, "angre", 40), gen("residence-meublee/riviera", "furnished", null, "riviera", 90), gen("location/villa/angre", "rent", "villa", "angre", 15),
+    gen("residence-meublee/cote-divoire", "furnished", null, "cote-divoire", 793, { level: "pays" }), gen("vente/cote-divoire", "sale", null, "cote-divoire", 592, { level: "pays" })];
+  assert.deepEqual(stayPages(links).map((p) => p.href), ["/residence-meublee/riviera", "/residence-meublee/angre"]);
+  const cocody = { slug: "appartements-meubles-a-cocody", kind: "landing", title: "Appartements meublés à Cocody", noindex: false, source: "manual" };
+  assert.deepEqual(stayPages([...links, cocody])[0], { href: "/appartements-meubles-a-cocody", label: "Cocody", count: null });
+  assert.deepEqual(nationalColumns(links).map((c) => [c.title, c.links.map((l) => l.href)]), [["À vendre", ["/vente/cote-divoire"]], ["Séjours et événements", ["/residence-meublee/cote-divoire"]]]);
 });
