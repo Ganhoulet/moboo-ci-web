@@ -5,6 +5,7 @@ import { getSession } from "@/lib/session";
 import { canAccess, PROPERTY_TYPES } from "@/lib/accounts";
 import { EmptyState, PageHeader, STATUS_LABEL, fmtXOF } from "@/components/dashboard-ui";
 import { ListingRowActions } from "@/components/listing-row-actions";
+import { MarkClosedButton, StillAvailable } from "@/components/still-available";
 import { getMyInvoice, getMySubscription, listMyListings } from "../actions";
 import { getTaxonomies } from "@/lib/taxonomies";
 import { SiteIcon } from "@/components/site-icon";
@@ -56,6 +57,8 @@ export default async function MesAnnonces({ searchParams }: { searchParams: { st
           <Link href={`/annonce/${searchParams.publiee}`} target="_blank" className="font-bold underline">Voir l'annonce ↗</Link>
         </div>
       ) : null}
+
+      <StillAvailable items={all.filter((l) => l.askAvailable).map((l) => ({ id: l.id, title: l.title, transaction: l.transaction, photo: l.photo, place: [l.commune, l.city].filter(Boolean).join(", ") }))} />
 
       {plan?.enabled && (plan.limit >= 0 || plan.subscription) ? (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-4 text-sm shadow-card">
@@ -125,8 +128,9 @@ export default async function MesAnnonces({ searchParams }: { searchParams: { st
                   <p className="truncate text-xs text-muted">
                     {[l.commune, l.city].filter(Boolean).join(", ")} · <SiteIcon value="👁" size={14} className="mr-1 inline-block align-[-3px]" />{l.views} · <SiteIcon value="💬" size={14} className="mr-1 inline-block align-[-3px]" />{l.inquiries} · <SiteIcon value="📞" size={14} className="mr-1 inline-block align-[-3px]" />{l.callClicks ?? 0} · WhatsApp {l.whatsappClicks ?? 0} · modifiée le {new Date(l.updatedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}
                   </p>
+                  {l.status === "ACTIVE" && !l.awaitingPayment && (l.moderation ?? "approved") === "approved" ? <MarkClosedButton id={l.id} transaction={l.transaction} /> : null}
                 </div>
-                <ListingRowActions id={l.id} status={l.status} transaction={l.transaction} featured={l.featured} awaitingPayment={l.awaitingPayment} featuredPrice={plan?.featuredPrice ?? 0} />
+                <ListingRowActions id={l.id} status={l.status} transaction={l.transaction} featured={l.featured} awaitingPayment={l.awaitingPayment} featuredPrice={plan?.featuredPrice ?? 0} approved={(l.moderation ?? "approved") === "approved"} />
               </div>
             );
           })}

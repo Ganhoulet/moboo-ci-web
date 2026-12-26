@@ -34,6 +34,8 @@ export interface MyListing {
   moderation?: "pending" | "approved" | "rejected" | "changes" | "suspended";
   moderationNote?: string | null;
   expiresAt?: string | null;
+  /** En ligne depuis longtemps, pas confirmée récemment : « Toujours disponible ? ». */
+  askAvailable?: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -89,6 +91,13 @@ export async function payListingAction(id: string): Promise<{ ok: boolean; payme
 
 export async function setListingStatusAction(id: string, status: string): Promise<{ ok: boolean; error?: string }> {
   const { ok, data } = await authedFetch(`/site/me/listings/${encodeURIComponent(id)}/status`, { method: "PATCH", body: JSON.stringify({ status }) });
+  revalidatePath("/mon-espace", "layout");
+  return ok ? { ok: true } : { ok: false, error: errMsg(data, "Action impossible.") };
+}
+
+/** « Toujours disponible » : l'annonce reste en ligne, la question ne revient pas tout de suite. */
+export async function confirmListingAction(id: string): Promise<{ ok: boolean; error?: string }> {
+  const { ok, data } = await authedFetch(`/site/me/listings/${encodeURIComponent(id)}/status`, { method: "PATCH", body: JSON.stringify({ status: "ACTIVE", confirm: true }) });
   revalidatePath("/mon-espace", "layout");
   return ok ? { ok: true } : { ok: false, error: errMsg(data, "Action impossible.") };
 }

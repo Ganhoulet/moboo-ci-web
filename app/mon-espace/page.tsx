@@ -7,6 +7,7 @@ import { OpportunityCard } from "@/components/opportunity-card";
 import { getMyGrowth, getStats, listAccountFavorites, listMyInquiries, listMyListings } from "./actions";
 import { AdvertiserHome } from "@/components/advertiser/home";
 import { SiteIcon } from "@/components/site-icon";
+import { StillAvailable } from "@/components/still-available";
 import { AdSlot } from "@/components/ad-slot";
 
 export default async function EspaceHome({ searchParams }: { searchParams: { bienvenue?: string } }) {
@@ -72,6 +73,7 @@ async function PublisherHome() {
 
   return (
     <>
+      <StillAvailable items={items.filter((l) => l.askAvailable).map((l) => ({ id: l.id, title: l.title, transaction: l.transaction, photo: l.photo, place: [l.commune, l.city].filter(Boolean).join(", ") }))} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <StatCard label="En ligne" value={mine?.activeListings ?? 0} hint={`${mine?.totalListings ?? 0} annonce(s) au total`} href="/mon-espace/annonces" />
         <StatCard label="Vues · 30 j" value={stats?.totals.views ?? 0} hint={`${mine?.totalViews ?? 0} depuis le début`} tone="violet" href="/mon-espace/statistiques" />
