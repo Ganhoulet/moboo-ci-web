@@ -97,7 +97,7 @@ function ClosedCard({ d }: { d: ProClosedDeal }) {
       <div className="p-4">
         <p className="font-display text-lg font-extrabold text-ink">{d.price ? <>{formatXOF(d.price)}{sold ? "" : <span className="text-sm font-semibold text-muted"> /mois</span>}</> : sold ? "Vendu" : "Loué"}</p>
         <p className="mt-0.5 line-clamp-1 text-sm text-slate-600">{d.title}</p>
-        <p className="mt-1 text-xs text-muted">{d.place}{d.place ? " · " : ""}{new Date(d.date).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}</p>
+        <p className="mt-1 text-xs text-muted">{d.place}{d.place ? " · " : ""}{new Date(d.date).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}{d.shared ? " · en collaboration" : ""}</p>
       </div>
     </article>
   );
@@ -306,7 +306,7 @@ export default async function ProPage({ params }: { params: { username: string }
               <ListingTabs tabs={[
                 { key: "sale", label: "À vendre", count: Math.max(stats?.activeSale ?? 0, sale.length), content: grid(sale) },
                 { key: "rent", label: "À louer", count: Math.max(stats?.activeRent ?? 0, rent.length), content: grid(rent) },
-                { key: "closed", label: "Vendus et loués", count: closed.length, content: <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">{closed.map((d) => <ClosedCard key={d.id} d={d} />)}</div> },
+                { key: "closed", label: "Vendus et loués", count: closed.length, content: <><p className="mb-4 text-xs text-muted">Affaires déclarées par le professionnel.</p><div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">{closed.map((d) => <ClosedCard key={d.id} d={d} />)}</div></> },
               ]} />
             </Section>
 

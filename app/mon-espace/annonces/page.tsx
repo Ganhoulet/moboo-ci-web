@@ -128,9 +128,9 @@ export default async function MesAnnonces({ searchParams }: { searchParams: { st
                   <p className="truncate text-xs text-muted">
                     {[l.commune, l.city].filter(Boolean).join(", ")} · <SiteIcon value="👁" size={14} className="mr-1 inline-block align-[-3px]" />{l.views} · <SiteIcon value="💬" size={14} className="mr-1 inline-block align-[-3px]" />{l.inquiries} · <SiteIcon value="📞" size={14} className="mr-1 inline-block align-[-3px]" />{l.callClicks ?? 0} · WhatsApp {l.whatsappClicks ?? 0} · modifiée le {new Date(l.updatedAt).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}
                   </p>
-                  {l.status === "ACTIVE" && !l.awaitingPayment && (l.moderation ?? "approved") === "approved" ? <MarkClosedButton id={l.id} transaction={l.transaction} /> : null}
+                  {l.status === "ACTIVE" && !l.awaitingPayment && (l.moderation ?? "approved") === "approved" ? <MarkClosedButton id={l.id} title={l.title} transaction={l.transaction} /> : null}
                 </div>
-                <ListingRowActions id={l.id} status={l.status} transaction={l.transaction} featured={l.featured} awaitingPayment={l.awaitingPayment} featuredPrice={plan?.featuredPrice ?? 0} approved={(l.moderation ?? "approved") === "approved"} />
+                <ListingRowActions id={l.id} title={l.title} status={l.status} transaction={l.transaction} featured={l.featured} awaitingPayment={l.awaitingPayment} featuredPrice={plan?.featuredPrice ?? 0} approved={(l.moderation ?? "approved") === "approved"} />
               </div>
             );
           })}

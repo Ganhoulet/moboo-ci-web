@@ -1,12 +1,14 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { addDeal, markListing, removeDeal } from "@/app/mon-espace/realisations/actions";
+import { ClosedDialog, type ClosedTarget } from "@/components/closed-dialog";
+import { addDeal, answerDeal, removeDeal } from "@/app/mon-espace/realisations/actions";
 import { uploadImageAction } from "@/app/mon-espace/actions";
 
-interface Deal { id: string; listingId: string | null; transaction: string; title: string; price: number; place: string; closedAt: string; photos: string[] }
-interface Listing { id: string; title: string; transaction: string; price: number; status: string; place: string; photo: string | null }
-interface Data { deals: Deal[]; listings: Listing[] }
+interface Deal { id: string; listingId: string | null; transaction: string; title: string; price: number; place: string; closedAt: string; photos: string[]; shared?: boolean; from?: string }
+interface Listing { id: string; title: string; transaction: string; price: number; status: string; place: string; photo: string | null; closedBy?: string | null }
+interface Sum { count: number; amount: number }
+interface Data { deals: Deal[]; listings: Listing[]; toConfirm?: Deal[]; totals?: { sales: Sum; rents: Sum } }
 
 const input = "w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-ink focus:border-ink focus:outline-none focus:ring-1 focus:ring-ink";
 const fmt = (n: number) => `${Math.round(n).toLocaleString("fr-FR").replace(/[  ]/g, " ")} FCFA`;
@@ -32,12 +34,16 @@ export function DealsManager({ initial }: { initial: Data }) {
   const [uploading, setUploading] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState("");
+  const [closing, setClosing] = useState<ClosedTarget | null>(null);
 
   const apply = (r: { ok: boolean; data?: any; error?: string }, text: string) => {
     if (r.ok) setD(r.data);
     setMsg(r.ok ? { ok: true, text } : { ok: false, text: r.error ?? "Erreur" });
   };
   const sold = d.deals.filter((x) => x.transaction === "sale").length;
+  // Louées ou vendues sans savoir par qui (application, WhatsApp) : à préciser en premier.
+  const unknown = d.listings.filter((l) => (l.status === "SOLD" || l.status === "RENTED") && !l.closedBy);
+  const ask = (l: Listing, transaction: "rent" | "sale") => setClosing({ id: l.id, title: l.title, transaction });
   const listings = d.listings.filter((l) => !q || l.title.toLowerCase().includes(q.toLowerCase()));
 
   return (
@@ -47,7 +53,49 @@ export function DealsManager({ initial }: { initial: Data }) {
           <div key={l as string} className="rounded-2xl bg-white p-4 text-center shadow-card"><p className="font-display text-2xl font-extrabold text-ink">{v}</p><p className="text-xs font-semibold uppercase text-muted">{l}</p></div>
         ))}
       </div>
-      {msg ? <p className={"rounded-xl px-4 py-2 text-sm " + (msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700")}>{msg.text}</p> : null}
+      {d.totals && (d.totals.sales.amount || d.totals.rents.amount) ? (
+        <section className="rounded-2xl bg-white p-5 shadow-card">
+          <h2 className="font-display text-lg font-bold text-ink">Montant de mes affaires</h2>
+          <p className="text-sm text-muted">Visible par vous seulement : prix des biens conclus, pas vos commissions.</p>
+          <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+            {d.totals.sales.amount ? <div className="rounded-xl bg-slate-50 p-4"><dt className="text-sm text-muted">Ventes ({d.totals.sales.count})</dt><dd className="font-display text-xl font-extrabold text-ink">{fmt(d.totals.sales.amount)}</dd></div> : null}
+            {d.totals.rents.amount ? <div className="rounded-xl bg-slate-50 p-4"><dt className="text-sm text-muted">Locations ({d.totals.rents.count}), loyers par mois</dt><dd className="font-display text-xl font-extrabold text-ink">{fmt(d.totals.rents.amount)}</dd></div> : null}
+          </dl>
+        </section>
+      ) : null}
+      {msg ? <p role="status" className={"rounded-xl px-4 py-2 text-sm " + (msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700")}>{msg.text}</p> : null}
+
+      {d.toConfirm?.length ? (
+        <section data-action="deals.manage" className="rounded-2xl bg-white p-5 shadow-card sm:p-6">
+          <h2 className="font-display text-lg font-bold text-ink">Un confrère dit avoir conclu avec vous</h2>
+          <ul className="mt-2 divide-y divide-slate-100">
+            {d.toConfirm.map((x) => (
+              <li key={x.id} className="flex flex-wrap items-center gap-3 py-3">
+                <div className="min-w-0 basis-full sm:flex-1 sm:basis-0"><p className="truncate font-semibold text-ink">{x.title}</p><p className="text-xs text-muted">{x.from} · {x.transaction === "sale" ? "vendu" : "loué"}{x.place ? ` · ${x.place}` : ""}</p></div>
+                <div className="flex gap-2">
+                  <button type="button" disabled={pending} onClick={() => start(async () => apply(await answerDeal(x.id, false), "C’est noté : cette affaire ne compte pas pour vous."))} className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-ink">Non</button>
+                  <button type="button" disabled={pending} onClick={() => start(async () => apply(await answerDeal(x.id, true), "Confirmé : l’affaire s’ajoute à votre profil."))} className="rounded-lg bg-ink px-3 py-2 text-sm font-semibold text-white">Oui, je confirme</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {unknown.length ? (
+        <section data-action="deals.manage" className="rounded-2xl bg-white p-5 shadow-card sm:p-6">
+          <h2 className="font-display text-lg font-bold text-ink">Qui a conclu ces affaires ?</h2>
+          <p className="text-sm text-muted">Elles sont marquées louées ou vendues, mais ne comptent pas encore sur votre profil.</p>
+          <ul className="mt-2 divide-y divide-slate-100">
+            {unknown.slice(0, 20).map((l) => (
+              <li key={l.id} className="flex items-center gap-3 py-3">
+                <div className="min-w-0 flex-1"><p className="truncate font-semibold text-ink">{l.title}</p><p className="text-xs text-muted">{fmt(l.price)} · {STATUS[l.status]}</p></div>
+                <button type="button" onClick={() => ask(l, l.status === "SOLD" ? "sale" : "rent")} className="shrink-0 rounded-lg bg-ink px-3 py-2 text-sm font-semibold text-white">Répondre</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <section className="rounded-2xl bg-white p-5 shadow-card sm:p-6">
         <h2 className="font-display text-lg font-bold text-ink">Mes réalisations ({d.deals.length})</h2>
@@ -65,7 +113,7 @@ export function DealsManager({ initial }: { initial: Data }) {
               <div className="p-3">
                 <p className="line-clamp-1 font-semibold text-ink">{x.title}</p>
                 <p className="text-sm text-slate-600">{x.price ? fmt(x.price) : "Prix non affiché"}</p>
-                <p className="text-xs text-muted">{x.place}{x.place ? " · " : ""}{new Date(x.closedAt).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}</p>
+                <p className="text-xs text-muted">{x.place}{x.place ? " · " : ""}{new Date(x.closedAt).toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}{x.shared ? " · en collaboration" : ""}</p>
                 <button data-action="deals.manage" type="button" disabled={pending} onClick={() => { if (confirm("Retirer cette réalisation ?")) start(async () => apply(await removeDeal(x.id), "Réalisation retirée.")); }} className="mt-2 text-xs font-semibold text-red-600 hover:underline">Retirer</button>
               </div>
             </article>
@@ -91,8 +139,8 @@ export function DealsManager({ initial }: { initial: Data }) {
                 <p className="text-xs text-muted">{fmt(l.price)} · {l.place || "—"} · {STATUS[l.status] ?? l.status}</p>
               </div>
               <div className="flex gap-2">
-                <button type="button" disabled={pending} onClick={() => start(async () => apply(await markListing(l.id, { transaction: "sale" }), "Marqué vendu."))} className="rounded-full bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100">Vendu</button>
-                <button type="button" disabled={pending} onClick={() => start(async () => apply(await markListing(l.id, { transaction: "rent" }), "Marqué loué."))} className="rounded-full bg-violet-50 px-3 py-1.5 text-xs font-bold text-violet-700 ring-1 ring-violet-200 hover:bg-violet-100">Loué</button>
+                <button type="button" onClick={() => ask(l, "sale")} className="rounded-full bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100">Vendu</button>
+                <button type="button" onClick={() => ask(l, "rent")} className="rounded-full bg-violet-50 px-3 py-1.5 text-xs font-bold text-violet-700 ring-1 ring-violet-200 hover:bg-violet-100">Loué</button>
               </div>
             </li>
           ))}
@@ -137,6 +185,7 @@ export function DealsManager({ initial }: { initial: Data }) {
           if (r.ok) setF({ title: "", transaction: "sale", price: "", place: "", closedAt: new Date().toISOString().slice(0, 10), photos: [] });
         })} className="mt-4 rounded-xl bg-gradient-to-r from-accent-500 to-accent-600 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50">Ajouter</button>
       </section>
+      {closing ? <ClosedDialog target={closing} onClose={() => setClosing(null)} onDone={(text, data) => { setD(data); setMsg({ ok: true, text }); }} /> : null}
     </div>
   );
 }

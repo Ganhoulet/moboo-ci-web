@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { deleteListingAction, duplicateListingAction, featureListingAction, payListingAction, setListingStatusAction } from "@/app/mon-espace/actions";
+import { ClosedDialog } from "@/components/closed-dialog";
 import { SiteIcon } from "@/components/site-icon";
 
 /** Menu « ⋯ » d'une annonce : modifier, voir, vendu/loué, masquer, dupliquer, supprimer. */
-export function ListingRowActions({ id, status, transaction, featured, awaitingPayment, featuredPrice = 0, approved = true }: {
-  id: string; status: string; transaction: "rent" | "sale"; featured?: boolean;
+export function ListingRowActions({ id, title, status, transaction, featured, awaitingPayment, featuredPrice = 0, approved = true }: {
+  id: string; title: string; status: string; transaction: "rent" | "sale"; featured?: boolean;
   /** Publication payante pas encore réglée. */
   awaitingPayment?: boolean;
   /** Prix TTC d'une mise en vedette à l'unité (0 : crédits de forfait uniquement). */
@@ -18,6 +19,7 @@ export function ListingRowActions({ id, status, transaction, featured, awaitingP
   const [open, setOpen] = useState(false);
   // Avant de masquer ou supprimer : le bien est-il loué / vendu ? (sinon la réussite est perdue pour le profil)
   const [ask, setAsk] = useState<"hide" | "delete" | null>(null);
+  const [closing, setClosing] = useState(false);
   const [pending, start] = useTransition();
   const ref = useRef<HTMLDivElement>(null);
 
@@ -43,7 +45,8 @@ export function ListingRowActions({ id, status, transaction, featured, awaitingP
     if (!window.confirm(`Votre forfait n’a plus d’annonce sponsorisée disponible. Sponsoriser cette annonce pour ${featuredPrice.toLocaleString("fr-FR")} FCFA ?`)) return { ok: true };
     return featureListingAction(id, true, true);
   });
-  const closed = transaction === "sale" ? "SOLD" : "RENTED";
+  /** Louée ou vendue : on demande qui a conclu. */
+  const close = () => { setOpen(false); setClosing(true); };
   const word = transaction === "sale" ? "vendu" : "loué";
   const live = status === "ACTIVE" && !awaitingPayment && approved;
   const item = "flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-ink hover:bg-slate-50";
@@ -61,11 +64,12 @@ export function ListingRowActions({ id, status, transaction, featured, awaitingP
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" /></svg>
         )}
       </button>
+      {closing ? <ClosedDialog target={{ id, title, transaction }} onClose={() => setClosing(false)} /> : null}
       {open && ask ? (
         <div className="absolute right-0 top-10 z-30 w-64 rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
           <p className="text-sm font-semibold text-ink">Ce bien est-il {word} ?</p>
-          <p className="mt-1 text-xs text-muted">Si oui, il s’ajoute aux biens vendus et loués de votre profil, et il n’est plus proposé aux clients.</p>
-          <button data-action="listing.status" type="button" onClick={() => run(() => setListingStatusAction(id, closed))} className="mt-3 w-full rounded-lg bg-ink px-3 py-2 text-sm font-semibold text-white">Oui, il est {word}</button>
+          <p className="mt-1 text-xs text-muted">Si vous avez conclu l’affaire, elle s’ajoute à votre profil. Le bien n’est plus proposé aux clients.</p>
+          <button data-action="deals.manage" type="button" onClick={close} className="mt-3 w-full rounded-lg bg-ink px-3 py-2 text-sm font-semibold text-white">Oui, il est {word}</button>
           <button type="button" onClick={() => run(() => (ask === "delete" ? deleteListingAction(id) : setListingStatusAction(id, "DISABLED")))}
             className={"mt-2 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold " + (ask === "delete" ? "text-red-600" : "text-ink")}>{ask === "delete" ? "Non, supprimer l’annonce" : "Non, masquer l’annonce"}</button>
           <button type="button" onClick={() => setOpen(false)} className="mt-1 w-full px-3 py-2 text-sm text-muted">Annuler</button>
@@ -78,7 +82,7 @@ export function ListingRowActions({ id, status, transaction, featured, awaitingP
           {status === "ACTIVE" ? <Link data-action="listing.colisting" href={`/mon-espace/collaborations?annonce=${id}`} className={item}><SiteIcon value="🤝" size={16} className="mr-1 inline-block align-[-3px]" />Proposer une collaboration</Link> : null}
           {status === "ACTIVE" ? (
             <>
-              <button data-action="listing.status" type="button" className={item} onClick={() => run(() => setListingStatusAction(id, closed))}>
+              <button data-action="deals.manage" type="button" className={item} onClick={close}>
                 <SiteIcon value="✅" size={16} className="mr-1 inline-block align-[-3px]" />{transaction === "sale" ? "Marquer vendu" : "Marquer loué"}
               </button>
               <button data-action="listing.status" type="button" className={item} onClick={() => (live ? setAsk("hide") : run(() => setListingStatusAction(id, "DISABLED")))}><SiteIcon value="🙈" size={16} className="mr-1 inline-block align-[-3px]" />Masquer du site</button>
