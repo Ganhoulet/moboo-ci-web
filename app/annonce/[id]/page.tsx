@@ -199,7 +199,8 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
     l.bathrooms ? `${l.bathrooms} salle${l.bathrooms > 1 ? "s" : ""} de bain` : null,
     l.surface ? `${l.surface} m²` : null,
   ];
-  const meta = <DetailMeta reference={l.reference} updatedAt={l.updatedAt} createdAt={l.createdAt} views={viewsLabel(l.viewCounts, cfg)} />;
+  // Annonce reprise de l'ancien site (référence) : `createdAt` est le jour de la reprise, pas celui de la publication.
+  const meta = <DetailMeta reference={l.reference} updatedAt={l.reference && l.updatedAt === l.createdAt ? undefined : l.updatedAt} createdAt={l.createdAt} views={viewsLabel(l.viewCounts, cfg)} />;
 
   return (
     <div className="container-page py-8 pb-24 lg:pb-8">
@@ -211,7 +212,7 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
           description: l.description?.replace(/<[^>]*>|&nbsp;/g, " ").trim() ? l.description : listingSeoDescription(l, formatXOF),
           url: `${SITE_URL}${path}`,
           image: (l.photos ?? []).slice(0, 5).map((p) => photoUrl(p, SITE_URL)),
-          datePosted: l.createdAt,
+          ...(l.reference ? {} : { datePosted: l.createdAt }),
           // Prix manifestement mal saisi (« 800 FCFA ») : affiché sur la page, pas annoncé à Google.
           ...(priceOk(l.price, l.transaction) ? { offers: {
             "@type": "Offer",
