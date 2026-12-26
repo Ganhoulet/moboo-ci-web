@@ -192,7 +192,8 @@ export function MobileGallery({
                   {/* Photo qui remplit tout le cadre (comme Airbnb) ; la visionneuse plein écran la montre entière. */}
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    {...imgProps(m.src, { width: 960, sizes: "100vw" })}
+                    {...imgProps(m.src, { width: 480, sizes: "100vw" })}
+                    fetchPriority={i === 0 ? "high" : undefined}
                     alt={i === 0 ? alt : ""}
                     loading={i < 2 ? "eager" : "lazy"}
                     decoding="async"

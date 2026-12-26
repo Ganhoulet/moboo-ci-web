@@ -66,10 +66,8 @@ export default async function ResidencePage({ params, searchParams }: { params: 
   }
   // Centre marketing : signaux de conversion (données réelles), selon les dates cherchées.
   const dates = { checkIn: searchParams?.checkIn, checkOut: searchParams?.checkOut };
-  const signals = await getSignals("residence", r.id, dates);
 
   const { zone, main, city } = stayPlace(r);
-  const related = relatedPages({ transaction: "furnished", furnished: true, title: r.name, quartier: r.quartier, commune: main, city }, await getSeoLinks(true));
   const apts = r.apartments ?? [];
   const photos = [...(r.photos ?? []), ...apts.flatMap((a) => a.photos ?? [])];
 
@@ -78,12 +76,15 @@ export default async function ResidencePage({ params, searchParams }: { params: 
     id: a.id, type: apartmentLabel(a.type), nightlyPrice: num(a.nightlyPrice), pricingRules: a.pricingRules ?? [], formulas: formulasOf(a.tariffs),
   }));
   const occupiedByApt: Record<string, OccupiedRange[]> = {};
-  const [similar, reviews, check] = await Promise.all([
+  const [signals, links, similar, reviews, check] = await Promise.all([
+    getSignals("residence", r.id, dates),
+    getSeoLinks(true),
     similarResidences({ commune: r.commune, city: r.city, excludeId: r.id }).catch(() => []),
     getStayReviews("residence", r.id),
     getResidenceCheck(r.id),
     ...bookable.map(async (a) => { occupiedByApt[a.id] = await getApartmentOccupied(a.id); }),
   ]);
+  const related = relatedPages({ transaction: "furnished", furnished: true, title: r.name, quartier: r.quartier, commune: main, city }, links);
 
   // Caractéristiques clés (comme l'en-tête « valued features » de l'appli).
   const surfaces = apts.map((a) => num(a.surface)).filter(Boolean);

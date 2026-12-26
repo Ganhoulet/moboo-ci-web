@@ -82,11 +82,11 @@ export function ResultsView({
   };
   const list = rows ? (
     <div className="space-y-4">
-      {withAds(items.map((p) => <div key={p.id} {...hover(p.id)}><PropertyRow p={p} /></div>))}
+      {withAds(items.map((p, i) => <div key={p.id} {...hover(p.id)}><PropertyRow p={p} eager={i === 0} /></div>))}
     </div>
   ) : (
     <div className={"grid grid-cols-1 gap-5 " + ((split ? COLS_SPLIT : COLS_FULL)[tpl.columns] ?? COLS_FULL[4])}>
-      {withAds(items.map((p) => <div key={p.id} className={p.showcase && tpl.columns > 1 ? "sm:col-span-2" : undefined} {...hover(p.id)}><PropertyCard p={p} /></div>))}
+      {withAds(items.map((p, i) => <div key={p.id} className={p.showcase && tpl.columns > 1 ? "sm:col-span-2" : undefined} {...hover(p.id)}><PropertyCard p={p} eager={i === 0} /></div>))}
     </div>
   );
 

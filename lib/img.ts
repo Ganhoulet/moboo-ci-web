@@ -10,10 +10,13 @@ export const IMG_WIDTHS = [320, 480, 640, 960, 1280, 1600] as const;
 const ENABLED = process.env.NEXT_PUBLIC_IMAGE_OPTIMIZER !== "off";
 const EXTRA = (process.env.NEXT_PUBLIC_IMAGE_HOSTS || "").split(",").map((h) => h.trim().toLowerCase()).filter(Boolean);
 
+/** Stockage actuel des photos (Cloudflare R2). Adresse exacte : « *.r2.dev » ouvrirait /img aux photos de n'importe qui. */
+const R2_HOST = "pub-8473bcfcb4fa4eac8aa0a3b7176a171e.r2.dev";
+
 /** Hôtes dont les photos peuvent être optimisées (évite que /img serve de proxy ouvert). */
 export function allowedImageHost(host: string): boolean {
   const h = host.toLowerCase();
-  if (h === "moboo.ci" || h.endsWith(".moboo.ci")) return true;
+  if (h === R2_HOST || h === "moboo.ci" || h.endsWith(".moboo.ci")) return true;
   if (h.endsWith(".supabase.co") || h === "res.cloudinary.com" || h.endsWith(".onrender.com")) return true;
   if (EXTRA.includes(h)) return true;
   return process.env.NODE_ENV !== "production" && (h === "localhost" || h === "127.0.0.1");

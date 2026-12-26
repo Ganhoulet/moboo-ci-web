@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { getSeoInsights, getSeoLinks, getSeoPage, searchHref, seoLinkLabel, type SeoInsights, type SeoPage } from "@/lib/seo";
 import { fcfa as money, getLandM2, getPriceCommunes } from "@/lib/prices";
 import { tidyTitle } from "@/lib/title-tidy";
+import { img } from "@/lib/img";
 import { isIn, localFirst } from "@/lib/city-pages";
 import { PropertyCard } from "@/components/property-card";
 import { getZones } from "@/lib/pro-reviews";
@@ -54,13 +55,13 @@ export default async function SeoLandingPage({ params }: { params: { seo: string
   if (!page || page.kind !== "landing") notFound();
   // Page du générateur SEO : chiffres réels, guide du quartier. Toutes les pages : bloc du bas (liens, texte, FAQ).
   const gen = page.source === "generator";
-  const [ins, bottom, priceZones, agentZones] = await Promise.all([
+  const [ins, bottom, priceZones, agentZones, { items, total }] = await Promise.all([
     gen ? getSeoInsights(page.slug) : Promise.resolve(null),
     getSeoBottom(page.slug).then((b) => furnished(page.filters?.transaction, b)), getPriceCommunes().catch(() => null), getZones().catch(() => []),
+    pageListings(page),
   ]);
 
   const f = page.filters ?? {};
-  const { items, total } = await pageListings(page);
   const zoneSlugOf = bottom?.zone?.slug ?? ins?.zone?.slug;
   const [land, near] = await Promise.all([landOf(f, zoneSlugOf), total ? null : alternatives(page)]);
 
@@ -358,7 +359,7 @@ function GenSections({ ins, slug, pricePage, agentsPage, links }: { ins: SeoInsi
         <section className="mt-14 border-t border-slate-200 pt-10">
           <div className="mx-auto max-w-3xl">
             <h2 className="font-display text-2xl font-bold text-ink">{ins.tx === "hub" ? `Le quartier ${z}` : `Bien vivre à ${z}`}</h2>
-            {g.image ? <img src={g.image} alt={z} className="mt-4 aspect-[2/1] w-full rounded-2xl object-cover" loading="lazy" /> : null}
+            {g.image ? <img src={img(g.image, 960)} alt={z} className="mt-4 aspect-[2/1] w-full rounded-2xl object-cover" loading="lazy" /> : null}
             {g.summary ? <div className="rich-text mt-4" dangerouslySetInnerHTML={{ __html: g.summary }} /> : null}
             <AdSlot slot="guide_mpu" zone={ins.zone.slug} className="my-6" />
             {(ins.tx === "hub" ? GUIDE_TITLES : GUIDE_TITLES.slice(0, 3)).map(([k, t]) => g.sections?.[k] ? (
