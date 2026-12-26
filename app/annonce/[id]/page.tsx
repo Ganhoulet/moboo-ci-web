@@ -95,7 +95,7 @@ export default async function AnnoncePage({ params, searchParams }: { params: { 
     isOn("prix.repere-fiche").then((on) => (on ? getMarketEstimate(l.id) : null)), getOwnerConfirmPublic(),
     l.listingKind === "event" ? [] : getSeoLinks(true), getSiteSettings(), getTaxonomies(),
     getSiteSettings().then((s) => (s.listing.showSimilar
-      ? similarListings({ city: l.city, transaction: l.transaction, excludeId: l.id, limit: s.listing.similarCount }).catch(() => [])
+      ? similarListings(l.id, s.listing.similarCount)
       : [])),
     getSiteSettings().then((s) => (proUsername && s.reviews.enabled && s.reviews.onPros ? getProReviews(proUsername) : null)),
   ]);

@@ -147,6 +147,11 @@ export async function getListing(id: string): Promise<ListingItem | null> {
   }
 }
 
+/** Annonces proches d'une autre, de la plus proche à la moins proche. */
+export async function getSimilarListings(id: string, limit = 4): Promise<ListingItem[]> {
+  try { return (await apiGet<{ items: ListingItem[] }>(`/marketplace/properties/${encodeURIComponent(id)}/similar?limit=${limit}`, 300)).items; } catch { return []; }
+}
+
 /** Annonce louée, vendue ou retirée (null : jamais publiée, refusée ou inconnue). */
 export async function getClosedListing(id: string): Promise<import("./closed-listing").ClosedListing | null> {
   try { return await apiGet(`/marketplace/properties/${encodeURIComponent(id)}/closed`); } catch { return null; }
