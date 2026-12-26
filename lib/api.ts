@@ -147,6 +147,11 @@ export async function getListing(id: string): Promise<ListingItem | null> {
   }
 }
 
+/** Annonce louée, vendue ou retirée (null : jamais publiée, refusée ou inconnue). */
+export async function getClosedListing(id: string): Promise<import("./closed-listing").ClosedListing | null> {
+  try { return await apiGet(`/marketplace/properties/${encodeURIComponent(id)}/closed`); } catch { return null; }
+}
+
 export interface ProProfile {
   username: string;
   name: string;
