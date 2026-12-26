@@ -24,9 +24,10 @@ import { VideoPlayer } from "@/components/pro-page/video-player";
 import { waHref, waMessage } from "@/lib/whatsapp";
 import { SiteIcon } from "@/components/site-icon";
 import { ProViewBeacon } from "@/components/stats-beacons";
-import { proLinks, proStatCards, proSummary } from "@/lib/pro-summary";
+import { atPlaces, proLinks, proStatCards, proSummary } from "@/lib/pro-summary";
 import { getSeoLinks } from "@/lib/seo";
 import { RelatedSearches } from "@/components/related-searches";
+import { AboutText } from "@/components/pro-page/about-text";
 import { ShareProfile } from "@/components/pro-page/share-profile";
 
 export const revalidate = 60;
@@ -134,8 +135,12 @@ export default async function ProPage({ params }: { params: { username: string }
     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">{items.map((l) => <PropertyCard key={l.id} p={mapListing(l)} />)}</div>
   );
 
+  const sameAs = socials.map((s) => s.v!).filter((v) => /^https?:\/\//i.test(v));
   const jsonLd = {
     "@context": "https://schema.org", "@type": isAgency ? "RealEstateAgent" : ["RealEstateAgent", "Person"], name: p.name,
+    // Présentation et réseaux du pro, tels qu'il les a saisis (liens complets seulement).
+    description: p.bio?.trim() || summary.about || undefined,
+    sameAs: sameAs.length ? sameAs : undefined,
     jobTitle: isAgency ? undefined : title, image: p.avatarUrl || undefined, telephone: p.phone || undefined, url: `https://moboo.ci/pro/${p.username}`,
     worksFor: p.agency ? { "@type": "RealEstateAgent", name: p.agency.name } : undefined,
     knowsLanguage: prof?.languages?.length ? prof.languages : undefined,
@@ -278,10 +283,11 @@ export default async function ProPage({ params }: { params: { username: string }
               </Section>
             ) : null}
 
-            {p.bio || prof?.specialties?.length || summary.about ? (
+            {p.bio?.trim() || prof?.specialties?.length || summary.about ? (
               <Section id="a-propos" title={`À propos de ${isAgency ? p.name : first}`}>
-                {summary.about ? <p className={"max-w-3xl leading-relaxed text-slate-700" + (p.bio ? " mb-4" : "")}>{summary.about}</p> : null}
-                {p.bio ? <p className="max-w-3xl whitespace-pre-line leading-relaxed text-slate-700">{p.bio}</p> : null}
+                {/* La présentation écrite par le pro d'abord ; la phrase tirée de ses annonces ensuite. */}
+                {p.bio?.trim() ? <AboutText text={p.bio.trim()} /> : null}
+                {summary.about ? <AboutText text={summary.about} className={p.bio?.trim() ? "mt-4" : ""} /> : null}
                 {prof?.specialties?.length ? (
                   <div className="mt-6">
                     <p className="mb-2 text-sm font-semibold text-ink">Spécialités</p>
@@ -291,7 +297,7 @@ export default async function ProPage({ params }: { params: { username: string }
               </Section>
             ) : null}
 
-            <Section id="annonces" title={closed.length ? "Annonces et transactions" : "Annonces"}>
+            <Section id="annonces" title={`${closed.length ? "Annonces et transactions" : "Annonces"} de ${p.name}${summary.places.length ? ` ${atPlaces(summary.places.slice(0, 3).map((x) => x.name))}` : ""}`}>
               <ListingTabs tabs={[
                 { key: "sale", label: "À vendre", count: Math.max(stats?.activeSale ?? 0, sale.length), content: grid(sale) },
                 { key: "rent", label: "À louer", count: Math.max(stats?.activeRent ?? 0, rent.length), content: grid(rent) },
