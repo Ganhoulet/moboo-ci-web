@@ -1,4 +1,4 @@
-export type Onglet = "marche" | "zones" | "activite" | "opportunites" | "direct";
+export type Onglet = "marche" | "bourse" | "zones" | "activite" | "opportunites" | "direct";
 export type TypeBloc = "actualite" | "chiffre" | "graphique" | "lien";
 export type Etat = "en_ligne" | "masque" | "programme" | "termine";
 
@@ -14,7 +14,7 @@ export interface Bloc {
 /** Paiements Moboo Pro : `enabled` pour tous, puis par métier (agency, agent, owner). */
 export interface ContenuData { segments: Record<string, string>; blocs: Bloc[]; paiements?: Record<string, boolean> }
 
-export const ONGLETS: [Onglet, string][] = [["marche", "Marché"], ["zones", "Mes zones"], ["activite", "Mon activité"], ["opportunites", "Opportunités"], ["direct", "En direct"]];
+export const ONGLETS: [Onglet, string][] = [["marche", "Marché"], ["bourse", "Bourse"], ["zones", "Mes zones"], ["activite", "Mon activité"], ["opportunites", "Opportunités"], ["direct", "En direct"]];
 export const TYPES: [TypeBloc, string, string][] = [
   ["actualite", "Actualité ou conseil", "Un titre, un texte et une image."],
   ["chiffre", "Chiffre clé", "Un grand chiffre, avec sa variation."],
