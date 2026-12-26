@@ -1,3 +1,4 @@
+import { DEFAULT_SHARE } from "@/lib/share-image";
 import type { Metadata } from "next";
 import { AdSlot } from "@/components/ad-slot";
 import Link from "next/link";
@@ -18,7 +19,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
     title: { absolute: `${title} | Moboo.ci` }, description,
     alternates: { canonical: `/ou-dormir/${e.slug}` },
     robots: d.residences ? undefined : { index: false, follow: true },
-    openGraph: { title, description, url: `/ou-dormir/${e.slug}` },
+    openGraph: { images: [DEFAULT_SHARE], title, description, url: `/ou-dormir/${e.slug}` },
   };
 }
 

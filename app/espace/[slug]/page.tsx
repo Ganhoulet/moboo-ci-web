@@ -1,3 +1,4 @@
+import { sharePhoto } from "@/lib/share-image";
 import { LiveSignals } from "@/components/deferred-blocks";
 import { videoLd } from "@/lib/structured-data";
 import type { Metadata } from "next";
@@ -50,13 +51,13 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   const e = await getEspace(params.slug);
   if (!e) return { title: "Espace" };
   const zone = [e.quartier, e.commune].filter(Boolean).join(", ");
-  const description = `${ESPACE_TYPE_LABEL[e.type] ?? "Espace événementiel"} à ${zone} — ${e.capaciteMin} à ${e.capaciteMax} personnes. Réservez votre date sur Moboo.ci.`;
+  const description = `${e.nom.trim()} : ${(ESPACE_TYPE_LABEL[e.type] ?? "Espace événementiel").toLowerCase()} à ${zone}, de ${e.capaciteMin} à ${e.capaciteMax} personnes. Réservez votre date sur Moboo.ci.`;
   const title = venueSeoTitle({ name: e.nom, label: ESPACE_TYPE_LABEL[e.type] ?? "Espace événementiel", place: e.commune });
   return {
     title,
     description,
     alternates: { canonical: `/espace/${e.slug}` },
-    openGraph: { title, description, url: `/espace/${e.slug}`, images: e.photoPrincipaleUrl ? [e.photoPrincipaleUrl] : undefined },
+    openGraph: { title, description, url: `/espace/${e.slug}`, images: sharePhoto([e.photoPrincipaleUrl, ...(e.photos ?? [])], title) },
   };
 }
 

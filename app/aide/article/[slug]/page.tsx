@@ -1,3 +1,4 @@
+import { DEFAULT_SHARE } from "@/lib/share-image";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -13,7 +14,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   const a = await getHelpArticle(params.slug);
   if (!a) return { title: "Centre d’aide — Moboo.ci" };
   const desc = (a.summary || helpPlain(a.body)).slice(0, 160);
-  return { title: `${a.title} — Aide Moboo.ci`, description: desc, alternates: { canonical: `/aide/article/${a.slug}` }, openGraph: { title: a.title, description: desc } };
+  return { title: `${a.title} — Aide Moboo.ci`, description: desc, alternates: { canonical: `/aide/article/${a.slug}` }, openGraph: { images: [DEFAULT_SHARE], title: a.title, description: desc } };
 }
 
 /** Article du centre d'aide : guide pas à pas (sommaire, captures) ou réponse d'une question fréquente. */

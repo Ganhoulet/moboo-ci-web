@@ -5,19 +5,20 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSeoInsights, getSeoLinks, getSeoPage, searchHref, seoLinkLabel, type SeoInsights, type SeoPage } from "@/lib/seo";
 import { fcfa as money, getLandM2, getPriceCommunes } from "@/lib/prices";
+import { furnishedBottom, pageListings, shortTitle } from "@/lib/seo-listings";
+import { shareCard } from "@/lib/share-image";
 import { tidyTitle } from "@/lib/title-tidy";
 import { img } from "@/lib/img";
-import { isIn, localFirst } from "@/lib/city-pages";
+import { isIn } from "@/lib/city-pages";
 import { PropertyCard } from "@/components/property-card";
 import { getZones } from "@/lib/pro-reviews";
-import { espacesPage, listListingsPage, residencesPage } from "@/lib/property";
+import { listListingsPage, residencesPage } from "@/lib/property";
 import { ResultsView } from "@/components/results-view";
 import { ImpressionsBeacon } from "@/components/stats-beacons";
 import { hasMap, layoutFor, zoneSlug } from "@/lib/result-layouts";
 import { getSiteSettings } from "@/lib/settings";
 import type { Property } from "@/lib/property";
-import { bottomMeta, fcfaText, getSeoBottom, withNightPrices, type SeoBottom } from "@/lib/seo-bottom";
-import { getPriceIndex, getZoneStays } from "@/lib/stays";
+import { bottomMeta, fcfaText, getSeoBottom, type SeoBottom } from "@/lib/seo-bottom";
 import { SeoBottomBlock, bottomFaq } from "@/components/seo/seo-bottom";
 import { StaysLive } from "@/components/stays/stays-live";
 
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: { params: { seo: string[] } }
   const p = await getSeoPage(slugOf(params.seo));
   if (!p || p.kind !== "landing") return {};
   const [{ branding }, raw] = await Promise.all([getSiteSettings(), getSeoBottom(p.slug)]);
-  const b = await furnished(p.filters?.transaction, raw);
+  const b = await furnishedBottom(p.filters?.transaction, raw);
   // Texte du bas publié avec « titre automatique » : titre et description avec les vrais chiffres.
   // Meublés d'un quartier : aussi sans texte, dès que le prix à la nuit est connu.
   const auto = b?.text?.autoMeta || (p.source === "generator" && b?.unit === "night" && b.median) ? bottomMeta(shortTitle(p.title), { ...b!, count: (await pageListings(p)).total || b!.count }) : null;
@@ -44,7 +45,7 @@ export async function generateMetadata({ params }: { params: { seo: string[] } }
     description,
     alternates: { canonical: p.canonical || `/${p.slug}` },
     robots: p.noindex ? { index: false, follow: true } : undefined,
-    openGraph: { title, description, url: `/${p.slug}`, type: "website", images: p.ogImage ? [p.ogImage] : undefined },
+    openGraph: { title, description, url: `/${p.slug}`, type: "website", images: p.ogImage ? [p.ogImage] : shareCard(p.slug, shortTitle(p.title)) },
   };
 }
 
@@ -57,7 +58,7 @@ export default async function SeoLandingPage({ params }: { params: { seo: string
   const gen = page.source === "generator";
   const [ins, bottom, priceZones, agentZones, { items, total }] = await Promise.all([
     gen ? getSeoInsights(page.slug) : Promise.resolve(null),
-    getSeoBottom(page.slug).then((b) => furnished(page.filters?.transaction, b)), getPriceCommunes().catch(() => null), getZones().catch(() => []),
+    getSeoBottom(page.slug).then((b) => furnishedBottom(page.filters?.transaction, b)), getPriceCommunes().catch(() => null), getZones().catch(() => []),
     pageListings(page),
   ]);
 
@@ -179,27 +180,6 @@ export default async function SeoLandingPage({ params }: { params: { seo: string
   );
 }
 
-/** Annonces de la page (mêmes appels dans les métadonnées et la page : une seule requête). */
-async function pageListings(page: SeoPage): Promise<{ items: Property[]; total: number }> {
-  const f = page.filters ?? {};
-  // Anciennes pages réglées sur 9 : au moins 18. Lieu précisé : on lit plus large pour mettre ses annonces en premier.
-  const show = Math.max(page.perPage || 0, 18);
-  try {
-    const res = f.transaction === "furnished"
-      ? await residencesPage({ q: f.q, perPage: show, priceMax: f.priceMax })
-      : f.transaction === "event"
-        ? await espacesPage({ q: f.q, perPage: show, priceMax: f.priceMax })
-        : await listListingsPage({
-            transaction: f.transaction === "rent" || f.transaction === "sale" ? f.transaction : undefined,
-            propertyType: f.propertyType, q: f.q, priceMin: f.priceMin, priceMax: f.priceMax, bedrooms: f.bedrooms,
-            perPage: f.q && !page.sort ? Math.max(show, 48) : show, sort: page.sort ?? undefined,
-          });
-    return { items: (page.sort ? res.items : localFirst(res.items, f.q)).slice(0, show), total: res.total };
-  } catch {
-    return { items: [], total: 0 }; // annonces indisponibles : la page et son texte restent affichés
-  }
-}
-
 /** Terrains à vendre d'un lieu : son prix au m² (null sans assez d'annonces). */
 async function landOf(f: SeoPage["filters"] | null | undefined, zone: string | undefined) {
   if (f?.transaction !== "sale" || f.propertyType !== "terrain" || !zone) return null;
@@ -220,19 +200,6 @@ async function alternatives(page: SeoPage): Promise<{ title: string; items: Prop
   }
 }
 
-/** Page « meublés » : prix réels à la nuit du lieu (indice des prix de la nuitée). */
-async function furnished(tx: string | undefined, b: SeoBottom | null): Promise<SeoBottom | null> {
-  if (!b || tx !== "furnished") return b;
-  const idx = await getPriceIndex();
-  if (!idx) return b;
-  const row = !b.zone || b.zone.level === "pays" ? { night: idx.national.night, byType: {} as Record<string, { median: number }> } : idx.communes.find((c) => c.slug === b.zone!.slug);
-  if (row?.night && row.night.count >= 3) return withNightPrices(b, row.night, row.byType?.STUDIO?.median ? row.byType.STUDIO : null);
-  // Quartier (Angré, Riviera…) : prix des résidences du lieu, à partir de 5 logements.
-  const night = b.zone && b.zone.level !== "pays" ? (await getZoneStays(b.zone.slug))?.night : null;
-  return night && night.count >= 5 ? withNightPrices(b, night) : b;
-}
-
-const shortTitle = (t: string) => t.replace(/ : prix, annonces et vie de quartier$/, "");
 const fcfa = (n: number) => `${Math.round(n).toLocaleString("fr-FR")} FCFA`;
 const TX_CRUMB: Record<string, { name: string; href: string }> = {
   rent: { name: "Location", href: "/annonces?transaction=rent" },

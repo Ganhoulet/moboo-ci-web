@@ -1,3 +1,4 @@
+import { DEFAULT_SHARE } from "@/lib/share-image";
 import type { Metadata } from "next";
 import { ESPACE_FILTERS, espaceFilter, espaceSeo } from "@/lib/espace-types";
 import { listEspaces } from "@/lib/api";
@@ -44,7 +45,7 @@ export async function generateMetadata({ searchParams }: { searchParams: { trans
     const s = searchSeo(searchParams, await getSeoLinks(true));
     const base: Metadata = {
       ...BASE_METADATA,
-      ...(s.title ? { title: s.title.includes("|") ? { absolute: s.title } : s.title, openGraph: { title: s.title, ...(s.canonical ? { url: s.canonical } : {}) } } : {}),
+      ...(s.title ? { title: s.title.includes("|") ? { absolute: s.title } : s.title, openGraph: { images: [DEFAULT_SHARE], title: s.title, ...(s.canonical ? { url: s.canonical } : {}) } } : {}),
       ...(s.description ? { description: s.description } : {}),
       ...(s.noindex ? { robots: { index: false, follow: true } } : { alternates: { canonical: s.canonical! } }),
     };
@@ -58,7 +59,7 @@ export async function generateMetadata({ searchParams }: { searchParams: { trans
   const empty = t ? (await listEspaces({ type: t.v, perPage: 1 })).total === 0 : false;
   return {
     title: { absolute: title }, description,
-    openGraph: { title, description, url: canonical },
+    openGraph: { images: [DEFAULT_SHARE], title, description, url: canonical },
     // Recherche par mot, pages suivantes ou type encore vide : suivies, mais pas indexées.
     ...(searchParams.q || Number(searchParams.page) > 1 || empty ? { robots: { index: false, follow: true } } : { alternates: { canonical } }),
   };

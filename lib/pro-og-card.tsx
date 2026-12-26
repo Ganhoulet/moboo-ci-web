@@ -7,7 +7,7 @@ const BLUE = "#1e40af";
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("");
 
-function Logo({ color = "#ffffff" }: { color?: string }) {
+export function Logo({ color = "#ffffff" }: { color?: string }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
       <svg width="58" height="53" viewBox="0 0 48 44">

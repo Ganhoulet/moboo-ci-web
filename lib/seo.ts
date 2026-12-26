@@ -1,3 +1,4 @@
+import { DEFAULT_SHARE } from "@/lib/share-image";
 // Pages SEO (back-office → Pages SEO) : pages d'atterrissage reprises de
 // l'ancien moboo.ci et réglages SEO des pages existantes. Cache 60 s, vidé à
 // chaque modification dans le back-office.
@@ -106,7 +107,7 @@ export async function withSeoOverride(path: string, base: import("next").Metadat
     ...(o.canonical ? { alternates: { canonical: o.canonical } } : {}),
     ...(o.noindex ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
-      ...(base.openGraph ?? {}),
+      ...(base.openGraph ?? { images: [DEFAULT_SHARE] }),
       ...(title ? { title } : {}),
       ...(o.metaDescription ? { description: o.metaDescription } : {}),
       ...(o.ogImage ? { images: [o.ogImage] } : {}),

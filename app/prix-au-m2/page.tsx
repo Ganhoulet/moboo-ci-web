@@ -1,3 +1,4 @@
+import { DEFAULT_SHARE } from "@/lib/share-image";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -11,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const d = await getLandM2();
   const title = `Prix du terrain au m² à Abidjan et en Côte d’Ivoire${d ? ` en ${d.year}` : ""}`;
   const description = `Combien coûte le m² ? ${d ? landSummary(d.items) : ""} Prix calculés sur les annonces réelles de Moboo.ci.`.replace(/\s+/g, " ");
-  return { title, description, alternates: { canonical: "/prix-au-m2" }, openGraph: { title, description, url: "/prix-au-m2" } };
+  return { title, description, alternates: { canonical: "/prix-au-m2" }, openGraph: { images: [DEFAULT_SHARE], title, description, url: "/prix-au-m2" } };
 }
 
 /** « Prix au m² Abidjan » : terrain au m² par commune, lu dans les annonces réelles. */
