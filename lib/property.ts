@@ -1,6 +1,6 @@
 import { fromTarif } from "./espace-types";
 import { listingPath, residencePath } from "./listing-url";
-import { listEspaces, listListings, listResidences } from "./api";
+import { getSimilarListings, listEspaces, listListings, listResidences } from "./api";
 import type { NearQuery } from "./types";
 
 const PROPERTY_TYPE_LABEL: Record<string, string> = {
@@ -258,19 +258,9 @@ export async function listListingsPage(opts: {
   return { items: items.map(withDistance(mapListing)), total, page, perPage, correctedQuery };
 }
 
-/** Biens similaires : même ville + même type de transaction (hors bien courant). */
-export async function similarListings(opts: {
-  city: string;
-  transaction: "rent" | "sale";
-  excludeId: string; // id complet "lst-xxx" ou l'id brut
-  limit?: number;
-}): Promise<Property[]> {
-  const { items } = await listListings({ transaction: opts.transaction, city: opts.city, perPage: Math.max(8, (opts.limit ?? 3) + 1) });
-  const raw = opts.excludeId.replace(/^lst-/, "");
-  return items
-    .filter((l) => l.id !== raw)
-    .slice(0, opts.limit ?? 3)
-    .map(mapListing);
+/** Biens similaires : choisis par le serveur (même genre de bien, même secteur, prix proche). */
+export async function similarListings(id: string, limit = 4): Promise<Property[]> {
+  return (await getSimilarListings(id, limit)).map(mapListing);
 }
 
 /** Annonces classiques (à louer / à vendre) via /marketplace/properties. */
