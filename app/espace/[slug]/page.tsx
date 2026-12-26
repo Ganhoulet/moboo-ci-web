@@ -1,6 +1,5 @@
-import { ConversionSignals } from "@/components/conversion-signals";
+import { LiveSignals } from "@/components/deferred-blocks";
 import { videoLd } from "@/lib/structured-data";
-import { getSignals } from "@/lib/signals";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { formatXOF, getEspace, getEspaceConditions, getEspaceOccupied } from "@/lib/api";
@@ -63,7 +62,6 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 export default async function EspacePage({ params }: { params: { slug: string } }) {
   const e = await getEspace(params.slug);
   if (!e) notFound();
-  const signals = await getSignals("espace", e.id);
 
   const zone = [e.quartier, e.commune].filter(Boolean).join(", ") || "Côte d'Ivoire";
   const tarifs = (e.tarifs ?? []).filter((t) => (t.prix ?? 0) > 0);
@@ -279,7 +277,7 @@ export default async function EspacePage({ params }: { params: { slug: string } 
         </div>
 
         <aside id="reserver" className="min-w-0 scroll-mt-24">
-          <ConversionSignals type="espace" id={e.id} initial={signals} className="mb-4" />
+          <LiveSignals type="espace" id={e.id} className="mb-4" />
           <AsidePerson person={person} />
           <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:overscroll-contain lg:pb-2">
             <EspaceBooking espaceId={e.id} champs={e.champs} flow={settings.bookingWidget.eventFlow} travail={travail} capaciteMax={e.capaciteMax} occupied={occupied} fromPrice={aPartir} fromUnit={unite} courte={cond.courte} mois={cond.mois} depositPercent={cond.depositPercent} mode={cond.mode} canChooseMoboo={cond.canChooseMoboo} soldeDaysBefore={cond.soldeDaysBefore} main={cond.main} />
