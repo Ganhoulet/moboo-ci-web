@@ -56,23 +56,28 @@ export default async function SeoLandingPage({ params }: { params: { seo: string
   if (!page || page.kind !== "landing") notFound();
   // Page du générateur SEO : chiffres réels, guide du quartier. Toutes les pages : bloc du bas (liens, texte, FAQ).
   const gen = page.source === "generator";
+  const f = page.filters ?? {};
+  const classic = f.transaction !== "furnished" && f.transaction !== "event";
+  const tx = f.transaction === "rent" || f.transaction === "sale" ? f.transaction : undefined;
+  // Modèle d'affichage : celui de cette page SEO, sinon de la zone, sinon de l'onglet. Lu, avec les biens de la
+  // carte, en même temps que les annonces : l'un après l'autre, la première visite durait 2 s de plus.
+  const display = layoutFor([`seo:${page.slug}`, f.q ? `zone:${zoneSlug(f.q)}` : null, `search:${f.transaction ?? "all"}`]).then(async (tpl) => ({
+    tpl,
+    mapItems: hasMap(tpl) && classic
+      ? (await listListingsPage({ transaction: tx, propertyType: f.propertyType, q: f.q, priceMin: f.priceMin, priceMax: f.priceMax, bedrooms: f.bedrooms, perPage: 100, map: true, listingKind: "classic" }).catch(() => ({ items: [] as Property[] }))).items
+      : [],
+  }));
   const [ins, bottom, priceZones, agentZones, { items, total }] = await Promise.all([
     gen ? getSeoInsights(page.slug) : Promise.resolve(null),
     getSeoBottom(page.slug).then((b) => furnishedBottom(page.filters?.transaction, b)), getPriceCommunes().catch(() => null), getZones().catch(() => []),
     pageListings(page),
   ]);
 
-  const f = page.filters ?? {};
   const zoneSlugOf = bottom?.zone?.slug ?? ins?.zone?.slug;
   const [land, near] = await Promise.all([landOf(f, zoneSlugOf), total ? null : alternatives(page)]);
 
-  // Modèle d'affichage : celui de cette page SEO, sinon de la zone, sinon de l'onglet.
-  const tpl = await layoutFor([`seo:${page.slug}`, f.q ? `zone:${zoneSlug(f.q)}` : null, `search:${f.transaction ?? "all"}`]);
-  const classic = f.transaction !== "furnished" && f.transaction !== "event";
-  const tx = f.transaction === "rent" || f.transaction === "sale" ? f.transaction : undefined;
-  const mapItems = hasMap(tpl) && classic && items.length
-    ? (await listListingsPage({ transaction: tx, propertyType: f.propertyType, q: f.q, priceMin: f.priceMin, priceMax: f.priceMax, bedrooms: f.bedrooms, perPage: 100, map: true, listingKind: "classic" }).catch(() => ({ items: [] as Property[] }))).items
-    : [];
+  const { tpl, mapItems: located } = await display;
+  const mapItems = items.length ? located : [];
   const mapQuery = new URLSearchParams(Object.entries({ transaction: tx, q: f.q, propertyType: f.propertyType, priceMin: f.priceMin ? String(f.priceMin) : undefined, priceMax: f.priceMax ? String(f.priceMax) : undefined })
     .filter(([, v]) => v) as [string, string][]).toString();
   const { maps } = await getSiteSettings();
