@@ -97,6 +97,8 @@ function ClosedCard({ d }: { d: ProClosedDeal }) {
 }
 
 export default async function ProPage({ params }: { params: { username: string } }) {
+  // Avis et liens partent en même temps que le profil (même réponse, gardée en mémoire, reprise plus bas).
+  void getProReviews(params.username); void getSeoLinks(true);
   const p = await getPro(params.username);
   if (!p) notFound();
   // Agent repris de moboo.ci qui a depuis créé son compte : une seule fiche.
