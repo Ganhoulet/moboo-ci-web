@@ -10,6 +10,7 @@ import type { ListingVideo } from "@/app/mon-espace/video-actions";
 import { compress } from "@/lib/compress-image";
 import { BUILTIN_FIELDS, fieldView, isQuick, visibleSteps, type CustomField, type ListingFormConfig, type StepId } from "@/lib/listing-form";
 import { SiteIcon } from "@/components/site-icon";
+import { guessCommune, inAbidjan } from "@/lib/commune-guess";
 
 const NO_FORM: ListingFormConfig = { steps: {}, fields: {}, custom: [] };
 const AREA_UNITS = ["m²", "ha", "are", "lot"];
@@ -138,11 +139,13 @@ export function ListingEditor({
 
   const ctx = { accountType, transaction: d.transaction, propertyType: d.propertyType, team };
   const fv = (key: string, fallback?: string) => fieldView(form, key, ctx, fallback);
-  const on = (key: string) => fv(key).show && (!simple || isQuick(form, key));
+  // À Abidjan, la commune est toujours demandée (classement et recherche), même si le back-office masque le champ.
+  const needCommune = inAbidjan(d.city);
+  const on = (key: string) => (key === "commune" && needCommune) || (fv(key).show && (!simple || isQuick(form, key)));
   /** Libellé du champ : renommé dans le back-office, « * » si obligatoire, mention si réservé. */
   const lab = (key: string, fallback?: string) => {
     const v = fv(key, fallback);
-    return `${v.label}${v.required ? " *" : ""}${v.team ? " · réservé à l'équipe" : ""}`;
+    return `${v.label}${v.required || (key === "commune" && needCommune) ? " *" : ""}${v.team ? " · réservé à l'équipe" : ""}`;
   };
   const customs = (st: StepId) => form.custom.filter((c) => c.step === st && on(c.key));
   // Étapes affichées : réglage du back-office, et seulement si elles ont au moins un champ.
@@ -162,6 +165,21 @@ export function ListingEditor({
   const single = !simple && form.layout === "single";
   const shown = (id: StepId) => (single ? STEPS.some((st) => st.id === id) : !!page?.ids.includes(id));
   const heading = (id: StepId) => (single || (simple && (page?.ids.length ?? 0) > 1) ? <h3 className="border-t border-slate-100 pt-5 font-display text-lg font-bold text-ink first:border-0 first:pt-0">{STEPS.find((st) => st.id === id)?.label}</h3> : null);
+
+  // Commune vide : lue dans le titre ou le quartier dès que la rubrique s'affiche, l'annonceur peut la changer.
+  const [guess, setGuess] = useState<{ commune: string | null; choices: string[] } | null>(null);
+  const placeShown = shown("localisation");
+  useEffect(() => {
+    if (!placeShown || !needCommune || d.commune || (!d.title.trim() && !d.quartier.trim())) return;
+    let live = true;
+    const t = setTimeout(async () => {
+      const g = await guessCommune({ title: d.title, quartier: d.quartier, city: d.city });
+      if (!live || !g) return;
+      setGuess(g);
+      if (g.commune) setD((x) => (x.commune ? x : { ...x, commune: g.commune! }));
+    }, 500);
+    return () => { live = false; clearTimeout(t); };
+  }, [placeShown, needCommune, d.commune, d.title, d.quartier, d.city]);
 
   const isEmpty = (key: string): boolean => {
     const c = form.custom.find((x) => x.key === key);
@@ -190,6 +208,7 @@ export function ListingEditor({
     if (id === "essentiel" && on("description") && fv("description").required && d.description.trim().length < 40) return "Décrivez le bien (40 caractères minimum).";
     if (id === "rgpd" && fv("gdpr").show && !gdpr) return "Cochez l’accord RGPD pour publier.";
     if (id === "localisation" && !d.city.trim()) return "Indiquez la ville.";
+    if (id === "localisation" && needCommune && !d.commune && !(team && edit)) return "Choisissez la commune du bien. S’il n’est pas à Abidjan, changez la ville.";
     if (id === "contact" && d.contactPhone.replace(/[^0-9]/g, "").length < 8) return "Indiquez un numéro de contact.";
     for (const f of [...BUILTIN_FIELDS.filter((x) => x.step === id && !x.core && x.key !== "gdpr"), ...form.custom.filter((x) => x.step === id)]) {
       if (on(f.key) && fv(f.key).required && isEmpty(f.key)) return `Renseignez « ${fv(f.key).label} ».`;
@@ -514,10 +533,13 @@ export function ListingEditor({
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label={lab("city")}><input className="input" value={d.city} onChange={(e) => set({ city: e.target.value })} /></Field>
               {on("commune") ? <Field label={lab("commune")}>
-                <select className="input" value={AREAS.includes(d.commune) || !d.commune ? d.commune : "__autre"} onChange={(e) => set({ commune: e.target.value === "__autre" ? "" : e.target.value })}>
+                <select className="input" value={d.commune} onChange={(e) => { setGuess(null); set({ commune: e.target.value }); }}>
                   <option value="">— Choisir —</option>
+                  {d.commune && !AREAS.includes(d.commune) ? <option value={d.commune}>{d.commune}</option> : null}
                   {AREAS.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
+                {guess?.commune && guess.commune === d.commune ? <p className="mt-1 text-xs text-muted">Lue dans votre annonce. Vous pouvez la changer.</p>
+                  : !d.commune && guess && guess.choices.length > 0 ? <p className="mt-1 text-xs text-muted">Votre annonce cite {guess.choices.join(" et ")} : choisissez où se trouve le bien.</p> : null}
               </Field> : null}
               {on("quartier") ? <Field label={lab("quartier")}><input className="input" value={d.quartier} placeholder="Ex. Riviera 2, Zone 4…" onChange={(e) => set({ quartier: e.target.value })} /></Field> : null}
               {on("address") ? <Field label={lab("address")}><input className="input" value={d.address} placeholder="Rue, repère…" onChange={(e) => set({ address: e.target.value })} /></Field> : null}
